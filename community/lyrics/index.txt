@@ -5,3 +5,4 @@ drop.ttlyrics|Drop|Tourne'Table|Letters fall in from above and settle with a lit
 lantern-lift.ttlyrics|Lantern Lift|USER-TOURNE|Web engine: words lift out of a blur and settle, one after another
 exportforexe.ttlyrics|ExportForEXE|USER-TOURNE|Shared in #16
 just-a-test-for-the-community-styles-lyr.ttlyrics|Just A Test For The Community Styles/Lyrics & Animation Prev|USER-TOURNE|Shared in #19
+11-27-26-glassframepairing-bonsaicurrent.ttlyrics|11-27-26.GlassFramePairing.BonsaiCurrent|USER-TOURNE|Shared in #22
