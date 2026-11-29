@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Where I&#x27;m taking the new Tourne Studio</title>
+<meta name="description" content="Design notes for the new Tourne Studio layout. Beta, still a design.">
+<style>
+@font-face{font-family:"Cozette";src:url("CozetteVector.ttf") format("truetype");font-display:swap}
+:root{--bg:#121c21;--panel:#1e2e36;--raised:#16232a;--line:#10171d;--fg:#15ffa2;--muted:#64aa89;--dim:#5d8d6f;--red:#ff8f8f;--palered:#a95d5d;--hover:#173a2c;
+  --font:"Cozette","Cascadia Mono",Consolas,ui-monospace,monospace;color-scheme:dark}
+*{box-sizing:border-box;border-radius:0}
+html{background:var(--bg);scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--muted);font:13px/1.7 var(--font);font-synthesis:none;
+  background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px)}
+::selection{background:var(--fg);color:var(--bg)}
+a{color:var(--fg);text-decoration:none;border-bottom:1px dashed var(--dim)}
+a:hover,a:focus-visible{border-bottom-color:var(--fg);outline:none}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 48px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
+/* the menu frame: an outer line, the band, an inner line */
+.frame{border:1px solid var(--line);background:var(--panel);padding:3px;box-shadow:0 0 0 1px var(--dim)}
+.frame>.in{border:1px solid var(--line);background:var(--bg)}
+header{grid-column:1/-1}
+header .in{padding:22px 24px 20px;position:relative}
+.bar{display:flex;justify-content:space-between;gap:12px;color:var(--dim);letter-spacing:2px;font-size:13px;border-bottom:1px dashed var(--panel);padding-bottom:10px;margin-bottom:18px}
+.bar b{color:var(--red);font-weight:400}
+h1{margin:0;color:var(--fg);font-weight:400;font-size:39px;line-height:1.2;letter-spacing:0;text-wrap:balance}
+.sub{margin:14px 0 0;color:var(--dim)} .sub i{font-style:normal;color:var(--fg)}
+.go{display:inline-block;margin-top:18px;background:var(--panel);border:1px solid var(--line);color:var(--fg);padding:6px 12px}
+.go:hover,.go:focus-visible{border-color:var(--fg)}
+.go::before{content:"> ";color:var(--dim)}
+nav{position:sticky;top:16px}
+nav .in{padding:6px 0}
+nav a{display:flex;gap:10px;padding:5px 12px;border:1px solid transparent;border-width:1px 0;color:var(--fg)}
+nav a span{color:var(--dim)}
+nav a:hover,nav a:focus-visible{background:var(--hover);border-color:var(--fg)}
+main .in{padding:8px 28px 28px}
+section{padding-top:22px}
+section+section{border-top:1px dashed var(--panel);margin-top:26px}
+h2{margin:0 0 14px;color:var(--fg);font-weight:400;font-size:26px;line-height:1.3;display:flex;gap:14px;align-items:baseline;text-wrap:balance}
+h2 .no{font-size:13px;color:var(--red);flex:none}
+p{margin:0 0 14px;max-width:72ch}
+b{font-weight:400;color:var(--fg)}
+code{font:inherit;color:var(--fg);background:var(--panel);padding:0 4px}
+ul,ol{margin:0 0 16px;padding:0;list-style:none;max-width:76ch}
+li{position:relative;padding:5px 0 5px 30px;border-bottom:1px dashed rgba(30,46,54,.9)}
+ul li::before{content:">";position:absolute;left:8px;color:var(--fg)}
+ol{counter-reset:n} ol li{counter-increment:n}
+ol li::before{content:counter(n,decimal-leading-zero);position:absolute;left:4px;color:var(--red)}
+.tbl{margin:0 0 18px;border:1px solid var(--line);background:var(--panel);padding:3px}
+table{width:100%;border-collapse:collapse;background:var(--bg)}
+th,td{text-align:left;vertical-align:top;padding:7px 10px;border:1px solid var(--line)}
+th{color:var(--dim);font-weight:400;letter-spacing:2px;background:var(--raised)}
+td:first-child{color:var(--fg);white-space:nowrap}
+footer{grid-column:1/-1;color:var(--dim);letter-spacing:1px;padding:4px 2px} footer i{font-style:normal;color:var(--fg)}
+@media (max-width:820px){
+  .wrap{grid-template-columns:minmax(0,1fr)} nav{position:static} main .in{padding:4px 16px 20px} header .in{padding:16px}
+  h1{font-size:26px} h2{font-size:20px}
+  table,thead,tbody,tr,td{display:block} thead{display:none} tr{border-bottom:1px solid var(--line);padding:6px 0}
+  td{border:0;padding:3px 10px} td:first-child{white-space:normal}
+  td:not(:first-child)::before{content:attr(data-h) ": ";color:var(--dim)}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="frame"><div class="in">
+  <div class="bar"><span>TOURNE STUDIO // DESIGN NOTES</span><b>[ BETA ]</b></div>
+  <h1>Where I&#x27;m taking the new Tourne Studio</h1>
+  <p class="sub"><i>&#9635;</i> Nov 28, 2026 // still a design, nothing here is in a build yet</p>
+  <a class="go" href="./">Open the clickable mockup</a>
+</div></header>
+<nav class="frame" aria-label="Sections"><div class="in"><a href="#s1"><span>01</span>Why I&#x27;m redoing Studio</a><a href="#s2"><span>02</span>How you&#x27;ll find things</a><a href="#s3"><span>03</span>Programs left alone</a><a href="#s4"><span>04</span>The Guide, previews and trying things together</a><a href="#s5"><span>05</span>Where the ideas came from</a><a href="#s6"><span>06</span>What&#x27;s in the works, and what I&#x27;d like to hear</a></div></nav>
+<main class="frame"><div class="in">
+<section id="s1"><h2><span class="no">01</span>Why I'm redoing Studio</h2>
+<p>Studio grew one page at a time. Today it holds 3,611 settings across Tourne Desktop and my Windhawk mods, spread over 30 pages. That depth is the point of Tourne, and I'm not giving any of it up. But it has become hard to walk into, and hard to find the one thing you came for. Honestly, for anyone outside of me, Niivu, Nix and a few other hardened iOS jailbreaking devs and tweak creators, it is downright incomprehensible.</p>
+<p>So I'm working on a new layout. This is still a design and a clickable mockup, not a release. Nothing here is in a build yet, and the details can still change. While I'm still just designing, I figured I'd pass the process on to the community for any input you have beyond these changes.</p>
+<p>Three rules I'm holding myself to:</p>
+<ul><li><b>No setting gets removed.</b> Every option that exists today has a home in the new layout, and the counts are checked so nothing can quietly go missing.</li><li><b>Nothing happens to your desktop until you choose it.</b> New features stay off by default, and nothing in the new Studio walks you anywhere you didn't ask to go.</li><li><b>Freedom stays with you.</b> Where there are protections, you can see them, understand them and lift them yourself.</li></ul>
+</section>
+<section id="s2"><h2><span class="no">02</span>How you'll find things</h2>
+<p>I thought about three kinds of visit. You want to change one thing you can see, like the bar, a menu or a sound. You might want to tune a whole part for an hour. Maybe something looks wrong and you're hunting the setting behind it. Each needs a different depth, so the same settings can be reached at five depths:</p>
+<ol><li><b>Areas.</b> Eight of them, named after what's on your screen: Look, Bar and menus, Windows and tiling, Explorer, Sounds and alerts, Keys and mouse, Apps and tools, System.</li><li><b>Main rows.</b> The handful of settings most people touch in each part, with a live preview beside them.</li><li><b>Advanced.</b> Folded under each group, one click away.</li><li><b>Every setting in this part.</b> The complete list for that part, with its count shown.</li><li><b>Every setting.</b> One page with all 3,611 and filters to narrow it.</li></ol>
+<p>The smart filtering is already built. Most of the changes here already exist somewhere in my own personal build. The work is integration and testing before I can reliably ship it inside an installer.</p>
+<p>Around those:</p>
+<ul><li><b>Search</b> reads names, descriptions and setting keys, and takes filters you type as words, such as <code>@changed</code>, <code>@windhawk</code>, <code>@risky</code>, <code>@admin</code> and <code>@pinned</code>.</li><li><b>Changed by me</b> lists every value you've moved off its default, with the default beside it and a reset. I can also add a revert to previous, with a screenshot taken automatically before the value changes as your preview, and maybe an optional history list so you never lose a setup when changing hundreds of values.</li><li><b>Pin</b> puts any setting on the first page.</li><li><b>Compact rows</b> and <b>Show keys</b> are there for long tuning sessions.</li><li>A changed setting carries a small bar on its left edge wherever it shows up.</li><li>A setting that lives in both Tourne Desktop and a Windhawk mod is shown once, with a tag saying where else it lives. That matters because I plan to ship parts of Studio as standalone Windhawk mods later, for people who don't run Tourne Desktop. Those mods will be drip fed, because I'm developing for the application itself first. When a piece hits a milestone, a standalone Windhawk mod of that piece follows as a PR to Windhawk's Explore catalogue. Think of each one as a polished release of a part outside the application. They're meant to be my showcases outside the app and to draw attention to the main build, so they'll be robust and sturdy.</li></ul>
+</section>
+<section id="s3"><h2><span class="no">03</span>Programs left alone</h2>
+<p>Right now the rules about which programs Tourne touches sit in about fifteen places: Windhawk's own settings, each mod, lists inside the suite's parts, and Tourne Desktop. I'm gathering them on one page without merging them, so each part still owns its list.</p>
+<p>The page is built on Windhawk's own model, because Windhawk already got this right and you already know its words. It keeps Windhawk's order and names, and adds the two layers Windhawk can't see.</p>
+<div class="tbl"><table><thead><tr><th>Step</th><th>Whose</th><th>What decides</th></tr></thead><tbody><tr><td data-h="Step">1. Windhawk's engine</td><td data-h="Whose">Windhawk</td><td data-h="What decides">Windhawk is in every program except its predefined groups (critical system processes, known incompatible programs, well-known games) and your Process exclusion list. The Process inclusion list brings a program back.</td></tr><tr><td data-h="Step">2. Each mod's targets</td><td data-h="Whose">Windhawk</td><td data-h="What decides">A mod loads where an <code>@include</code> line matches and no <code>@exclude</code> line does. A pattern such as <code>*</code> doesn't reach certain system programs; a mod has to name those.</td></tr><tr><td data-h="Step">3. Parts inside a mod</td><td data-h="Whose">Added by Tourne</td><td data-h="What decides">The suite loads nearly everywhere, but its parts (Alt+Tab list, borders, dark mode, classic menus, square corners and more) each have their own leave-out or only-these list.</td></tr><tr><td data-h="Step">4. Tourne Desktop</td><td data-h="Whose">Added by Tourne</td><td data-h="What decides">It never loads into another program. Its lists decide what it draws around a program and which keys it holds.</td></tr></tbody></table></div>
+<p>What the page does with that:</p>
+<ul><li><b>Check a program.</b> Type a name or a path and read down the four steps. Each one says whether Tourne works there and names the exact rule that decided it.</li><li><b>Smart filter.</b> Narrow every rule by part, by kind, or to just the ones that match the program you checked.</li><li><b>Leave it alone everywhere.</b> One press adds a program to every list that would otherwise touch it, and shows you each one.</li><li><b>Same patterns as Windhawk.</b> <code>*</code> and ?, and names like <code>%ProgramFiles%</code>.</li><li><b>Protected, not locked.</b> Built-in rules, like Windhawk's critical system processes, anti-cheat exclusions and the suite's own skip list, show their reason and can be unlocked by you. Unlocking shows the same warning Windhawk gives for critical and sensitive processes first. It's your machine.</li></ul>
+<p>Beside it sits a <b>Safety net</b> page that lists every guard in one place: the crash guard that hands the desktop back to Explorer, the game and anti-cheat rules, Windhawk's own guards, restore points and the ways to put everything back.</p>
+</section>
+<section id="s4"><h2><span class="no">04</span>The Guide, previews and trying things together</h2>
+<p><b>The Guide never starts by itself.</b> It's a button in the top bar and a small "Show me this page" link on each page. You leave with one click or Esc. A tour you've finished isn't pushed at you again, but every tour stays in the Guide so you can watch it as many times as you like.</p>
+<div class="tbl"><table><thead><tr><th>Tour</th><th>What it walks through</th></tr></thead><tbody><tr><td data-h="Tour">Find your way around</td><td data-h="What it walks through">The eight areas, search, Changed by me, Every setting</td></tr><tr><td data-h="Tour">Try a setting safely</td><td data-h="What it walks through">Change one value, watch the preview, reset it</td></tr><tr><td data-h="Tour">Settings that work together</td><td data-h="What it walks through">The sandbox below</td></tr><tr><td data-h="Tour">Games and programs left alone</td><td data-h="What it walks through">The checker and the protected rules</td></tr><tr><td data-h="Tour">What needs Windhawk</td><td data-h="What it walks through">Which parts live in a mod, and mod health</td></tr></tbody></table></div>
+<p><b>Live previews.</b> Main rows have a preview beside them that redraws as you change the value: the bar, a menu, a window with its border and glass.</p>
+<p><b>Try together.</b> A sandbox page where several related settings sit beside one drawn desktop, with ready recipes to start from. Under the picture a short list says which setting is doing what, and which one is being overridden by another. Nothing is saved unless you press Keep.</p>
+<p><b>Works with.</b> Under a setting that depends on another, a line names the other setting. Clicking it opens a small popup where you can see and change that setting without losing your place, with a link to go there if you want the full page.</p>
+</section>
+<section id="s5"><h2><span class="no">05</span>Where the ideas came from</h2>
+<p>I looked at programs that carry thousands of settings and still leave the user in charge.</p>
+<div class="tbl"><table><thead><tr><th>Source</th><th>What I'm taking from it</th></tr></thead><tbody><tr><td data-h="Source"><a href="https://github.com/ramensoftware/windhawk/wiki/Injection-targets-and-critical-system-processes" rel="noopener">Windhawk</a></td><td data-h="What I&#x27;m taking from it">The whole model for which programs get touched: exclusion and inclusion lists, mod targets, the same names and patterns</td></tr><tr><td data-h="Source"><a href="https://code.visualstudio.com/docs/configure/settings" rel="noopener">VS Code settings editor</a></td><td data-h="What I&#x27;m taking from it">Typed search filters, the bar on changed settings, the list of areas staying beside search results</td></tr><tr><td data-h="Source"><a href="https://dev.epicgames.com/documentation/unreal-engine/level-editor-details-panel-in-unreal-engine" rel="noopener">Unreal Engine Details panel</a></td><td data-h="What I&#x27;m taking from it">Advanced folded inside each group, a reset beside each changed value</td></tr><tr><td data-h="Source"><a href="https://developer.blender.org/docs/features/interface/human_interface_guidelines/layouts/" rel="noopener">Blender interface guidelines</a></td><td data-h="What I&#x27;m taking from it">One column of rows, folding sections that keep their real names</td></tr><tr><td data-h="Source"><a href="https://pointieststick.com/2020/08/14/this-week-in-kde-highlight-changed-settings-and-much-much-more/" rel="noopener">KDE's "Highlight changed settings"</a></td><td data-h="What I&#x27;m taking from it">Changed by me, and the changed count on each area</td></tr><tr><td data-h="Source">Nielsen Norman Group on <a href="https://www.nngroup.com/articles/progressive-disclosure/" rel="noopener">progressive disclosure</a> and <a href="https://www.nngroup.com/articles/complex-application-design/" rel="noopener">complex applications</a></td><td data-h="What I&#x27;m taking from it">Common things first with the rest one step away, and dense views for people who want them</td></tr></tbody></table></div>
+</section>
+<section id="s6"><h2><span class="no">06</span>What's in the works, and what I'd like to hear</h2>
+<p>Where it stands: the layout exists as a clickable mockup that holds every real setting, option and default. It changes nothing on a PC. The previews in it are drawings, not the real renderer. Tourne Desktop and Studio are still in beta, and this redesign is earlier than that.</p>
+<p>What comes next, in order:</p>
+<ol><li>Settle the eight areas and which settings count as the main rows.</li><li>Build the new layout in stages beside the current Studio, each stage off by default, so you can switch between old and new.</li><li>Build Programs left alone and the Safety net.</li><li>Build the Guide and the sandbox. Most of this is already done in studio today, just not everywhere.</li></ol>
+<p>I'm not giving dates. I'd rather it be right. Though I'm sure it will come sooner than the scope makes it look.</p>
+<p>What I'd like to hear from you:</p>
+<ul><li>Do the eight areas match how you think about your desktop?</li><li>Which settings do you reach for most? Those should be main rows.</li><li>Which tour would have helped you most when you started?</li><li>Is there a setting you could never find in the current Studio?</li></ul>
+<p>Or is it too difficult to get through an install at all, and you'd prefer that get easier before you can judge any of the above?</p>
+<p>If so, my direction so far is an installer that bundles everything you might need: Tourne Desktop and its pieces, together with the partnered Windhawk mods that cover everything Explorer owns.</p>
+<p>It would come with toggles for individual Studio pieces during setup, so anything you'll never use or want can be left out of Studio completely.</p>
+<p>Today, when a part is off in Studio it is already unloaded entirely. But I feel I should still give you the option to save the disk space, however small that might be.</p>
+</section>
+</div></main>
+<footer><i>&#9635;</i> Tourne Desktop and Studio are in beta. Tell me what you think on <a href="https://discord.gg/5JsHEMBxvY">Discord</a>.</footer>
+</div>
+</body>
+</html>
