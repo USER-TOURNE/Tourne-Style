@@ -65,7 +65,7 @@ body { color: var(--accent); font: 14px/1.6 var(--mono); letter-spacing: .04em; 
 <script src="payload.js"></script>
 <script>
 (() => {
-  const KEY = 'tourne-portfolio-key';
+  const KEY = 'tourne-portfolio-key-2';
   const $ = id => document.getElementById(id);
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const enc = new TextEncoder(), dec = new TextDecoder();
@@ -81,8 +81,13 @@ body { color: var(--accent); font: 14px/1.6 var(--mono); letter-spacing: .04em; 
     const base = await crypto.subtle.importKey('raw', enc.encode(normalize(password)), 'PBKDF2', false, ['deriveBits']);
     return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(P.salt), iterations: P.iterations }, base, 256));
   }
-  async function open(raw) {
-    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  async function unwrap(raw) {
+    const k = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const w = b64(window.PAYLOAD.wrap);
+    return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: w.slice(0, 12) }, k, w.slice(12)));
+  }
+  async function open(ck) {
+    const key = await crypto.subtle.importKey('raw', ck, 'AES-GCM', false, ['decrypt']);
     const b = b64(window.PAYLOAD.app);
     const app = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))));
     return { key, app };
@@ -101,7 +106,7 @@ body { color: var(--accent); font: 14px/1.6 var(--mono); letter-spacing: .04em; 
     e.preventDefault();
     $('err').textContent = ''; $('go').disabled = true; $('goLbl').textContent = 'Unlocking...';
     let opened = null, raw = null;
-    try { raw = await deriveRaw($('pw').value); opened = await open(raw); }
+    try { raw = await unwrap(await deriveRaw($('pw').value)); opened = await open(raw); }
     catch { $('err').textContent = "That password isn't right"; }
     finally { $('go').disabled = false; $('goLbl').textContent = 'Unlock //'; }
     if (opened) { store.set(toB64(raw), $('remember').checked); $('pw').value = ''; render(opened); }
