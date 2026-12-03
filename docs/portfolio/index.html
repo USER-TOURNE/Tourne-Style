@@ -87,7 +87,7 @@ body { color: var(--accent); font: 14px/1.6 var(--mono); letter-spacing: .04em; 
     return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: w.slice(0, 12) }, k, w.slice(12)));
   }
   async function open(ck) {
-    const key = await crypto.subtle.importKey('raw', ck, 'AES-GCM', false, ['decrypt']);
+    const key = await crypto.subtle.importKey('raw', ck, 'AES-GCM', false, ['decrypt', 'encrypt']);
     const b = b64(window.PAYLOAD.app);
     const app = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))));
     return { key, app };
