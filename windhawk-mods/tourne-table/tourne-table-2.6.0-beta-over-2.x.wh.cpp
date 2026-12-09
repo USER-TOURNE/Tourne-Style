@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id                  tourne-table-desktop-audio-visualizer
-// @name                Tourne'Table [Audio Visualizer] 2.6.0 (beta)
+// @name                Tourne'Table [Audio Visualizer] 2.6.0 (beta, two-way sync)
 // @description         A real-time audio visualizer for the Windows desktop: every bar its own frequency band, a Direct3D 11 renderer that idles to nothing, live right-click settings, My Styles, a Media Card and shareable setups.
 // @description:ru-RU   Аудиовизуализатор реального времени для рабочего стола Windows. Расширенные настройки без ущерба для экономии ресурсов. Практически безинтерфейсный (near-headless) поток рендеринга с оптимизацией процессора для захвата звука.
 // @version             2.6.0
@@ -8,7 +8,8 @@
 // @github              https://github.com/USER-TOURNE
 // @donateUrl           https://ko-fi.com/tourne
 // @license             GPL-3.0
-// @include             windhawk.exe
+// @include             windhawk-mod-elevated.exe
+// @include             windhawk-mod.exe
 // @include             windhawk-ui.exe
 // @compilerOptions     -lcabinet -ldxgi -ld2d1 -ld3d11 -ldcomp -ldwmapi -ldwrite -lgdi32 -lshcore -lshlwapi -lole32 -lshell32 -lksuser -lwindowscodecs -lruntimeobject -lwindowsapp -luuid -luser32 -ladvapi32 -lcomctl32 -lcomdlg32 -lurlmon -lmsimg32 -lwininet -lws2_32 -loleaut32 -lwinmm -lmfplat -lmfreadwrite -lmfuuid -luxtheme
 // ==/WindhawkMod==
@@ -46,9 +47,497 @@ Tourne'Table doesn't live inside `explorer.exe`. It runs as its own dedicated pr
 
 ---
 
+This is the two-way sync build with the catalog's mod id: it installs over the catalog's Tourne'Table (2.1, or the 2.3 beta) and keeps your settings, and changes made in the right-click menu are written back to this settings page too. The 2.4, 2.5 and 2.6 betas have ids of their own and stay installed beside it: switch them off, since two running at once draw twice.
+
+## ✧ NEW IN 2.6.0 (BETA)
+
+This is a beta with a mod id of its own (`tourne-table-2-6-beta`), so it installs beside the 2.5 beta instead of over it, with its own settings. Run one Tourne'Table at a time. Everything new starts off, or as it was before. To install over the catalog's Tourne'Table instead (2.1, or the 2.3 beta) and keep its settings, there's a third file, `tourne-table-2.6.0-beta-over-2.x.wh.cpp`: the two-way sync build with the catalog's mod id.
+
+### full styles
+
+- A **full style** carries every setting that makes the look and the motion: the bars, colours, glass, the lyrics and their animation, the panel's own colours, the quick choices. It never carries where your pieces sit, your keys, or anything of your PC's own (devices, folders, accounts).
+- In the Style Editor's Save menu: **Save a Full Style File**, **Copy a Full Style Code**, and **Share My Full Style to the Community** under Community.
+- Your own lyric animation goes inside the style. Trying one puts that animation in your animations folder under the style's name.
+
+### backups
+
+- Before you try someone's style, and before you put a backup back, I save a full backup of your setup first: every setting, your placements and your PC's own included.
+- **Backups** in the right-click menu (and the quick panel): click one to put it back (what you have then is backed up too), **Back Up Now**, **Save My Setup** (a named backup that's never removed), open the folder, or **Choose Where Backups Go**.
+- **Interaction > Backups To Keep** (10; 0 keeps them all) and **Backups Folder** (empty: Documents\Tourne'Table\Backups).
+
+### set a style up on your screen
+
+- **Interaction > Full Styles: Set Up for My Screen** (off). On, trying a full style gathers its pieces in the middle of your main screen and opens a small window: for each piece, **Drag it** (the arrow keys move it, Shift ten at a time), **My old spot**, and **Pop it out / Attach again** for the seeker and a strip pinned to the panel. Point at a row to see that piece outlined.
+- **Keep this style** or **Put mine back** (everything as it was, placements included). Closing asks first: closing keeps the style, and your setup from before is in Backups.
+- Lock everything in place is respected: nothing is gathered or moved.
+
+### the Styles page can send you a style
+
+- **Interaction > Styles Page Can Send Me Styles** (off). On, the Styles page's **Try it on my screen** reaches the Table on your PC only (127.0.0.1, port 47613), only from the Styles page, and only while it's on. Nothing listens while it's off.
+- It always asks first. Try sets the style up on your screen as above, with a backup made first.
+
+### what only my desktop app's copy had
+
+The Table inside my desktop app borrowed a few of the app's own parts. This build carries its own copy of each, so it's the same here.
+
+- **Instrumental picture scaling:** Lyrics' picture filters for when it's enlarged or shrunk (Lanczos, Mitchell, Catmull-Rom, crisp pixels, readable, bright, EPX) now work here too. xBR and hqx use EPX in this build.
+- **My menus' look:** the right-click menu, the quick panel, the Style Editor and the colour picker get my menus' frame (a band between two lines) in the panel's own colours, and the menu is drawn in them too. Interaction > **Panel Frame Band** is back, and **Panel Frame Line** is the frame's line again. If my desktop app is on your PC, the frame takes its shape, capitals and font from it.
+- **Hover:** an empty Panel Hover now gives my menus' hover (a faint tint with a thin edge and a small bar in the accent colour).
+- **Panel Glass is here too** (Interaction, off): the quick panel and the Style Editor show your wallpaper, blurred, through their ground, tinted with Panel Ground. **Panel Glass Tint** (25%) sets how much of the ground lies over it. The blur is made once per wallpaper and kept; nothing is read while it's off.
+- **Windows' taskbar as segments:** the taskbar's Start button, its running programs and its notification area each count as a segment, as my desktop app's bar has them (on Windows 11's own taskbar, the whole bar is one). With that, these are here now:
+  - Track Progress > **Attach To** a taskbar segment (start, middle or right), and its **Dim With the Taskbar**, which fades the seeker as the taskbar hides itself (Automatically hide the taskbar).
+  - **Frame like the taskbar's segments** for the media strip, the visualizer's background (with **Centre between the segments**) and Now Playing.
+  - The media strip's Dim with the taskbar stays out: Windows' taskbar doesn't fade when idle.
+- **Refresh Tourne'Table** in both right-click menus: stops the Table's engine (the sound it listens to and the bars' drawing) and starts it again, with your settings as they are. For when the bars freeze or stop following the music.
+- **Videos as the instrumental picture:** Lyrics > Show During Instrumentals > Picture plays a video again (.mp4, .mov, .m4v, .avi, .mkv, .webm), through Windows' own video playback, looped, only while it shows, sized by your Enlarged and Shrunk choices. Windows doesn't give a video's see-through parts, so they show solid.
+- **Cut-out Editor** on the quick panel's Depth page: cut your wallpaper's subject out by hand with the magic wand, the smart brush, the add and erase brushes, the point lasso or the pen, then feather, grow, shrink, smooth or roughen the edge, with undo and before / after. It saves name.cutout.png beside the wallpaper (the one before kept as a backup), which Depth's Source = Folder picks up. **Click to select** works here too: click the thing you want and MobileSAM finds its outline (Alt-click what isn't it). Install **MobileSAM** from the quick panel's **Models** page, under the new **Cut-outs** heading, along with onnxruntime.dll under Engines (64-bit Windows).
+- **Pickers on the settings page** (Windhawk 2): every colour setting that starts as a colour has a colour picker (those left empty to follow another colour stay text), and every font setting lists your installed fonts as you type, with a **Font dialog** button under it (Windows' font dialog, the size too where the setting has one). For that, this mod also loads into Windhawk's own window, where it does nothing else. Older Windhawk shows them as plain text as before.
+- **Scrollbars:** the Style Editor's long lists show my dotted scrollbar (lit where you are), in the panel's line and accent colours.
+- **Button sounds:** Interaction > **Button Hover Sound** and **Button Press Sound** play a sound file of your choice on the media card's buttons. Both start empty (silent).
+
+### Reflect the Whole Screen
+
+- Glass Frame > Reflection > **Reflect the Whole Screen** (off). With Reflect Windows or Windows' Colour above 0, the glass mirrors the whole screen as it shows, from one capture of it, instead of up to six windows each captured by itself: the wallpaper, every window and the Table's own pieces beside the glass. Only what lies beside the glass is mirrored, so the glass never reflects itself, and nothing is hidden from screenshots or screen recordings: they show everything the Table draws, as before.
+
+### a lab scope in the Oscilloscope
+
+I went through osc.jlcodelabs.com, a browser oscilloscope, and brought what it does into my own Oscilloscope. Appearance > Oscilloscope > **Lab Scope**:
+
+- **Mode:** Time (as before) or **Stereo XY**: the left channel across and the right up, in a square in the middle. Mono is a slanted line, wide stereo a cloud, two notes in tune a knot.
+- **Channels:** Mixed (as before), Left, Right, or **Both** as two lines, the right one in **Second Line Colour**.
+- **Trigger:** Rising (as before), Falling or Free Run, with **Trigger Level** to start each picture higher or lower on the wave.
+- **Vertical Gain:** how tall the wave is drawn.
+- **Ballistics**, the scope's own: Ease (as before, at the Damping rate), **Fast Out, Slow Back** (it jumps out to anything louder and sinks back like a meter's needle), or **Hold** (each picture stays for **Holdoff**).
+- **Phosphor:** the site's screen colours, Green, Cyan, Amber or Blue, each with its partner for the second line.
+- **Graticule:** a faint grid behind the line (ten across, eight down) or just the centre cross.
+
+The site's afterglow is already here as Change Trails, so I left that as it is.
+
+Appearance > Oscilloscope > **Test Signal** plays one of the site's fourteen test tunes (Stereo Beat, Soft Chords, Deep Bass Pulse, Bright Arpeggio, Crystal Bells, Warm Pad, Square Lead, Minor Pulse, Slow Drone, Perfect Fifths, Glass Plucks, Rising Sweep, Pulse Train, Low / High Alternation): the same notes, waves and timing, left and right apart. The whole visualizer shows it in place of what's playing, so you can try a look without music. It's silent unless you turn on **Hear It**. A test tune never goes into a style.
+
+All of it is the same in my desktop app's copy and on the Styles page: a card with an Oscilloscope style draws it the way the Table does, from the same tunes (Stereo Beat when the style picks none).
+
+### harder Oscilloscope Auras (Direct3D 11)
+
+- **Oscilloscope Aura** gains three modes beside Soft Ambient Glow: **Line Pulse** (a swell in Pulse Colour runs along the line, widening it by Pulse Width), **Neon Tube** (a crisp tube round the line that swells with the sound and flares on each pulse) and **Echo Lines** (each pulse sends copies of the line out above and below, fading as they go).
+- **Pulse Set Off By:** the beat, Bass Line kicks, snares or both, sound starts, any of them, or **Every set time**.
+- **Pulse From:** left to right, right to left, both ends inward, the middle outward, or **From a Peak** (a pulse starts on the line's highest crest and runs to where it falls lowest, timed by the Ballistics; **From the Swells** follows the line's loudness instead).
+- **Pulse Shape:** a swell, or a square, circle or oval that runs along the line and splits it round itself.
+- **Speed Along the Line:** faster over peaks or where the line is straight, with its own amount and smoothing. **Paced By** your music's tempo, loudness or both (through Lyrics' Pace settings), or its own time.
+- **Over the Line:** where the aura or a pulse is on the line, the line takes its colour, through a blend of your choice (the layer modes Swell Blend has).
+- **Size Follows**, for Line Pulse, its shape and the Aura each on their own: the length, the width or both grow with the tempo, the loudness or both.
+- The Aura now hugs the line where it's drawn instead of filling the panel, glows only where there's sound, and Match the Line takes the line's drawn colour (beat flash and Multiband Colouring included).
+- The Oscilloscope's settings sit on sub-pages in the quick panel: When Paused, Aura, Colours and Flow, Pulses, Line Pulse and Size, each with a tip that says what higher and lower do.
+- **Oscilloscope Line Thickness (px)** (0): the line's thickness on its own; 0 keeps half the Bar Width as before. The line also follows the **Anchor** now (top, middle or bottom) and sits on whole pixels.
+
+### more Change Trails
+
+- **Change Trails Width (%)** (100): lower keeps only the line's bright core in the trail, so it's thinner than the line drawing it.
+- **Change Trails Keep Their Colours** (off): each trail keeps the exact colour it was drawn in instead of mixing where trails and glow cross.
+- **Change Trails Own Colour** (off) and **Change Trails Colour**: every trail in one colour of your own.
+- **Change Trails Blend** (Normal): how trails mix with the picture and with each other, in the same layer modes.
+
+### the seeker on its own
+
+- Track Progress > **Attach To**: the bars (as before), a taskbar segment (start, middle or right), the media strip, or **Popped out on its own** (a small framed seeker, moved with Shift+drag). Attached anywhere but the bars, a click or drag on it always seeks.
+- **Where** (inside the part's frame as a thin line, or a small framed box above or below it), **Seeker Thickness**, **Gap**, **Popped-out Width**, **Move Every** (how often it moves along while a song plays; nothing runs while nothing plays) and **Time on Hover** (the song, the time a click would send you to, and the time left).
+
+### lyrics
+
+- **Glass Frame Look** (Lyrics, off): the letters become the Glass Frame's glass, bending the wallpaper and catching its light, and swelling with the music running across them. Their own shape is on a sub-page: **Letter Thickness**, **Letter Swell**, **Letter Softness**, **Letter Edge** and **Letter Bend**.
+- Lyrics > Performance: **Graphics Device** (their own, as before, or shared with the bars, so the driver has one queue to feed), **Smooth Mode** (drawn on every second, third... frame of the bars, so every step lands on a refresh) and **Skip Covered Parts** (what windows cover isn't drawn).
+- The lyrics go straight to the screen now, on the bars' window, with only the pixels they need handed over. The translation block does the same, and Depth's cut-out over them is drawn on the graphics card.
+- **Listening Engine:** the processor (whisper.cpp, as before) or the **NPU** (the same Whisper model through OpenVINO GenAI, so the processor stays free).
+- Listening drops Whisper's made-up lines (subtitle sign-offs, a lone "you").
+
+### Spotify
+
+- **Spotify's own lyrics and Next up, installed from the quick panel.** Models has a **Spotify** heading with **Tourne Lyrics for Spotify**: the small extension inside Spotify that More Sources: Spotify needs. It also sends the next song in Spotify's queue to the Table, so Now Playing Next Up and the strip's Next up tooltip work on any Spotify account, Free too, with Spotify minimized or in the tray. Install puts it in Spicetify's Extensions folder, adds it to Spicetify's list and applies it (Spotify restarts once); Remove takes it out the same way. The Table carries the extension itself, so nothing is downloaded, and Spicetify runs as you, never with admin rights.
+- **A "you need this" box:** turning on More Sources: Spotify without the extension in Spotify explains what it is, where it goes and why it needs Spicetify, says whether Spicetify is on your PC, and offers to install the extension (or to open Spicetify's site, since I don't install Spicetify for you: it changes Spotify's own app).
+- **Connect Spotify** (Media Controls, off): Next up from your Spotify account through Spotify's own Web API instead. It needs **Spotify Premium**: since February 2026 Spotify only lets a personal app work for a Premium account (a Free one gets refused), so on Free use Tourne Lyrics for Spotify above. Turning it on opens Spotify's sign-in page in your browser, read-only (what's playing and the queue). Spotify only lets an app it hasn't reviewed reach the people its maker names, so you make your own once (free, about two minutes); the first time, a box walks you through it and puts the Redirect URI on your clipboard. Paste its ID into **Spotify Client ID**. Your sign-in stays on your PC, encrypted for your Windows account, and turning Connect Spotify off forgets it.
+- **Now Playing Next Up** (Appearance, off): a line under the song with the next one in Spotify's queue, in the artist colour, while Spotify plays. From Tourne Lyrics for Spotify or Connect Spotify; with either, the strip's Next up tooltip no longer needs Spotify's queue panel open.
+- With Now Playing framed as the taskbar's segments, the Next line now goes inside the frame: the frame keeps its bottom level with the segments and grows up by a line, where before the words and the frame both rose off the bar.
+- With Tourne Desktop as your shell, the sign-in page and Spicetify's install open as you now (the Table runs with admin rights in Windhawk's host and used to ask Explorer's desktop, which isn't there then).
+
+### Fixes
+
+- **A small drag or a snap is kept:** a nudge of 3 px or less, or a catch on a snap line, moved the visualizer without being saved, so the next start put it back a little to one side. Locking also saves the place as it shows.
+- **Less work while nothing changes:** the bars tell the Table when they want beats, Change Trails and the Bass Line lane stop when still, the bars' look is read only when it changes, the Style Editor's tiles play only while it's in front or the pointer is over them, and the lyrics' tags are drawn only when they change.
+- **Long song names in Now Playing** no longer run into what's beside them. Above the bars, the words take a new line before they'd reach the next thing on the screen (two more lines at most, then an ellipsis). Inside the panel they wrap at the bars' width.
+- **The attached seeker and tooltips:** Track Progress > **Keep on Top** (On top, under tooltips and menus, the new default; Always on top as before; Not on top). The media strip's tooltips can show over it without the two flickering.
+
+## ✧ NEW IN 2.5.21 (BETA)
+
+This is a beta. It keeps the same mod id, so it updates the 2.5.18, 2.5.19 or 2.5.20 beta in place and keeps its settings. Everything new starts off, or as it was before.
+
+Thanks to a user who sent me their Aura build of the Table. The Aura, the line's fades, Click to Play/Pause and the Alt+Tab fix below started there; I ported them into the current Table my way.
+
+### Oscilloscope Aura and fades
+
+- **Oscilloscope Aura** puts a soft cloud of colour behind the Oscilloscope line. Its height follows how loud the line is nearby.
+- **Aura Flow**: Match Wave Rhythm runs its colours with the beats, Chill Drift slides them slowly, Static holds them still. **Aura Flow Speed** sets how fast.
+- **Aura Colours**: Match the Line takes the line's own colours, Custom uses the two Aura colours. **Aura Opacity** and **Aura Spread** rows.
+- It's drawn on the graphics card with the Direct3D 11 renderer. Direct2D gets a simpler band.
+- **Oscilloscope Edge Fade (%)** fades both ends of the line.
+- **Oscilloscope Paused Opacity (%)** dims the line, its glow and its aura when the music pauses or stops. It never dims through a quiet passage while a player says it's playing. **Paused Fade (ms)** sets how slowly it dims, and **No-Player Delay (s)** how long it waits when no player is open.
+
+### motion effects (Direct3D 11)
+
+- **Heat** colour mode: each bar starts hot (Gradient Color 2) as it hits, then cools to Gradient Color 1 as it falls back. **Heat Cooling** sets how fast.
+- **Tracked Peaks**: up to 8 marks on whichever bars are loudest now. Pick corner brackets, a box or a crosshair, in the Peak Hold colour, with straight or curved links between them.
+- **Change Trails**: a fading after-image of the whole visualizer, from 0 to 5 seconds, with its own strength.
+
+### Click to Play/Pause
+
+- **Click to Play/Pause** (Interaction): a plain click on the visualizer, left or right, plays or pauses the music. A drag's click and the menu's click are left alone. With Right Click, set Right-Click Menu to Ctrl + Right-Click or Off.
+
+### Fixes
+
+- **Alt+Tab over Windows' own taskbar:** with Place In set to Taskbar, the visualizer could stay in front of a game or a full-screen window. Now it pauses while the taskbar is hidden, no longer on top, or mostly covered by the window in front. It checks again just after a window comes forward.
+- A position set from the quick panel or the settings page now wins over a place you dragged the visualizer to.
+- Dragging the visualizer while the Table is idle keeps drawing it where you hold it.
+
+## ✧ NEW IN 2.5.20 (BETA)
+
+This is a beta. It keeps the same mod id, so it updates the 2.5.18 or 2.5.19 beta in place and keeps its settings.
+
+- Fixes the settings that Windhawk could not read in 2.5.19. Everything new in 2.5.19 is here as it was.
+
+## ✧ NEW IN 2.5.19 (BETA)
+
+This is a beta. It keeps the same mod id, so it updates the 2.5.18 beta in place and keeps its settings. Everything new starts off, or as it was before.
+
+### Glass Frame reflections
+
+- **Reflection** puts a faint picture in the glass band: your wallpaper, the bars' own light, a glint where the pointer is and a ripple. Each one has its own switch, and all of them start off.
+- **Reflection of windows** shows the windows near the band in the glass, each one captured by itself, with their colour. Menus, the Start menu and see-through parts reflect too. Things inside the band mirror across their own edges, and the pictures sit where the glass surface really is.
+- **Reflection Rate** goes up to 240. **Reflection Faint Parts Boost** lifts the faint parts so they still show.
+- **Windows That Fill the Screen** (None, Tiled, All) says when the glass makes way for a window as big as its screen. It starts on None, as before.
+- The pointer only keeps the Table at full rate while it's near the glass.
+
+### Listening Ahead on more devices
+
+- **From**, **Plays On** and **Routes** each take several devices or programs now.
+- **Follows My Devices** follows your device changes, and it waits for Windows' own device notices instead of checking all the time.
+- The crackle is gone: each frame is written once. There's an **Output Buffer** row, and the delay is lower.
+- The Routes menu says where each sent program goes back to.
+- Listening Ahead's delay alone no longer keeps the Table out of deep idle.
+
+### Lyrics
+
+- **Glow Colour** and **Bloom Colour** rows. Leave them empty to keep the letters' own colours.
+- **Lyrics FPS** and **Animation FPS** rows, in the editor too. The lyrics follow **Drawing Device**.
+- **Show Where the Lyrics Are From** (off to start) puts a "Lyrics from" tag beside them. The lyrics menu also says where the words on screen and their translation came from.
+- Every tag has its own look: colour, font, size, opacity, bold, italic, outline, shadow, glow, background and border. The lyrics menu's **Tags** opens those rows. Each tag drags to a place of its own.
+- **Line Spacing** and the translation's **Gap to Its Line** rows. The window is tall enough for the longer side, so the last line isn't cut off.
+- Reflections for the lines and the translation. The translation's own block can take the lyrics' effects.
+- Timed parts inside a word (syllables) now time the fill and the read-in letter by letter.
+- **Pace Tempo (%)**, from 0 to 200 (100 is as before). **Fill Follows Pace Tempo** follows the singer by itself. Pace Fastest starts from 0.1, and Pace Tempo and Loudness below 0 work in reverse.
+- Heard lyrics hold until the next heard line, so a gap between them is no longer counted as an instrumental.
+- Lyrics hidden because they're covered stay hidden until they're uncovered.
+- The instrumental picture has its own window, place, lock and placing view, and it plays videos too (with ffmpeg, looped, transparency kept, only while shown).
+- Every animation saved in the lyrics animation editor is listed by name after the built-in ones. The editor has a Name box for saving one of your own.
+- Text layouts are kept between frames, which costs less.
+
+### Menus and panels
+
+- Right clicks open the Table's menu only where it draws. Bare desktop where lyrics used to be no longer opens it.
+- Menus, the settings panel and the editors go first on the drawing thread while they're in use, so they don't wait on the bars.
+- The settings panel's hover is drawn the same way as the rest. **Panel Hover** is empty by default.
+- Every number row's tip shows its range.
+- The lyrics menu's settings items open the Table's own panel on Lyrics.
+
+### Smaller things
+
+- **Pause Each Screen on Its Own** (off) leaves a covered screen's part out of each frame.
+- Look timers go up to 12 hours.
+- What the lyrics and the bars cost (graphics card time per pass and per frame) is written once in the log when you ask for it.
+
+## ✧ NEW IN 2.5.14 (BETA)
+
+This is a beta. It keeps the same mod id, so it updates the 2.5.13 beta in place and keeps its settings.
+
+### an icon as the instrumental picture
+
+- **Show During Instrumentals: Picture, GIF or icon** now takes an icon too: an .ico file, or an app's own icon from its .exe or .dll. Add a comma and a number after the file for another of its icons (app.exe,2).
+- An app's icon is taken at 256 px.
+
+### Fixed
+
+- An .ico file shows its biggest size, steady. Before, its sizes played one after another like a GIF's frames. The same goes for a .tiff with several pages.
+
+## ✧ NEW IN 2.5.13 (BETA)
+
+This is a beta. It keeps the same mod id, so it updates the 2.5.12 beta in place and keeps its settings.
+
+### shares carry your instrumental text
+
+- **Share mine to the community...** now also sends your Show During Instrumentals text and its timings (opacity, beat pulse, before the first line, after the last, fades, leaving early, songs without lyrics), as part of your Lyrics look.
+- Only text goes: a picture or GIF is a file on your PC, so with Picture or GIF picked, that choice stays out.
+- **Take its look too** puts them on yours along with the rest of the look. **Keep my own look** leaves yours as it is.
+
+## ✧ NEW IN 2.5.12 (BETA)
+
+This is a beta. It keeps the same mod id, so it updates the 2.5.11 beta in place and keeps its settings.
+
+### Songs Without Lyrics
+
+- **Lyrics > Instrumental > Songs Without Lyrics** shows your text or picture for the whole of a song no lyrics were found for, once the looking is done. Off by default.
+
+### tint for the picture
+
+- **Instrumental Picture Tint** lays a colour of yours over the picture or GIF where it isn't see-through (#RRGGBB or a colour name). Empty keeps its own colours.
+- **Instrumental Tint Strength** sets how much of it shows: 100 is a flat silhouette in the tint, lower mixes it with the picture.
+
+## ✧ NEW IN 2.5.11 (BETA)
+
+This is a beta. It keeps the same mod id, so it updates the 2.5.10 beta in place and keeps its settings.
+
+### Fixed: typing in the Lyrics Animations editor
+
+- Typing in any of the form's boxes no longer throws the cursor back to the start after each key. The box you're typing in keeps its text while the file below follows it.
+
+### Fixed: resizing the Style Editor
+
+- Dragging an edge now only moves that edge's side of the layout. The labels on the left (Share, Parts, Base style and the rest) stay in place instead of sliding out of view, which mostly happened at 125% and 150% scaling.
+- It can't be made so narrow that buttons run into each other: below a width the labels go above their controls, and that's as small as it gets.
+- The Lyrics Animations editor's smallest width is a little bigger, so its top row of buttons always fits.
+
+## ✧ NEW IN 2.5.10 (BETA)
+
+This is a beta. It keeps the same mod id, so it updates the 2.5.9 beta in place and keeps its settings.
+
+### Show During Instrumentals
+
+- **Lyrics > Instrumental > Show During Instrumentals** puts something in the lyrics' spot while the song plays without words: **Text** (your own words or symbols) or **Picture or GIF** (a file of yours; a GIF plays). Off by default (Nothing).
+- It uses the same stretches Instrumental Disperse clears for: a long wait to the next line, or an empty timed line. With Disperse on, it comes in once the lines have cleared away.
+- Text is drawn in your Lyrics look and comes in with your lyrics animation's In keys.
+- Settings for the picture's height, how solid it is, a swell on each beat, fading in and out, and how long before the next line it leaves, so the line reads in on its own.
+- **Before the First Line** and **After the Last Line** switches show it there too.
+- It's also in the lyrics' own menu, under Instrumental.
+- The picture's file stays on this PC: it's never in a shared style or animation. Pictures are read once, and big ones are made smaller (512 px a side at most).
+
+### Lyrics Window stays on this PC
+
+- Lyrics Window describes your desktop, not a look, so it's no longer carried in shared styles.
+
+## ✧ NEW IN 2.5.9 (BETA)
+
+This is a beta. It keeps the same mod id, so it updates the 2.5.8 beta in place and keeps its settings.
+
+### a shared animation carries your Lyrics look
+
+- **Share mine to the community...** now sends your Lyrics look along with the animation: sung, waiting and other-line colours, font, size, alignment, lines before and after, shadow, glow, bloom, outline, highlight, and the panel and its border. The gallery's preview then shows it the way it looks on your desktop.
+- Nothing tied to your PC goes: no folders, files, tokens, keys, sites, screens or window places. A value that looks like a path or a web address is left out.
+
+### Take its look too
+
+- **Take the one I copied there** asks what to do when the animation comes with its sharer's look: **Keep my own look** or **Take its look too**. Your own colours and font only change if you pick the second.
+
+## ✧ NEW IN 2.5.8 (BETA)
+
+This is a beta. It keeps the same mod id, so it updates the 2.5.7 beta in place and keeps its settings.
+
+### Fixed
+
+- **karaoke.colors and karaoke.base did nothing in 2.5.7.** An animation file treats `#` as the start of a note, so `#3060FF` was read as a note and the colours were dropped. A `#` followed by a colour (`#rrggbb` or `#rrggbbaa`) now stays part of the value. Notes after a space and `#` work as before.
+- **Sung colours... was cut off** at the editor's right edge. The link box is shorter now, so Fetch, Import a pen... and Sung colours... all fit.
+
+## ✧ NEW IN 2.5.7 (BETA)
+
+This is a beta. It keeps the same mod id, so it updates the 2.5.6 beta in place and keeps its settings.
+
+### three Karaoke keys for your lyrics animations
+
+- **karaoke.step**: how a word lights. `sweep` runs through its letters as it's sung (as before), `word` lights the whole word at once, `current` lights only the word being sung while the rest wait.
+- **karaoke.colors**: sung colours that take turns word by word, like `#3060FF, #FF3040, #FFD020`. Empty means the Lyrics page's Sung colour.
+- **karaoke.base**: the waiting colour while this animation is on. Empty means the Lyrics page's Waiting colour.
+- Animations without these keys look exactly as before. The Lyrics page's own colours never change: these belong to the animation.
+
+### Sung colours... in the Animation editor
+
+- Next to Import a pen. It lists the animation's sung colours, and each one opens the colour picker. You can add a colour, remove the last, or go back to the Lyrics page's Sung colour.
+- **Karaoke step** and **Sung colours** are also rows in the editor's form.
+
+### Import a pen: its colours come with it
+
+- A word-by-word highlight pen now comes in with its colours taking turns, its waiting colour, and a word at a time, so it looks like the pen.
+- When a pen brings its own colours, you choose: keep the pen's colours, choose your own with the colour picker, or use the Lyrics page's colours.
+- Colours are read from hex, rgb() and common names. Anything else is listed as left out.
+
+## ✧ NEW IN 2.5.6 (BETA)
+
+This is a beta. It keeps the same mod id, so it updates the 2.5.5 or 2.5.4 beta in place and keeps its settings.
+
+### Fixed: Import a pen asking about every word
+
+- A pen that wraps each word (or each syllable) in a span with its own class no longer asks "Which part holds the text?" with one row per word. Three or more sibling spans like that are the words, and their parent holds the line.
+- The question still comes up when a pen really has two or more places for the text, such as a heading and a paragraph, with just those.
+
+### word-by-word highlight pens come in as Karaoke
+
+- A pen where every word has keyframes of its own that only change its colour, one after another, now comes in as Karaoke by word, on our engine, with no movement. The words light as they're sung, timed by the song instead of the pen's fixed steps.
+- The status line names what didn't come over: the pen's colours taking turns (set the Sung colour to one of them), its instant colour jump (ours sweeps), and its page's font and frame.
+
+## ✧ NEW IN 2.5.4 (BETA)
+
+This is a beta. It keeps the same mod id, so it updates the 2.5.3 beta in place and keeps its settings.
+
+### Fixed: lyrics shown but not seen
+
+- On some desktops the log said the lyrics were found and shown, but nothing appeared. They were drawn as part of Windows' desktop window, and that desktop didn't put them on screen.
+- **New: Lyrics > Hiding > Lyrics Window** picks where the lines are drawn. It's also in the Lyrics Menu, under Window.
+  - **Automatic** (the default): a see-through window of their own, just above the desktop. Your windows still sit over them, as before.
+  - **On the desktop, with the bars**: the old way, drawn as part of the desktop window.
+  - **Own window, just above the desktop**: the same as Automatic, chosen by hand.
+  - **Always on top**: over everything, windows included.
+
+### Log
+
+- With the mod's logging on, the log now says where the lyrics are each time they appear: their place on screen, which window they're in, whether Windows calls them visible, and the fade and scale. No song names.
+- The media strip no longer writes two lines on every repaint, only when its place changes.
+
+## ✧ NEW IN 2.5.3 (BETA)
+
+This is a beta. It keeps the same mod id, so it updates the 2.5.2 beta in place and keeps its settings.
+
+### Fixed: lyrics that never showed
+
+- **Lyrics on their own now read the song.** Before, the Table only asked the player what's playing when the album art was wanted (Color Mode on Album Art, Now Playing Text, or the Media Controls card). With all of those off, turning on Lyrics found nothing to look up. Now Lyrics counts on its own, and the art isn't read when only the lyrics want the song.
+- **A desktop that won't draw them.** If Windows won't draw the lyrics on the desktop window, they now get a see-through window of their own just above the desktop (other windows still sit over them), instead of staying invisible.
+
+### the lyrics' menu without lyrics on screen
+
+- **Lyrics Menu...** is now in the quick panel (right-click the Table) and in the full menu (Shift+right-click). It opens the same menu the lyrics' own right-click does, at the pointer, so you can reach it when no words are showing. With Lyrics off, **Turn lyrics on** is at its top.
+
+### why the lyrics aren't showing, in the log
+
+- With the mod's logging turned on (Windhawk, the mod's Advanced tab), the Table writes one line each time the reason changes: Lyrics is off, no song read from the player yet, no lyrics for this song, the player hasn't said where in the song it is, hidden with the bars, and so on. Only the reasons: no song names in those lines.
+
+### Tidied
+
+- The Tune by ear graph's sums no longer show a note in Windhawk's editor (Problems list).
+
+## ✧ NEW IN 2.5.2 (BETA)
+
+This is a beta. It keeps the same mod id, so it updates the 2.5.1 beta in place and keeps its settings.
+
+### the Animation editor from the Table's own menus
+
+- **Lyrics Animation Editor...** is now in the quick panel (right-click the Table) and in the full menu (Shift+right-click), not only in the lyrics' own menu. It opens even with Lyrics off, so you can make an animation first.
+
+### lyrics turn, stretch and take in-between stops
+
+- **in.turn** and **out.turn** (degrees), **in.sx** / **in.sy** and **out.sx** / **out.sy** (width and height apart): where a word or letter comes in from, and where the line goes.
+- **in.stop** and **out.stop** lines (at x y width height turn opacity, at in per cent of the time): the whole way in or out, with as many stops between as you like.
+- **Paste keyframes** and **Import a pen** keep a pen's turning (rotate), stretch (scaleX, scaleY) and in-between stops (40%, 60%...) instead of listing them as left out.
+- Animations that don't use these keys look exactly as before.
+
+## ✧ NEW IN 2.5.1 (BETA)
+
+This is a beta. It keeps 2.5.0's mod id, so it updates the 2.5.0 beta in place and keeps its settings. 2.5.1 has 481 settings: 1 new.
+
+### Reset Positions Do
+
+- **Reset Positions Do** (Interaction): what Reset Positions does. **Back in place on its own screen** (the new default) puts each piece where its settings place it, on the screen it's on now, so resetting a piece on your second screen leaves it there. **Gather on the main screen** is what Reset Positions did before: the visualizer and the media strip or card centred side by side on your main screen, for when something is lost on a far or very large screen.
+- **The other one is a Shift away**: Shift+click any Reset Positions item in the right-click menu or the quick panel. Each item says what a click does and what Shift does.
+- **The keys, listed at last**: the move keys + Home reset the piece you're moving, as Reset Positions Do says, and the move keys + Shift+Home do it the other way. They're named in the Reset Positions menu and in the tips. (If Shift is one of your move keys, the keys + Home do it as set; use Shift+click in the menu for the other way.)
+
+## ✧ NEW IN 2.5.0 (BETA)
+
+This is a beta. It has a mod id of its own (`tourne-table-2-5-beta`), so it installs beside the 2.4.0 beta instead of over it; the 2.4.0 beta and its settings stay as they are, and 2.5.0 starts with its own settings. Every new option below starts off, or at a neutral value, so nothing changes until you turn it on. 2.4.0 had 288 settings; 2.5.0 has 480: 194 new, and 2 gone (Panel Colours and Panel Band, see the end). No default of a setting both builds have has changed.
+
+### Glass Frame (48 settings)
+
+- **A new shape, Glass Frame**: a liquid glass loop round your screen's edges that moves with the music. Pick it from the Shape list or the right-click menu, with or without the panel behind it.
+- **Light**: glow, highlight and edge line colours, line width, light angle, fringe, frost, tint, opacity and a see-through bend (the picture behind is bent only where the glass curves).
+- **Motion**: Height, Thickness, Inset, Columns, Smoothness (the levels glide between analysis updates), Rise Easing (a gentle two-step rise), Fill In Between (the edge moves on every frame), Dynamics (levels read against their own average, so hot settings don't pin the loop), and Mirror.
+- **From the bars**: Peak Line, Colour Mode, Afterimage and Shadow, cast from the real edge and only where the music lifts it.
+- **Beat Flash and Bass Glow inside the glass**, with the flash's own colour, fade and fill.
+- **Necks**: the glass parts round the mouse, windows, taskbar islands, the Table's own pieces and the Depth cut-out, sloping down to the band instead of cutting a wall. Swell (with Auto Swell, sized to each object), Swell Fade, Swell Blend, Neck Gap, Softness, Speed and Tuck.
+- **Sides**: hide the band, its line, glow and collars on any side. The surface stops at its own screen's edges.
+- With the Glass Frame on, the other parts keep their usual places (Now Playing, progress, the bass lane, the readout, an anchored media strip).
+
+### Lyrics (off by default)
+
+- **Finding**: your own folder of .lrc files first, then a cache, then (only if you allow it) lrclib.net. More sources, each its own switch: lrclib's looser search, NetEase, Genius (with your own token), your own site, and Last.fm name fixing. Untimed lyrics can be spread over the song or held.
+- **Timing**: LRC with word times, an offset, Pace With the Song, and Fill Follows the Singer (the sung colour moves word by word, from heard word starts on line-timed lyrics) with Fill Lead.
+- **On the desktop**: the lines with their own animations (Rise, Fade, Typewriter, Karaoke, Wave, Drop, Prompt) and letter styles (Flip, Decode, Drop, Ripple, Split, Type, Focus, Split-flap), or an animation file of your own.
+- **Animation editor**: a list, a form kept in step with the text, a live preview with a made-up song, Find animations, and a Community button to browse and share.
+- **Import a pen**: drop a CodePen pen's Export zip (or its .css and .html) on the Animation editor, or use Import a pen... Nothing goes online and nothing is unpacked to disk. The keyframes on the pen's text (or the one you pick from a list) become the animation's own keys, and the pen's address, author and licence go in its source line (public CodePen pens are MIT by default, but check the pen's own note). The pen's markup is kept in the file too, for my desktop app's web engine; here the keys draw it. A pen whose effect lives only in its JavaScript can't come in, and says so.
+- **From a link**: paste an https link to a .css file and press Fetch. Only that one file is fetched, 512 KB at most, with no cookies and no redirects; a sign-in or bot-check page is refused. CodePen itself isn't fetched (it turns tools away), so use its Export there. Animation Link Timeout (s) sets how long it waits.
+- **Look**: font, size, colours (sung, waiting, others), shadow, glow, bloom, outline, highlight, beat flash, a background with its own corner, padding and border, width and alignment.
+- **Word Pop**: each word pops with its loudness and the syllable tempo, with its own strength, motion, fade and scale rows.
+- **Beat Pop** with Pop Direction (In presses the line toward the desktop) and a choice of look, linked to the bars' or the Glass Frame's beat if you like.
+- **Depth**: the lyrics can pass behind the wallpaper's cut-out subject.
+- **Instrumental Disperse**: when the song goes instrumental, the lines clear away with a close effect (Wake, Derez, Shatter, Melt, Dust, Motion).
+- **Hiding**: with the bars, for fullscreen, when covered, or in silence. Lock in place, drag on the text, and their own right-click menu.
+
+### Translation of the lyrics (off by default)
+
+- **From people first**: your own files ("Artist - Title.<language>.lrc"), NetEase's translated lyrics and Genius's translation pages (with your token). Under each line, above it, in place of it, or in a block of its own you can move and lock.
+- **Machine translation on your PC** (64-bit only): small OPUS-MT models, one folder per language pair or family, in the Translation Models Folder, run by ONNX Runtime from the ONNX Runtime Folder. Into English only. The language is decided line by line, so a song that's part English keeps its English lines as sung. It never goes online, and it's tried only after the human sources.
+- **Translation by listening** (64-bit only): for timed lyrics nothing else could translate, what's sung is heard from the sound the Table already takes and put into English by whisper.cpp, a few seconds behind. Needs whisper.dll and a many-language model in the Listening Models Folder.
+- **Machine Translation Note**: a small "Machine translation" line under the lyrics, with its own switch. If a model is there but can't run, it says so instead of staying silent.
+- **Translation Drawn: Like the lyrics**: the translation takes the lyrics' animation, glow, beat pop and flash, sung colour and Depth, in every place, its own block included. Each part can differ: Translation Animation, Glow, Beat Pop and Flash, Sung Colour (sweeps over the line, or the whole line at once) and Depth (or always in front of the cut-out). Has Its Own Look keeps its font, colour and opacity. Plain brings back the simple fade.
+
+You bring the models yourself: an ONNX Runtime 64-bit `onnxruntime.dll` (1.17 or newer), OPUS-MT models in ONNX form (for example from Hugging Face's Xenova/opus-mt-* pages), and for listening a `whisper.dll` built from whisper.cpp with a `ggml-small.bin` or similar many-language model. Nothing is bundled.
+
+### Audio Source and sound
+
+- **Outputs and Inputs lists** on the settings page, offering your devices by name (Windhawk 2), with Extra Inputs Only While Live.
+- **Source Boost**: how strongly each device or program moves the bars (up to 1000%), its sound untouched. Programs by name capture only their own sound. Picks in the right-click panel.
+- **Source Shaping**: hiss, rumble, quiet, medium and loud amounts, for every source or per source, with their edges.
+- **Tune by ear**: sweep a tone, mark the bumps, and turn them into bands for the bars, Source Shaping edges, or parametric EQ text. Tone Glide, Fade and level rows.
+
+### Media strip and Now Playing
+
+- **Strip tooltips for Spotify** (off): hover Previous for the song played before, Play/Pause for the song playing with a live time-left countdown, and Next for the next song in Spotify's queue (read from Spotify's window while its queue panel is open). Styled like the right-click menu's panels, above the strip, kept on screen at the edges. Delay, Gap and Padding rows.
+- **Now Playing Backdrop**: Solid, Clear, Blur, Acrylic, Mica, Tabbed or Glass.
+- **Depth over the Media Card**.
+
+### Look, menus and moving things
+
+- **Lock everything in place**: no drag, resize or Keyboard Move.
+- **Reset Positions**: one piece, or everything gathered on the main screen.
+- The quick-settings panel: a number drag keeps to its own setting, colour rows keep their alpha, every option of a choice explained in its tip.
+- **A tooltip on every right-click row**: actions, groups, sub-pages, styles, inputs and players included. The newer settings' tips now say their units and give a "Try" value.
+
+### Styles across builds
+
+- **A style knows its build**: exporting writes the build it came from. Importing an older style fills any setting it leaves out with that build's own default, not today's, so it looks the way it did. If a setting is ever renamed, older styles still load it, and a style from a newer build loads what it can, with the log naming the settings this build doesn't have.
+- **Source Shaping and Tune by ear travel in styles** now.
+- **What never travels**: tokens and keys, folders, files and paths, site addresses and anything with an %ENVIRONMENT% name stay on your PC when you export or share a style. A lone % (as in a ramp of characters) is fine.
+
+### Performance
+
+- **Compiled shaders are kept** in `%LOCALAPPDATA%\Tourne\Table\ShaderCache`, so after the first start the Direct3D renderer is ready at once (the first start still compiles them, about a minute on a busy PC).
+- The analysis engine is rebuilt only when its settings change, so changing a setting no longer blanks the bars.
+- The Glass Frame's peak lookup is lighter (its shader compiles in seconds, not a minute).
+- Translation and listening run on their own threads, use two or three cores at most, and cost nothing while nothing needs them.
+
+### Fixes
+
+- Sizes, places, times and amounts that take decimals keep them (71 settings, among them the lyrics' place, padding and auto-hide, Source Shaping, Word Pop and the strip tooltips): they're stored as text, as the older size settings are, so 78.7% stays 78.7% instead of becoming 79. A whole number saved by an earlier build still reads the same.
+- The quick panel's colour reads no longer leak.
+- The media strip is never raised over the Table's own open menus.
+- The Studio's Audio Source and Inputs rows no longer show each other's devices.
+- 32-bit builds compile again; 0 errors and 0 warnings on x86, x64 and ARM64.
+
+### Not in the Windhawk build
+
+- **Panel Glass**: it lays the menu glass of my desktop app over the panel, which Windhawk doesn't have.
+- **Panel Colours and Panel Band**: picking my desktop app's menu colours for the right-click panel, and the frame band round it, belong to my desktop app. Here the panel always uses its own colour rows (Panel Ground, Text, Accent and the rest), which start neutral.
+- **Show Over Living Wallpapers** and **Show While Stepped Away**: they answer my desktop app's living wallpaper and Step away.
+- **The lyrics' web engine**: it needs WebView2's SDK header, which Windhawk's compiler doesn't have. The built-in animations all work, and an imported pen runs on its keys.
+- **Scripts in your own lyric animations**: they run only in that web engine, locked down, so the Allow Scripts settings aren't here and a pen's script is never taken.
+- **The Glass Frame bending a living wallpaper as drawn**: that's my desktop app's living wallpaper. Here the glass bends the Windows wallpaper, as before.
+- **Machine translation and listening on 32-bit Windows**: ONNX Runtime and whisper.cpp ship 64-bit only.
+- **Lyrics settings... and Every look setting...** in the lyrics menu: they open my desktop app's settings, so they don't show here.
+
 ## ✧ NEW IN 2.2 TO 2.4
 
-This 2.6.0 build has the catalog's mod id, so it installs over the catalog's Tourne'Table (2.1, or the 2.3 beta) and keeps your settings. The 2.4, 2.5 and 2.6 betas have ids of their own and stay installed beside it: switch them off, since two running at once draw twice.
+The 2.4 build was a beta with an id of its own, so it installed beside the catalog's Tourne'Table instead of over it, with its own settings. Run one Tourne'Table at a time, not two.
 
 **Several devices at once.** Right-click > Audio Source ticks as many outputs as you like and **Inputs** under it as many inputs, defaults included, and the visualizer hears them all together. A default that's also ticked by name is only heard once, and extra inputs can wait until an app has the mic open. On this settings page they're the **Outputs** and **Inputs** lists under Audio Source, offering your devices by name (Windhawk 2).
 
@@ -3211,16 +3700,6 @@ look at, you can throw something in the hat. Entirely optional, genuinely apprec
       $description: Pixels the second piece moves across it (down, or right when vertical)
   $name: Position
 - interaction:
-    - menuChanges: c1
-      $name: Right-click menu changes
-      $description: What the right-click menu, the quick panel or an applied style has changed over this page (open the list to see them all). Each stays until you change that setting here, or save this page with On Save set to Replace
-      #! $dynamicSelect: true
-    - menuChangesOnSave: keep
-      $name: On save
-      $description: What saving this page does to those changes
-      $options:
-        - keep: Keep the menu's changes
-        - replace: Replace them with this page's values
     - keyMoveEnabled: false
       $name: Enable Keyboard Move
       $description: Off by default. While it is off the mod doesn't watch the keyboard at all. Hold the modifier below and tap a direction key to nudge the visualizer one pixel at a time, the way a window manager moves a tiled window. This is the precise way to place it -- it lands exactly where you put it, with no cursor to keep up with. Hold the Fast Key as well to jump by the larger step instead. The same combo with 1, 2, 3 or 4 switches what the direction keys steer -- 1 the visualizer, 2 the Now Playing text, 3 the frequency readout, 4 the Media Controls strip -- so everything movable is placed with one shortcut, and the choice sticks until you change it. Modifier + Home resets whichever is selected. Worth knowing -- the visualizer and the strip store a percentage that REPLACES their Position settings, so those fields stop having any effect until you reset; the two text overlays instead store a delta ADDED to their Offset settings, so those fields always still count. Also, if the strip is currently parked by Hide When Covered, nudging it still works but you will not see it move until it comes back
@@ -3766,7 +4245,129 @@ look at, you can throw something in the hat. Entirely optional, genuinely apprec
 */
 // ==/WindhawkModSettings==
 
-#define VIZ_PAGE_INFO 1
+#define VIZ_PAGE_SYNC 1
+// The settings Windhawk stores as numbers (written as such when the menu's changes go to the page).
+static const wchar_t* const kVizPageDwordKeys[] = {
+    L"appearance.barHollow",
+    L"appearance.changeTrailsTrueColour",
+    L"appearance.changeTrailsColorOn",
+    L"appearance.barCount",
+    L"appearance.autoGain",
+    L"appearance.peakFreqEnabled",
+    L"appearance.oscilloscopeMultibandEnabled",
+    L"appearance.oscilloscopeAuraPulsePeakSwells",
+    L"appearance.oscilloscopeAuraOnTop",
+    L"appearance.oscilloscopeTestSignalHear",
+    L"appearance.peakHoldEnabled",
+    L"appearance.beatFlashEnabled",
+    L"appearance.nowPlayingEnabled",
+    L"appearance.nowPlayingTaskbarFrame",
+    L"appearance.nowPlayingNextUp",
+    L"audio.extraLive",
+    L"audio.aheadOn",
+    L"audio.aheadFollow",
+    L"audio.tuneToBars",
+    L"lyrics.enabled",
+    L"lyrics.online",
+    L"lyrics.srcLrclibLoose",
+    L"lyrics.srcNetease",
+    L"lyrics.srcSpotify",
+    L"lyrics.srcGenius",
+    L"lyrics.srcMySite",
+    L"lyrics.fixLastfm",
+    L"lyrics.translate",
+    L"lyrics.translateLocked",
+    L"lyrics.translateOwnLook",
+    L"lyrics.translateEffects",
+    L"lyrics.translateFiles",
+    L"lyrics.translateNetease",
+    L"lyrics.translateGenius",
+    L"lyrics.translateMachine",
+    L"lyrics.translateMachineNote",
+    L"lyrics.translateListen",
+    L"lyrics.limitAutoLanguages",
+    L"lyrics.sourceTag",
+    L"lyrics.sourceTagLocked",
+    L"lyrics.sourceTagBold",
+    L"lyrics.sourceTagItalic",
+    L"lyrics.translateTagBold",
+    L"lyrics.translateTagItalic",
+    L"lyrics.translateTagLocked",
+    L"lyrics.translateNote",
+    L"lyrics.fillFollows",
+    L"lyrics.fillPaceLink",
+    L"lyrics.pace",
+    L"lyrics.reflectRippleIdle",
+    L"lyrics.translateReflectRippleIdle",
+    L"lyrics.smoothMode",
+    L"lyrics.skipCovered",
+    L"lyrics.locked",
+    L"lyrics.fillPicLocked",
+    L"lyrics.fillPicLinearLight",
+    L"lyrics.fillBeat",
+    L"lyrics.fillBeforeFirst",
+    L"lyrics.fillAfterLast",
+    L"lyrics.fillNoLyrics",
+    L"lyrics.glassLook",
+    L"lyrics.pop",
+    L"lyrics.wordPop",
+    L"lyrics.beatFlash",
+    L"lyrics.background",
+    L"lyrics.hideWithBars",
+    L"lyrics.hideFullscreen",
+    L"lyrics.hideCovered",
+    L"lyrics.autoHide",
+    L"progress.enabled",
+    L"progress.clickToSeek",
+    L"progress.attachRefreshMs",
+    L"progress.attachHover",
+    L"progress.attachIdleDim",
+    L"terminal.rows",
+    L"terminal.meterColumns",
+    L"analysis.loudnessResetOnTrack",
+    L"bassLine.enabled",
+    L"depth.enabled",
+    L"depth.mediaCard",
+    L"depth.autoCut",
+    L"glass.enabled",
+    L"frame.fillIn",
+    L"frame.necks",
+    L"frame.neckWindows",
+    L"frame.reflectScreen",
+    L"frame.reflectRippleIdle",
+    L"frame.neckCutout",
+    L"frame.neckSwellAuto",
+    L"position.monitor",
+    L"position.pixelSnap",
+    L"position.split",
+    L"interaction.keyMoveEnabled",
+    L"interaction.lockAll",
+    L"interaction.dragEnabled",
+    L"interaction.dragSnap",
+    L"interaction.panelGlass",
+    L"interaction.panelGlassTint",
+    L"interaction.backupsKeep",
+    L"interaction.fullStyleSetup",
+    L"interaction.stylesPageSend",
+    L"media_controls.monitor",
+    L"media_controls.enabled",
+    L"media_controls.taskbarFrame",
+    L"media_controls.hideWhenCovered",
+    L"media_controls.cardClickOpens",
+    L"media_controls.tooltips",
+    L"media_controls.spotifyConnect",
+    L"background.enabled",
+    L"background.taskbarFrame",
+    L"background.taskbarFrameCentre",
+    L"performance.targetFps",
+    L"performance.pauseOnFullscreen",
+    L"performance.deepIdle",
+    L"performance.perfStats",
+    L"performance.autoHideEnabled",
+    L"performance.pauseWhenObscured",
+    L"performance.pausePerScreen",
+    L"validation.showErrors",
+};
 
 #include <windhawk_utils.h>
 

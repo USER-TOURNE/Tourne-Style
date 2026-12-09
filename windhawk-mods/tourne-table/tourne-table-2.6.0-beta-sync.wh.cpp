@@ -51,7 +51,7 @@ This is the two-way sync build (`tourne-table-2-6-beta-sync`): changes made in t
 
 ## ✧ NEW IN 2.6.0 (BETA)
 
-This is a beta with a mod id of its own (`tourne-table-2-6-beta`), so it installs beside the 2.5 beta instead of over it, with its own settings. Run one Tourne'Table at a time. Everything new starts off, or as it was before. To install over the catalog's Tourne'Table instead (2.1, or the 2.3 beta) and keep its settings, there's a third file, `tourne-table-2.6.0-beta-over-2.x.wh.cpp`: the same build with the catalog's mod id.
+This is a beta with a mod id of its own (`tourne-table-2-6-beta`), so it installs beside the 2.5 beta instead of over it, with its own settings. Run one Tourne'Table at a time. Everything new starts off, or as it was before. To install over the catalog's Tourne'Table instead (2.1, or the 2.3 beta) and keep its settings, there's a third file, `tourne-table-2.6.0-beta-over-2.x.wh.cpp`: the two-way sync build with the catalog's mod id.
 
 ### full styles
 
