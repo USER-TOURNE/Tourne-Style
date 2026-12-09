@@ -1118,6 +1118,8 @@ function drawScope(ctx, L, S, t, left, top, w, h, k) {
   if (!xy && P.chans === 'both') stroke(S.sd2, col2);
 }
 
+// (settings that never show in a picture: how it's moved and clicked, how hard the PC works)
+const NOT_A_LOOK = new Set(['Interaction', 'Performance', 'Hardware']);
 const cards = [];
 // (In the Style Editor a card is drawn as this page draws it, at the page's own card size (CARD_W x CARD_H), then
 // shrunk to fit: its paddings, lines, glow and blur keep their sizes against the style, so it looks like the page's
@@ -1236,7 +1238,11 @@ function card(entry, text) {
   const s = parse(text); if (!s) return null;
   s.values = renamed(s);
   const X = effective(s);
-  const L = look({ ...s, values: X.E });
+  // (every setting the preview reads is noted as it's read; a setting this style sets that's never read isn't drawn
+  // in the preview yet, and the card says so, so a setting new to Tourne'Table shows there until the page draws it)
+  const used = new Set();
+  const EU = new Proxy(X.E, { get(o, k) { if (typeof k === 'string') used.add(k.replace(/^quick\./, '')); return o[k]; } });
+  const L = look({ ...s, values: EU });
   L.needs = X.needs;
   const el = document.createElement('article'); el.className = 'card';
   el.dataset.search = `${entry.name} ${entry.author} ${entry.about} ${L.shape}`.toLowerCase();
@@ -1267,6 +1273,7 @@ function card(entry, text) {
   const sw = add('div', 'swatches');
   swatchesOf(L).forEach(c => { const i = document.createElement('i'); i.style.background = c; sw.appendChild(i); });
   changes(body, s, X);
+  const undrawnEl = add('div', 'changes undrawn');
   allSettings(body, X);
   const actions = add('div', 'actions');
   const copy = document.createElement('button'); copy.className = 'btn primary'; copy.textContent = 'Copy code';
@@ -1301,7 +1308,18 @@ function card(entry, text) {
   el.id = entry.file;
   el.appendChild(body);
   const c = { el, cv, L };
-  if (L.shape === 'glass') frameCard(c, X.E);
+  if (L.shape === 'glass') frameCard(c, EU);
+  // (what it sets that the preview doesn't draw yet, by group, the names when there are few)
+  const undrawn = X.rows.filter(x => x.set && !used.has(x.r.key) && !NOT_A_LOOK.has(x.r.group));
+  let undrawnText = '';
+  if (undrawn.length) {
+    const by = new Map();
+    for (const x of undrawn) { const g = x.r.group + (x.r.section ? ' ' + x.r.section.split(' > ')[0] : ''); by.set(g, [...(by.get(g) || []), x.r.name]); }
+    undrawnText = 'Not drawn in this preview yet: ' + (undrawn.length <= 6 ? undrawn.map(x => x.r.name).join(', ')
+      : [...by].sort((a, b) => b[1].length - a[1].length).map(([g, n]) => `${g} ${n.length}`).join(' \u00b7 ')) + '. Tourne\'Table shows them on your screen.';
+    undrawnEl.textContent = undrawnText;
+    undrawnEl.dataset.tip = 'Settings this style sets that the preview doesn\'t draw yet:\n' + undrawn.map(x => x.r.group + ' \u00b7 ' + x.r.name).join('\n');
+  } else undrawnEl.remove();
   // (in the Style Editor: a click tries it there, and it asks Keep or No)
   if (HOST) el.addEventListener('click', () => HOST.postMessage(['pick', MINE ? 'mine' : 'community', entry.name, text].join('\n')));
   // (in the Style Editor the card shows only its name, often cut short: pointing at it shows what this page writes
@@ -1316,7 +1334,7 @@ function card(entry, text) {
       need ? `Needs Tourne'Table ${need} or newer (in Windhawk or Tourne Desktop); an older one applies the rest and skips those settings.`
         : 'Works with Tourne\'Table 2.1.1 or newer, in Windhawk or Tourne Desktop (nothing in it is newer).',
       ...(s.build ? ['Made with ' + s.build + '.'] : []),
-      (body.querySelector('.changes') || {}).textContent || '',
+      (body.querySelector('.changes') || {}).textContent || '', undrawnText,
       'Try: click it to try it here; it plays at once and asks Keep or No.'].filter(Boolean);
     // (the Table shows it beside its window, level with the card, so a small editor doesn't cut it off: the page says
     // which card the pointer is on and where, in the window's own pixels)
