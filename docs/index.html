@@ -56,7 +56,7 @@ html.embed ::-webkit-scrollbar-thumb { background: repeating-linear-gradient(to 
 </header>
 <main>
   <div class="grid" id="grid"></div>
-  <p class="note">Previews follow Tourne'Table's own rules: each style's colour mode, bar sizes, LED segments, beat flash, peak hold and rise and fall, played with a test track (8 bars at 128 BPM: a moving bass line, chords, a lead melody and drums, with a build and a drop); an oscilloscope plays the same track as sound, whatever Test Signal the style picks. Album and accent colours stand in for your own, and the media card isn't shown. Glass styles play over a made-up wallpaper; on your PC the glass bends your own. A Glass Frame shows a piece of a 1920 x 1080 screen at its real proportions, drawn the way the Table draws it over a plain dark desktop (on your PC it bends your wallpaper): a window drifts into the glass and back out and a pointer wanders near it, so you can see the glass make way. Point at the card to move the pointer yourself, drag the window, and double-click to let it drift again. The Glass Frame's reflection settings travel with a style, but the preview doesn't draw reflections: on your PC, with Tourne Desktop, the frame reflects your icons, taskbars and windows. A Bass Line follows the same test beat. A style tagged "needs 2.3" uses Tourne'Table 2.3 settings (glass bars, Bass Line, Depth); an older version applies the rest and skips those. Tourne'Table's own Community button opens this page. Animate switches between every preview moving at once and only the one under the pointer (tap one on a touch screen); it's remembered on this browser. A full style carries every setting of its look, its lyric animation included, but never where the pieces sit or anyone's keys: you place each piece on your own screen, and Tourne'Table keeps a full backup of yours first.</p>
+  <p class="note">Previews follow Tourne'Table's own rules: each style's colour mode, bar sizes, LED segments, beat flash, peak hold and rise and fall, played with a test track (8 bars at 128 BPM: a moving bass line, chords, a lead melody and drums, with a build and a drop); an oscilloscope plays the same track as sound, whatever Test Signal the style picks. Album and accent colours stand in for your own, and the media card isn't shown. Glass styles play over the card's plain dark; on your PC the glass bends your own wallpaper. A Glass Frame shows a piece of a 1920 x 1080 screen at its real proportions, drawn the way the Table draws it over a plain dark desktop (on your PC it bends your wallpaper): a window drifts into the glass and back out and a pointer wanders near it, so you can see the glass make way. Point at the card to move the pointer yourself, drag the window, and double-click to let it drift again. The Glass Frame's reflection settings travel with a style, but the preview doesn't draw reflections: on your PC, with Tourne Desktop, the frame reflects your icons, taskbars and windows. A Bass Line follows the same test beat. A style tagged "needs 2.3" uses Tourne'Table 2.3 settings (glass bars, Bass Line, Depth); an older version applies the rest and skips those. Tourne'Table's own Community button opens this page. Animate switches between every preview moving at once and only the one under the pointer (tap one on a touch screen); it's remembered on this browser. A full style carries every setting of its look, its lyric animation included, but never where the pieces sit or anyone's keys: you place each piece on your own screen, and Tourne'Table keeps a full backup of yours first.</p>
 </main>
 <footer><span class="blk">&#9635;</span> Part of <a id="repo" href="#">Tourne'Style</a>. Styles are shared by their authors; the bot keeps only the settings Tourne'Table itself shares. <a href="https://discord.gg/5JsHEMBxvY">Discord</a> Type: <a href="fonts/OFL.txt">Departure Mono</a> by Helena Zhang (SIL OFL 1.1).</footer>
 <div class="toast" id="toast">Copied. Paste it in the Style Editor.</div>
@@ -292,39 +292,14 @@ function look(s) {
   };
 }
 
-// A made-up wallpaper for glass previews (dusk sky, clouds, a ridge, a few lights), drawn once per size. In the Style
-// Editor the Table hands over your own wallpaper (small, as a picture), and the glass bends that instead.
-let WALL_IMG = null;
-if (HOST) {
-  HOST.addEventListener('message', e => {
-    const u = e.data && e.data.wall;
-    if (typeof u !== 'string' || !u.startsWith('data:image/jpeg;base64,')) return;
-    const im = new Image();
-    im.onload = () => { WALL_IMG = im; walls.clear(); cards.forEach(c => c.drawn = false); };
-    im.src = u;
-  });
-  HOST.postMessage('wall');
-}
+// Behind glass bars: the cards' own plain dark, as every other preview has (Tourne, 2026-12-09: "it shouldnt use any
+// wallpaper"; a made-up dusk scene was there). Drawn once per size.
 const walls = new Map();
 function wallpaper(W, H, dpr) {
   const key = `${W}x${H}x${dpr}`;
   if (walls.has(key)) return walls.get(key);
   const c = document.createElement('canvas'); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
-  const x = c.getContext('2d'); x.scale(dpr, dpr);
-  if (WALL_IMG) {  // (yours, in the Style Editor: filling the card as it fills the screen)
-    const s = Math.max(W / WALL_IMG.width, H / WALL_IMG.height), w = WALL_IMG.width * s, h = WALL_IMG.height * s;
-    x.drawImage(WALL_IMG, (W - w) / 2, (H - h) / 2, w, h);
-    walls.set(key, c);
-    return c;
-  }
-  const sky = x.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#1d3a52'); sky.addColorStop(.4, '#4d6f8a'); sky.addColorStop(.7, '#d99590'); sky.addColorStop(.88, '#f2b38a'); sky.addColorStop(1, '#5a3a48');
-  x.fillStyle = sky; x.fillRect(0, 0, W, H);
-  for (let i = 0; i < 7; i++) { x.fillStyle = `rgba(255,255,255,${.08 + .05 * (i % 3)})`; x.beginPath(); x.ellipse((i * 97) % W, 14 + (i * 23) % (H * .35), 60, 10, 0, 0, 7); x.fill(); }
-  x.fillStyle = '#2a3340'; x.beginPath(); x.moveTo(0, H * .6);
-  for (let i = 0; i <= 12; i++) x.lineTo(W * i / 12, H * (.56 + .07 * Math.sin(i * 1.7)));
-  x.lineTo(W, H * .7); x.lineTo(0, H * .7); x.fill();
-  for (let i = 0; i < 18; i++) { x.fillStyle = i % 3 ? '#ffd27a' : '#ff6f9a'; x.beginPath(); x.arc((i * 53) % W, H * (.74 + (i * 7 % 22) / 100), 2 + i % 3, 0, 7); x.fill(); }
+  const x = c.getContext('2d'); x.fillStyle = '#0c1417'; x.fillRect(0, 0, c.width, c.height);
   walls.set(key, c);
   return c;
 }
