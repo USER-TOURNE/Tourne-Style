@@ -19,6 +19,7 @@ even if pasted in; what stays on a PC ("pc": devices, folders, files, tokens, ha
 never writes any of those from a style, so the person's own keys and paths keep working with the new look.
 """
 import base64, json, os, re, sys
+import tt2
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMMUNITY = os.path.dirname(HERE)
@@ -103,12 +104,10 @@ def needs_newer(s):
 def parse(text):
     """Mirrors the mod's VizParseSetup: None when it isn't a setup."""
     text = text.strip()
-    for prefix in ("TT2T:",):
-        if text.startswith(prefix):
-            try:
-                text = base64.b64decode(text[len(prefix):]).decode("utf-8")
-            except Exception:
-                return None
+    if text.startswith(("TT2:", "TT2T:")):  # (a packed code, unpacked as the Table's Paste code does)
+        text = tt2.unpack(text)
+        if text is None:
+            return None
     started, s = False, {"name": "", "author": "", "build": "", "parts": 0, "values": [], "full": False, "anim": []}
     for line in text.splitlines():
         line = line.strip()
@@ -352,8 +351,9 @@ def issue_setup():
     body = issue.get("body") or ""
     title = (issue.get("title") or "").strip()
     login = issue["user"]["login"]
-    # The setup is the text from "Tourne'Table setup" on, or a TT2T: code.
-    m = re.search(r"TT2T:[A-Za-z0-9+/=]+", body)
+    # The setup is the text from "Tourne'Table setup" on, or a TT2: / TT2T: code (the Table shares a long full style
+    # packed, as a link can't carry its text).
+    m = re.search(r"TT2T?:[A-Za-z0-9+/=_-]+", body)
     text = None
     if "Tourne'Table setup" in body:
         text = body[body.index("Tourne'Table setup"):]
@@ -377,10 +377,9 @@ def cmd_issue(out):
     issue, title, login, text, about = issue_setup()
     result = {"ok": False, "comment": ""}
     if text is None:
-        if "TT2:" in (issue.get("body") or ""):
-            result["comment"] = ("Thanks! That's a packed `TT2:` code, which only Tourne'Table can unpack. In the Style Editor press "
-                                 "**Save file**, open the `.ttstyle` file in Notepad and paste its text here (or press **Share Mine "
-                                 "to the Community**, which puts the text in for you).")
+        if "TT2" in (issue.get("body") or ""):
+            result["comment"] = ("Thanks! I couldn't unpack that code: it may have been cut short. In the Style Editor press "
+                                 "**Save file**, open the `.ttstyle` file in Notepad and paste its text here instead.")
         else:
             result["comment"] = ("I couldn't find a setup in this issue. Paste the text of your `.ttstyle` file (it starts with "
                                  "`Tourne'Table setup 1`), or use **Share Mine to the Community** in Tourne'Table's Style Editor.")

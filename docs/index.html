@@ -51,7 +51,7 @@ html.embed .empty { padding: 16px; }</style>
 </header>
 <main>
   <div class="grid" id="grid"></div>
-  <p class="note">Previews follow Tourne'Table's own rules: each style's colour mode, bar sizes, LED segments, beat flash, peak hold and rise and fall, played with a test beat (an 8-bar phrase at 128 BPM with a build and a drop). Album and accent colours stand in for your own, and the media card isn't shown. Glass styles play over a made-up wallpaper; on your PC the glass bends your own. A Glass Frame shows a piece of a 1920 x 1080 screen at its real proportions, drawn the way the Table draws it over a plain dark desktop (on your PC it bends your wallpaper): a window drifts into the glass and back out and a pointer wanders near it, so you can see the glass make way. Point at the card to move the pointer yourself, drag the window, and double-click to let it drift again. The Glass Frame's reflection settings travel with a style, but the preview doesn't draw reflections: on your PC, with Tourne Desktop, the frame reflects your icons, taskbars and windows. A Bass Line follows the same test beat. A style tagged "needs 2.3" uses Tourne'Table 2.3 settings (glass bars, Bass Line, Depth); an older version applies the rest and skips those. Tourne'Table's own Community button opens this page. Animate switches between every preview moving at once and only the one under the pointer (tap one on a touch screen); it's remembered on this browser. A full style carries every setting of its look, its lyric animation included, but never where the pieces sit or anyone's keys: you place each piece on your own screen, and Tourne'Table keeps a full backup of yours first.</p>
+  <p class="note">Previews follow Tourne'Table's own rules: each style's colour mode, bar sizes, LED segments, beat flash, peak hold and rise and fall, played with a test track (8 bars at 128 BPM: a moving bass line, chords, a lead melody and drums, with a build and a drop); an oscilloscope plays the same track as sound, whatever Test Signal the style picks. Album and accent colours stand in for your own, and the media card isn't shown. Glass styles play over a made-up wallpaper; on your PC the glass bends your own. A Glass Frame shows a piece of a 1920 x 1080 screen at its real proportions, drawn the way the Table draws it over a plain dark desktop (on your PC it bends your wallpaper): a window drifts into the glass and back out and a pointer wanders near it, so you can see the glass make way. Point at the card to move the pointer yourself, drag the window, and double-click to let it drift again. The Glass Frame's reflection settings travel with a style, but the preview doesn't draw reflections: on your PC, with Tourne Desktop, the frame reflects your icons, taskbars and windows. A Bass Line follows the same test beat. A style tagged "needs 2.3" uses Tourne'Table 2.3 settings (glass bars, Bass Line, Depth); an older version applies the rest and skips those. Tourne'Table's own Community button opens this page. Animate switches between every preview moving at once and only the one under the pointer (tap one on a touch screen); it's remembered on this browser. A full style carries every setting of its look, its lyric animation included, but never where the pieces sit or anyone's keys: you place each piece on your own screen, and Tourne'Table keeps a full backup of yours first.</p>
 </main>
 <footer><span class="blk">&#9635;</span> Part of <a id="repo" href="#">Tourne'Style</a>. Styles are shared by their authors; the bot keeps only the settings Tourne'Table itself shares. <a href="https://discord.gg/5JsHEMBxvY">Discord</a> Type: <a href="fonts/OFL.txt">Departure Mono</a> by Helena Zhang (SIL OFL 1.1).</footer>
 <div class="toast" id="toast">Copied. Paste it in the Style Editor.</div>
@@ -357,6 +357,11 @@ function flash(L, c, pulse) {
 // kick, an arpeggio from bar 5; bars 7 and 8 build (a snare roll, a rising sweep) and the kick drops out for the last
 // two beats before it all comes back.
 const BPM = 128, BEAT = 60 / BPM, BAR = 4 * BEAT, PHRASE = 8 * BAR, ROOTS = [55, 43.65, 65.41, 49];
+// (the bass line: each eighth a multiple of the bar's root; the lead: each sixteenth a harmonic of the bass note, 0 holds
+// the one before; two 2-bar phrases)
+const BASS_STEPS = [1, 1, 2, 1.5, 1, 4 / 3, 2, 1.5];
+const LEAD = [[8, 0, 6, 0, 8, 9, 8, 6, 5, 0, 6, 0, 4, 0, 6, 8, 10, 0, 9, 0, 8, 0, 6, 0, 6, 8, 9, 10, 12, 0, 10, 8],
+              [6, 0, 8, 0, 9, 0, 8, 0, 12, 10, 9, 8, 6, 0, 5, 0, 4, 0, 5, 6, 8, 0, 6, 0, 9, 0, 10, 0, 12, 0, 16, 0]];
 function groove(t) {
   const p = ((t % PHRASE) + PHRASE) % PHRASE, bar = Math.floor(p / BAR), inBar = p - bar * BAR;
   const beat = Math.floor(inBar / BEAT), since = inBar - beat * BEAT, s16 = BEAT / 4, i16 = Math.floor(inBar / s16), since16 = inBar - i16 * s16;
@@ -369,8 +374,20 @@ function groove(t) {
   const closedHat = bar >= 2 && !gap ? Math.exp(-since16 * 40) : 0;
   const root = ROOTS[bar % 4], duck = 1 - 0.75 * kickEnv;
   const bassEnv = gap ? 0.25 : ((inBar % (BEAT / 2)) < BEAT / 2 * 0.8 ? 1 : 0.25) * duck;
-  const arpEnv = bar >= 4 && !gap ? Math.exp(-since16 * 9) : 0, arpF = root * [8, 10, 12, 16][i16 % 4];
-  return { p, bar, beat, since, kick, kickEnv, clap, rise, roll, openHat, closedHat, root, bassEnv, arpEnv, arpF, gap, beatIndex: Math.floor(t / BEAT) };
+  // (Tourne, 2026-12-09: "a full audio track with varying pitches and beats". A bass line that moves in eighths (root,
+  // octave, fifth), chords and a lead melody in sixteenths over it, an arpeggio from bar 5. Every voice above the bass
+  // is a whole harmonic of the bass note sounding, so while a note holds the sound repeats exactly with the bass and a
+  // scope's trigger keeps its place: the trace changes with the music, never shakes sideways.)
+  const i8 = Math.floor(inBar / (BEAT / 2)), bassF = root * 2 * BASS_STEPS[i8 % 8];
+  const tune = LEAD[(bar >> 1) % 2], lp = (bar % 2) * 16 + i16;
+  let ls = lp;
+  while (ls > 0 && !tune[ls]) ls--;
+  const leadH = tune[ls] || 8, leadSince = (lp - ls) * s16 + since16;
+  const leadEnv = bar >= 2 && !gap ? Math.exp(-leadSince * 5) : 0;
+  const padEnv = (gap ? 0.4 : 1) * (0.55 + 0.45 * duck);
+  const arpEnv = bar >= 4 && !gap ? Math.exp(-since16 * 9) : 0, arpH = [4, 5, 6, 8][i16 % 4], arpF = bassF * arpH;
+  return { p, bar, beat, since, kick, kickEnv, clap, rise, roll, openHat, closedHat, root, bassF, bassEnv, leadH, leadF: bassF * leadH, leadEnv,
+    padEnv, arpEnv, arpH, arpF, gap, beatIndex: Math.floor(t / BEAT) };
 }
 const fx = f => Math.log(f / 20) / Math.log(1000);  // (where a pitch sits across the bars, 20 Hz to 20 kHz)
 const bump = (x, c, w) => Math.exp(-Math.pow((x - c) / w, 2));
@@ -384,8 +401,10 @@ function target(i, n, t) {
   let v = 0.95 * g.kickEnv * (bump(x, fx(kickF), 0.09) + 0.25 * bump(x, fx(3500), 0.12));
   v += 0.75 * g.clap * bump(x, fx(1800), 0.22) + 0.6 * g.roll * bump(x, fx(2500), 0.2);
   v += 0.55 * g.openHat * Math.max(0, x - 0.72) / 0.28 + 0.3 * g.closedHat * Math.max(0, x - 0.8) / 0.2;
-  v += 0.7 * g.bassEnv * (bump(x, fx(g.root * 2), 0.06) + 0.5 * bump(x, fx(g.root * 4), 0.05));
-  v += 0.5 * g.arpEnv * bump(x, fx(g.arpF), 0.045);
+  v += 0.7 * g.bassEnv * (bump(x, fx(g.bassF), 0.06) + 0.5 * bump(x, fx(g.bassF * 2), 0.05));
+  v += 0.2 * g.padEnv * (bump(x, fx(g.bassF * 4), 0.04) + bump(x, fx(g.bassF * 5), 0.04) + bump(x, fx(g.bassF * 6), 0.04));
+  v += 0.6 * g.leadEnv * (bump(x, fx(g.leadF), 0.04) + 0.35 * bump(x, fx(g.leadF * 2), 0.04));
+  v += 0.45 * g.arpEnv * bump(x, fx(g.arpF), 0.045);
   v += 0.4 * g.rise * bump(x, 0.3 + 0.6 * g.rise, 0.1);
   v += 0.12 * (1 - x * 0.5) * (0.8 + 0.2 * Math.sin(t * 1.3 + i));  // (a soft bed under it all)
   return Math.min(1, v);
@@ -915,26 +934,31 @@ const SCOPE_TUNES = {
 };
 const scopeLoops = new Map();
 function scopeLoop(id) {
-  // (A style with no Test Signal is shown on music: the test beat itself, as sound, the same phrase the bars play (the
-  // two kept in step), so a scope shows the kick's drop, the bass pumping under it and the build. The bass is played
-  // an octave up from the bars' (87 to 131 Hz) so one wave fits the trigger's look back at a short Window; between
-  // kicks it holds still. The right channel differs by phase only, so their mix repeats and the trigger stays put.)
+  // (The music: the test track itself, as sound, the same phrase the bars play (the two kept in step): the bass line,
+  // chords, lead and arpeggio, the kick swelling it all and the build. The bass sits at 87 to 262 Hz so a wave fits
+  // the trigger's look back at a short Window.)
   if (!SCOPE_TUNES[id]) {
     if (scopeLoops.has('music')) return scopeLoops.get('music');
     const rate = SCOPE_RATE, loop = Math.round(PHRASE * rate);
     const L = new Float32Array(loop), R = new Float32Array(loop);
-    const tri = q => 1 - 4 * Math.abs((q - Math.floor(q)) - 0.5);
-    let kickPh = 0, seed = 12345, pk = 1e-6;
-    const noise = () => (seed = (seed * 1103515245 + 12345) >>> 0, seed / 2147483648 - 1);
+    // (every voice is a harmonic k of the bass's own phase, so it all repeats with the bass note. The voices above it
+    // ride on the bass's level and are kept small enough (their k x level adds up to under the bass's) that each bass
+    // wave crosses the trigger's level once only: louder, and the trigger would hop between crossings, the jitter.
+    // The kick and claps swell the bass; the right channel has the same voices at other phases.)
+    let ph = 0, pk = 1e-6;
+    const TAU = 2 * Math.PI, h = (k, off) => Math.sin(TAU * k * ph + off);
+    const mix = (g, o) => {
+      const amp = (0.85 + 0.15 * g.bassEnv) * (1 + 0.9 * g.kickEnv + 0.35 * g.clap + 0.25 * g.roll);
+      const top = 0.1 * h(2, 0.6 + o * 0.5)
+        + g.padEnv * (0.04 * h(3, 0.3 + o) + 0.02 * h(4, 1.1 + o))
+        + g.leadEnv * 0.24 / g.leadH * h(g.leadH, o)
+        + g.arpEnv * 0.08 / g.arpH * h(g.arpH, 0.9 + o);
+      return amp * (h(1, 0) + top);
+    };
     for (let i = 0; i < loop; i++) {
-      const t = i / rate, g = groove(t);
-      kickPh += (50 + 100 * Math.exp(-g.since * 30)) / rate;
-      const kick = g.kickEnv * Math.sin(2 * Math.PI * kickPh);
-      const f = g.root * 2, bass = g.bassEnv * tri(f * t);
-      const arp = 0.15 * g.arpEnv * Math.sin(2 * Math.PI * g.arpF * t);
-      const hit = 0.18 * (g.clap + 0.6 * g.roll) * noise();
-      L[i] = 0.9 * kick + 0.7 * bass + arp + hit;
-      R[i] = 0.9 * kick + 0.7 * bass + 0.15 * g.arpEnv * Math.sin(2 * Math.PI * g.arpF * t + 0.7) + hit;
+      const g = groove(i / rate);
+      ph += g.bassF / rate; ph -= Math.floor(ph);
+      L[i] = mix(g, 0); R[i] = mix(g, 0.8);
       pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
     }
     for (let i = 0; i < loop; i++) { L[i] *= 0.85 / pk; R[i] *= 0.85 / pk; }
@@ -965,7 +989,9 @@ function scopeLoop(id) {
 // One picture of the trace at time t (Tourne'Table's PublishScope): ys the line, xs the second trace (Both's right
 // channel, Stereo XY's left).
 function scopeTrace(P, t) {
-  const T = scopeLoop(P.tune), N = SCOPE_N, rate = SCOPE_RATE, head = Math.floor(t * rate);
+  // (every card plays the music: a Test Signal is only for trying the scope out on the PC, and a card shows the style
+  // with music, as it's used)
+  const T = scopeLoop('music'), N = SCOPE_N, rate = SCOPE_RATE, head = Math.floor(t * rate);
   const at = i => ((i % T.loop) + T.loop) % T.loop, cl = v => Math.max(-1, Math.min(1, v));
   const lch = i => T.L[at(i)], rch = i => T.R[at(i)], mono = i => (T.L[at(i)] + T.R[at(i)]) * 0.5;
   const xy = P.mode === 'xy', chans = xy ? 'both' : P.chans, both = chans === 'both';
@@ -1319,11 +1345,15 @@ async function load() {
   };
   motion.hidden = false; label();
   motion.addEventListener('click', e => { e.preventDefault(); mode = mode === 'all' ? 'hover' : 'all'; label(); try { localStorage.setItem('tt-animate', mode); } catch {} });
+  // (one card at most: entering a card takes the hover from any other, and the pointer leaving the page clears it, as
+  // a missed leave in the Style Editor's window left several moving)
   cards.forEach(c => {
-    c.el.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') c.over = true; });
+    c.el.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') { cards.forEach(o => o.over = false); c.over = true; } });
     c.el.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') c.over = false; });
     c.el.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !e.target.closest('a, button')) { const on = !c.over; cards.forEach(o => o.over = false); c.over = on; } });
   });
+  document.documentElement.addEventListener('pointerleave', () => cards.forEach(o => o.over = false));
+  addEventListener('blur', () => { if (EMBED) cards.forEach(o => o.over = false); });
   const moving = c => mode === 'all' || c.over;
   // (a still card is drawn once, at a moment with something on it, and again after the page changes size)
   addEventListener('resize', () => cards.forEach(c => c.drawn = false));
