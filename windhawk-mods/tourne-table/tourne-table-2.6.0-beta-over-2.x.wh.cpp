@@ -170,6 +170,15 @@ All of it is the same in my desktop app's copy and on the Styles page: a card wi
 - No (after trying a card, pasting a code or opening a file) puts back everything as it was, in the two-way sync build too. A style no longer changes your panel's colours unless you turn on Interaction > **Styles Take Panel Colours**, and never your keys or what your clicks do.
 - In the Style Editor, the Glass Frame previews draw their pointer and grab hand in your own cursors (whatever Control Panel > Mouse > Pointers has on your PC), and change with them if you pick others while it's open.
 - **The Style Editor has two new tabs, Lyrics and Setups.** Lyrics shows your lyric animations first, then the community's, as the Lyrics page draws them; click one and your lyrics play it at once, then Keep or No (a community one's own Lyrics look stays out, yours stays). Setups shows the setups you saved with Save My Setup first, then the community's full styles; click one and your setup now is backed up, it goes on, then Keep or No. Your saved setups' placements, keys, folders and devices never leave the Table for their cards.
+- **The settings panel stays open when the pointer moves off it.** Only a click outside it, Esc or its close button closes it now (pinned, not even a click outside).
+- **The media card does what the strip does, and more.** Hovering its art shows the strip's tooltips (the song before, the one playing with its time left, Next up). It keeps a place of its own, so switching Layout puts each where it was, and it can sit in the taskbar too (a card that fits the bar's band centres on it; a bigger one can go over the taskbar, never under the screen's edge). Dragging a corner now grows the text and controls with the art (**Card Text and Controls Size**), Lock everything in place holds its size too, and it can't grow past the screen.
+- **In the Art's Place has six more:** a spinning record (the art as its label), a poster (the art soft behind big type), the art with the visualizer rising over it, the art in a ring that fills as the song plays, the lyric line playing now, and pixel art. Each fits a small card and a big one.
+- **The mini visualizer moves under any shape** (it stood still under an Oscilloscope), sets its own range so it moves on loud and quiet songs alike, and has a style of its own: **Mini Visualizer Style** (like the Table, bars, mirror, line, scope wave, dots, LED meter or ring).
+- **Tooltips keep clear of the rest of the Table:** the strip's and card's tooltips keep their height and slide just right (or left) of the track progress, the strip or card or the settings panel instead of covering them, always over their own button.
+- **Tourne Desktop restarting no longer breaks this build:** when my desktop app restarts for an update, the Table steps out of its windows first and comes back once it's up (before, the visualizer and the track progress vanished and the settings panel went black until Windhawk was restarted).
+- **The Table knows what to do when the taskbar hides.** When a window reaches a taskbar that hides itself and it slides away, the visualizer stays where it was (level with the segments and centred between them as set), and the media strip or card and the track progress sitting on the bar step out with it and come back with it, in their places. Before, they lost the bar: the strip fell onto the visualizer, the visualizer moved, the track progress slid down.
+- **Dim with the taskbar works here** for the media strip and the track progress, with Tourne Desktop's taskbar fading when idle (its tip says so). Windows' own taskbar never fades; the track progress still fades as it hides itself.
+- **The strip's tooltips have their own colours:** the title and artist in Played Before and Next Up, and the title, artist and time left in Playing (Media Controls > Tooltips). Empty keeps the look they have now.
 - With Tourne Desktop as your shell, the sign-in page and Spicetify's install open as you now (the Table runs with admin rights in Windhawk's host and used to ask Explorer's desktop, which isn't there then).
 
 ### Fixes
@@ -3018,7 +3027,7 @@ look at, you can throw something in the hat. Entirely optional, genuinely apprec
         - normal: Not on top
     - attachIdleDim: false
       $name: Dim With the Taskbar
-      $description: The attached seeker fades as the taskbar it sits on hides itself (Windows' Automatically hide the taskbar)
+      $description: The attached seeker fades with the taskbar it sits on, as Windows' taskbar hides itself (Automatically hide the taskbar) or as a taskbar that fades when idle does
   $name: Track Progress
 - terminal:
     - style: columns
@@ -3955,6 +3964,9 @@ look at, you can throw something in the hat. Entirely optional, genuinely apprec
     - taskbarFrame: false
       $name: Frame like the taskbar's segments
       $description: The strip framed as one of the taskbar's segments, in the same thin frame (line, a pixel of band, line) and the menus' colours. Off by default
+    - idleDim: false
+      $name: Dim with the taskbar
+      $description: Needs a taskbar that fades when idle (Windows' own never does). The strip fades when the taskbar fades when idle, to the same level at the same pace (the taskbar's Fade when idle rows). Off by default
     - stacking: top
       $name: Stacking
       $description: Whether the strip or card stays above other windows
@@ -3994,6 +4006,12 @@ look at, you can throw something in the hat. Entirely optional, genuinely apprec
     - verticalPosition: '95'
       $name: Vertical Position
       $description: 0-100, percentage down the monitor's work area. Decimals allowed. Same caveat as Horizontal Position -- a saved keyboard position takes priority over this field until it is cleared
+    - cardHorizontalPosition: '50'
+      $name: Card Horizontal Position
+      $description: Card only. 0-100, where the card sits across the screen, kept apart from the strip's Horizontal Position, so switching Layout puts each where it was. Where the card is dragged or nudged to wins until that is cleared (the move modifier + 4, then Home)
+    - cardVerticalPosition: '85'
+      $name: Card Vertical Position
+      $description: Card only. 0-100, where the card sits down the screen, kept apart from the strip's Vertical Position. A card small enough for a taskbar's band centres on its segments, as the strip does; a bigger one can sit over the taskbar, never under the screen's edge
     - anchor: screen
       $name: Anchor
       $description: Screen places the strip with the two Position percentages above. A panel corner pins it inside that corner of the visualizer's background panel instead, so it moves with the visualizer (drags included) and the Position settings are ignored. Give the panel enough padding on that side to hold it
@@ -4041,12 +4059,15 @@ look at, you can throw something in the hat. Entirely optional, genuinely apprec
     - cardArtPadding: '-1'
       $name: Card Art Padding
       $description: Card only. Space around the album art (or what's in its place) at the top and sides, in pixels, set apart from the rest of the card's padding. -1 uses the card's own padding (Backing Plate Padding, 8 at the least). 0 takes the art to the card's edges
+    - cardScale: '100'
+      $name: Card Text and Controls Size (%)
+      $description: Card only. The title, artist, seek bar, speaker and volume and the card's padding, as a share of their size from Icon Size. Dragging a corner of the card grows or shrinks all of it together, the art with them; its sides and top or bottom change the art alone. Range 50 to 300
     - cardArtGap: '-1'
       $name: Card Art Gap
       $description: Card only. Space between the album art and what's under it (the title, or the seek bar), in pixels. -1 keeps the usual gap
     - cardArtShows: art
       $name: In the Art's Place
-      $description: Card only. What the top of the card shows. Album art; nothing (a short row of buttons, so the card is just its text and controls); the Table drawn small, in your colours; the title and artist large; the art's main colours as a strip; the playing app's icon and name; or a clock with the time left in the track. Its controls show on hover, as over the art
+      $description: Card only. What the top of the card shows. Album art; nothing (a short row of buttons, so the card is just its text and controls); the Table drawn small, in your colours; the title and artist large; the art's main colours as a strip; the playing app's icon and name; a clock with the time left in the track; the art on a spinning record; a poster (the art soft behind the title in big type); the art with the visualizer rising over it; the art in a ring that fills as the song plays; the lyric line playing now; or the art as chunky pixels. Each fits a small card as well as a big one. Its controls show on hover, as over the art
       $options:
         - art: Album art
         - buttons: Nothing (just the text and controls)
@@ -4055,6 +4076,24 @@ look at, you can throw something in the hat. Entirely optional, genuinely apprec
         - colours: Colour block
         - player: Player badge
         - clock: Clock and time left
+        - vinyl: Spinning record
+        - poster: Poster (the art soft behind big type)
+        - artbars: Art with the visualizer over it
+        - ring: Art in a progress ring
+        - lyrics: The lyric line playing
+        - pixel: Pixel art
+    - cardVizStyle: table
+      $name: Mini Visualizer Style
+      $description: Card only. How the mini visualizer draws, in In the Art's Place's Mini visualizer and Art with the visualizer over it. Like the Table follows its shape (an Oscilloscope draws its wave); the others draw that way whatever the Table is. It moves with the music under any shape
+      $options:
+        - table: Like the Table
+        - bars: Bars
+        - mirror: Mirror
+        - line: Line
+        - scope: Scope wave
+        - dots: Dots
+        - led: LED meter
+        - ring: Ring
     - cardAccent: icon
       $name: Card Accent
       $description: Card only. Colour of the seek and volume fills and their knobs
@@ -4085,8 +4124,8 @@ look at, you can throw something in the hat. Entirely optional, genuinely apprec
       $name: Click Title to Open Player
       $description: Card only. Clicking the title brings up the app that is playing (Spotify, a browser, a podcast app), showing its window even when it is hidden in the tray, or starting it if it is closed. Open Player in the right-click menu does the same, with any layout
     - tooltips: false
-      $name: Strip Tooltips (Spotify)
-      $description: Hovering the strip's buttons while Spotify plays shows the song played before (Previous), the song playing with its time left counting down (Play/Pause) and the next one in Spotify's queue (Next, read from Spotify's own window, only while you hover; it shows when Spotify's queue sidebar does). In the right-click menu's panel look. Nothing goes online
+      $name: Tooltips (Spotify)
+      $description: Hovering the strip's buttons, or the card's art (its previous, play and next thirds), while Spotify plays shows the song played before (Previous), the song playing with its time left counting down (Play/Pause) and the next one in Spotify's queue (Next, read from Spotify's own window, only while you hover; it shows when Spotify's queue sidebar does). In the right-click menu's panel look. Nothing goes online
     - tooltipDelayMs: '0'
       $name: Tooltip Delay (ms)
       $description: How long the pointer rests on a button before its tooltip shows. 0 shows it at once
@@ -4108,6 +4147,27 @@ look at, you can throw something in the hat. Entirely optional, genuinely apprec
     - tooltipPadding: '6'
       $name: Tooltip Padding (px)
       $description: Inside the tooltip, round its text
+    - tooltipPrevTitleColor: ''
+      $name: Played Before Title Color
+      $description: The song's title in the Previous button's tooltip. Empty keeps the tooltip's own look (the title in the menus' ink). Same formats as Card Background
+    - tooltipPrevArtistColor: ''
+      $name: Played Before Artist Color
+      $description: The artist in the Previous button's tooltip. Empty keeps the tooltip's own look (the artist in the panel's text colour). Same formats as Card Background
+    - tooltipNowTitleColor: ''
+      $name: Playing Title Color
+      $description: The song's title in the Play/Pause button's tooltip. Empty keeps the tooltip's own look (the title in the menus' ink). Same formats as Card Background
+    - tooltipNowArtistColor: ''
+      $name: Playing Artist Color
+      $description: The artist in the Play/Pause button's tooltip. Empty keeps the tooltip's own look (the artist in the panel's text colour). Same formats as Card Background
+    - tooltipNowTimeColor: ''
+      $name: Playing Time Left Color
+      $description: The time left in the Play/Pause button's tooltip. Empty keeps the tooltip's own look (the time left in the palette's red). Same formats as Card Background
+    - tooltipNextTitleColor: ''
+      $name: Next Up Title Color
+      $description: The next song's title in the Next button's tooltip. Empty keeps the tooltip's own look (the title in the menus' ink). Same formats as Card Background
+    - tooltipNextArtistColor: ''
+      $name: Next Up Artist Color
+      $description: The next song's artist in the Next button's tooltip. Empty keeps the tooltip's own look (the artist in the panel's text colour). Same formats as Card Background
     - backdrop: solid
       $name: Backdrop
       $description: What shows behind the card or the strip. Solid is Card Background (or Backing Plate Color) as set. Clear leaves that fill out (the card still takes its clicks). Blur and Acrylic blur whatever is behind, tinted by that same colour and its alpha; Acrylic is the frosted one. Corners follow Windows 11's rounding; on Windows 10 the blur is square
@@ -4391,6 +4451,7 @@ static const wchar_t* const kVizPageDwordKeys[] = {
     L"media_controls.monitor",
     L"media_controls.enabled",
     L"media_controls.taskbarFrame",
+    L"media_controls.idleDim",
     L"media_controls.hideWhenCovered",
     L"media_controls.cardClickOpens",
     L"media_controls.tooltips",
@@ -23494,13 +23555,16 @@ struct Settings {
     BYTE mediaPlateA = 0, mediaPlateR = 0, mediaPlateG = 0, mediaPlateB = 0;
     float mediaPlatePadding = 0;
     bool mediaCard = false;  // Media Controls > Layout = Card (2.1)
+    float cardScale = 100.f;  // Card Text and Controls Size (%): the card's text, seek bar, volume row and padding
     BYTE cardBgA = 158, cardBgR = 10, cardBgG = 10, cardBgB = 13;
     BYTE cardBorderA = 0, cardBorderR = 255, cardBorderG = 255, cardBorderB = 255;
     float cardArtSize = 0;
     float cardArtHeight = 0;   // 0: square
     float cardArtPadding = -1;  // around the art, top and sides (-1: the card's padding)
     float cardArtGap = -1;      // under the art (-1: the usual gap)
-    int cardArtShows = 0;      // In the Art's Place: 0 album art, 1 nothing (buttons), 2 clock, 3 player badge, 4 mini visualizer, 5 big type, 6 colour block
+    int cardArtShows = 0;      // In the Art's Place: 0 album art, 1 nothing (buttons), 2 clock, 3 player badge, 4 mini visualizer, 5 big type, 6 colour block,
+                               // 7 spinning record, 8 poster, 9 art with the visualizer, 10 progress ring, 11 lyric line, 12 pixel art
+    int cardVizStyle = 0;      // Mini Visualizer Style: 0 like the Table, 1 bars, 2 mirror, 3 line, 4 scope wave, 5 dots, 6 LED meter, 7 ring
     float cardRadius = 12;                        // the largest of the four, for the backdrop's rounding
     float cardRadii[4] = {12, 12, 12, 12};        // top-left, top-right, bottom-right, bottom-left
     float cardArtRadii[4] = {-1, -1, -1, -1};     // the art's; negative follows the card
@@ -23511,6 +23575,10 @@ struct Settings {
     bool cardClickOpens = true; // clicking the title opens the app that is playing
     bool mediaTips = false;     // the strip's tooltips (Spotify: before, playing, next)
     int mediaTipDelayMs = 0, mediaTipGap = 6, mediaTipPadding = 6;
+    // (the tooltips' parts, Tourne 2026-12-09: "colors for previous - artist and title, colors for now playing time, artist,
+    // and title, and next up would get the same"): previous title, artist; playing title, artist, time left; next title,
+    // artist. 0xFFFFFFFF: the tooltip's own look.)
+    COLORREF mediaTipColors[7] = {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF};
     float mediaTipNextAgainMs = 100.f, mediaTipNextLookMs = 2400.f;  // Next up: read again this soon, for this long, after a skip
     bool spotifyConnect = false;    // Connect Spotify: Next up from the account (Spotify's Web API)
     std::wstring spotifyClientId;   // the person's own Spotify app
@@ -24319,6 +24387,10 @@ float g_twiddleIm[VIZ_FFT_SIZE_MAX / 2] = {};
 int g_logBinStart[VIZ_NUM_BANDS + 1] = {};
 
 float g_vizPeak[VIZ_BARS_MAX] = {};
+// The analysis's spectrum, 64 points low to high, for the media card's mini visualizer whatever the Table's own shape
+// draws (an Oscilloscope's or a Goniometer's bars are all 0: the mini visualizer stood still under one). Each frame.
+float g_cardSpec[64] = {};
+std::atomic<bool> g_cardSpecOk{false};
 float g_vizTarget[VIZ_BARS_MAX] = {};
 float g_vizFrameSrc[VIZ_BARS_MAX] = {};  // Glass Frame: each bar's level with no lid at full height (Precision)
 bool g_vizFrameSrcOk = false;            // (false: the frame takes the bars' own levels)
@@ -34512,9 +34584,40 @@ bool VizIsWallpaperWorkerW(HWND h) {
     return h && IsWindowVisible(h) && GetWindowRect(h, &r) && r.right - r.left >= 320 && r.bottom - r.top >= 240;
 }
 
+// Tourne Desktop going away (its swap says so first, TourneDesktop_ShellLeaving): the desktop or taskbar window the Table
+// sat in, which it isn't to use again; until a new one is up the overlay waits (a minute at most). Tourne, 2026-12-09: a
+// Desktop swap destroyed the overlay with its parent and hung the Windhawk Table's host ("it actually did move a few
+// things", the track progress and the visualizer gone, the settings panel black).
+HWND g_deskLeaving = nullptr;
+ULONGLONG g_deskLeavingAt = 0;
+bool VizDeskLeaving(HWND w) {
+    if (!g_deskLeaving) return false;
+    if (GetTickCount64() - g_deskLeavingAt > 60000) {
+        g_deskLeaving = nullptr;
+        return false;
+    }
+    return w == g_deskLeaving || !w;
+}
+// (a message to the desktop with a time limit: a busy or starting shell never holds the Table up)
+LRESULT VizSendToShell(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
+    DWORD_PTR r = 0;
+    SendMessageTimeoutW(w, msg, wp, lp, SMTO_ABORTIFHUNG | SMTO_NORMAL, 500, &r);
+    return (LRESULT)r;
+}
+
 HWND GetWorkerW() {
-    HWND hProgman = FindWindow(L"Progman", nullptr);
-    if (!hProgman) return nullptr;
+    // (the shown desktop: under Tourne Desktop as the shell Explorer's own Progman runs hidden underneath, and the first
+    // one found could be that, where nothing shows)
+    HWND hProgman = nullptr;
+    for (HWND p = FindWindowExW(nullptr, nullptr, L"Progman", nullptr); p; p = FindWindowExW(nullptr, p, L"Progman", nullptr))
+        if (IsWindowVisible(p) && p != g_deskLeaving) {
+            hProgman = p;
+            break;
+        }
+    if (!hProgman && !g_deskLeaving) hProgman = FindWindow(L"Progman", nullptr);
+    if (!hProgman || VizDeskLeaving(hProgman)) return nullptr;
+    if (g_deskLeaving) Wh_Log(L"[Host] a new desktop is up: the overlay goes into it");
+    g_deskLeaving = nullptr;
 
     // Progman belongs to explorer.exe, not to us -- this mod now runs as its
     // own process (see the tool-mod boilerplate at the end of this file), so
@@ -34522,8 +34625,8 @@ HWND GetWorkerW() {
     // work fine across process boundaries; this is the same technique
     // standalone desktop-overlay tools use to reach behind the icons without
     // ever injecting into explorer.
-    SendMessage(hProgman, 0x052C, 0xD, 0);
-    SendMessage(hProgman, 0x052C, 0xD, 1);
+    VizSendToShell(hProgman, 0x052C, 0xD, 0);
+    VizSendToShell(hProgman, 0x052C, 0xD, 1);
 
     HWND hWorkerW = nullptr;
     EnumWindows(
@@ -34541,7 +34644,7 @@ HWND GetWorkerW() {
         (LPARAM)&hWorkerW);
 
     if (!hWorkerW) {
-        SendMessage(hProgman, 0x052C, 0, 0);
+        VizSendToShell(hProgman, 0x052C, 0, 0);
         EnumWindows(
             [](HWND hWnd, LPARAM lParam) __stdcall -> BOOL {
                 if (!FindWindowEx(hWnd, nullptr, L"SHELLDLL_DefView", nullptr)) {
@@ -35794,11 +35897,14 @@ VizCardGeom VizCardLayout() {
     g.dpi = GetMediaControlsDpiScale();
     int s = std::max(1, (int)std::lround(g_settings.mediaIconSize * g.dpi));
     int sp = std::max(0, (int)std::lround(g_settings.mediaIconSpacing * g.dpi));
-    g.pad = std::max(GetMediaPlatePaddingPx(), (int)std::lround(8 * g.dpi));
+    // (Card Text and Controls Size: the text, the seek bar, the speaker and volume row and the padding, so a card
+    // grown by a corner grows all of it, not the art alone)
+    const float ks = std::clamp(g_settings.cardScale, 50.f, 300.f) / 100.f;
+    g.pad = std::max(GetMediaPlatePaddingPx(), (int)std::lround(8 * g.dpi * ks));
     g.tile = g_settings.cardArtSize > 0 ? std::max(24, (int)std::lround(g_settings.cardArtSize * g.dpi)) : s * 3 + sp * 2;
-    g.gap = std::max(4, (int)std::lround(7 * g.dpi));
-    g.progH = std::max(3, (int)std::lround(3 * g.dpi));
-    g.rowH = std::max((int)std::lround(18 * g.dpi), (int)std::lround(s * 0.6f));
+    g.gap = std::max(4, (int)std::lround(7 * g.dpi * ks));
+    g.progH = std::max(3, (int)std::lround(3 * g.dpi * ks));
+    g.rowH = std::max((int)std::lround(18 * g.dpi * ks), (int)std::lround(s * 0.6f * ks));
     // Its height: Card Art Height, else square; the buttons on their own, a short row unless a height is set.
     g.tileH = g_settings.cardArtHeight > 0 ? std::max(16, (int)std::lround(g_settings.cardArtHeight * g.dpi))
               : g_settings.cardArtShows == 1 ? std::max((int)std::lround(26 * g.dpi), g.rowH + (int)std::lround(8 * g.dpi))
@@ -35808,8 +35914,8 @@ VizCardGeom VizCardLayout() {
     g.artGap = g_settings.cardArtGap >= 0.f ? (int)std::lround(g_settings.cardArtGap * g.dpi) : g.gap;
     // Track title and artist, under the art. Sized from the row so the card keeps its proportions.
     g.titleY = g.ap + g.tileH + g.artGap;
-    g.titlePx = std::max((int)std::lround(12 * g.dpi), (int)std::lround(g.rowH * 0.72f));
-    g.artistPx = std::max((int)std::lround(10 * g.dpi), (int)std::lround(g.titlePx * 0.84f));
+    g.titlePx = std::max((int)std::lround(12 * g.dpi * ks), (int)std::lround(g.rowH * 0.72f));
+    g.artistPx = std::max((int)std::lround(10 * g.dpi * ks), (int)std::lround(g.titlePx * 0.84f));
     g.titleH = g_settings.cardTitle >= 1 ? (int)std::lround(g.titlePx * 1.3f) : 0;
     g.artistY = g.titleY + g.titleH;
     g.artistH = g_settings.cardTitle >= 2 ? (int)std::lround(g.artistPx * 1.3f) : 0;
@@ -35993,6 +36099,8 @@ struct CardTextStrip {
 CardTextStrip s_cardTitleStrip, s_cardArtistStrip;
 ULONGLONG s_cardMarqueeStart = 0;
 bool s_cardMarqueeOn = false;
+bool s_cardVizOn = false;    // (the mini visualizer's frame timer is going)
+bool s_cardTimerOn = false;  // (the once-a-second check is going)
 
 void CardBuildStrip(CardTextStrip& st, const std::wstring& text, int px, bool bold) {
     const std::wstring& font = g_settings.nowPlayingFont;
@@ -36177,6 +36285,205 @@ void CardFetchBadge(std::wstring aumid, int size) {
     }).detach();
 }
 
+// ---- In the art's place: more of it (Tourne, 2026-12-09: "come up with some super awesome ones that make sense for
+// both small/medium/large cards", "the mini visualizer should have its own styles") ----
+// The mini visualizer's levels, n of them low to high: the analysis's spectrum (so it moves under any shape of the
+// Table's), else the Table's bars, eased so they don't flicker at the card's own rate.
+void CardVizLevels(int n, float* out) {
+    static float s_eased[64];
+    static ULONGLONG s_last = 0;
+    const ULONGLONG now = GetTickCount64();
+    const float dt = s_last ? std::min(0.1f, (now - s_last) / 1000.f) : 0.033f;
+    s_last = now;
+    n = std::clamp(n, 1, 64);
+    const bool spec = g_cardSpecOk.load(std::memory_order_relaxed) && g_settings.engine == VizEngineKind::Precision;
+    const int tb = std::clamp(VizEffectiveBarCount(), 1, VIZ_BARS_MAX);
+    float raw[64], top = 0.f, low = 1.f;
+    for (int b = 0; b < n; b++) {
+        float lv = 0.f;
+        if (spec) {
+            const float pos = n > 1 ? b * 63.f / (n - 1) : 0.f;
+            const int lo = std::clamp((int)pos, 0, 63), hi = std::min(63, lo + 1);
+            lv = g_cardSpec[lo] + (g_cardSpec[hi] - g_cardSpec[lo]) * (pos - lo);
+        } else {
+            for (int i = b * tb / n; i < std::max(b * tb / n + 1, (b + 1) * tb / n); i++) lv = std::max(lv, g_vizPeak[i]);
+        }
+        raw[b] = std::clamp(lv, 0.f, 1.f);
+        top = std::max(top, raw[b]), low = std::min(low, raw[b]);
+    }
+    // (its own range, as a meter's auto gain: a loud song kept every bar near the top, a quiet one near the bottom, so
+    // the card barely moved. The loudest of the last moments reaches the top, the quietest sits near the bottom.)
+    static float s_top = 0.5f, s_floor = 0.f;
+    s_top += (top - s_top) * (top > s_top ? 1.f - expf(-dt * 12.f) : 1.f - expf(-dt * 0.6f));
+    s_floor += (low - s_floor) * (low < s_floor ? 1.f - expf(-dt * 6.f) : 1.f - expf(-dt * 0.4f));
+    const float base = s_floor * 0.85f, range = std::max(0.12f, s_top - base);
+    for (int b = 0; b < n; b++) {
+        const float lv = powf(std::clamp((raw[b] - base) / range, 0.f, 1.f), 1.25f);
+        float& e = s_eased[b];
+        e += (lv - e) * (lv > e ? 1.f - expf(-dt * 30.f) : 1.f - expf(-dt * 7.f));
+        out[b] = e;
+    }
+}
+// The Table's colour at t across (0..1), as its bars take it: one colour, or across its gradient.
+void CardVizColour(float t, float* r, float* g, float* b) {
+    const bool across = g_settings.colorMode == VizColorMode::Gradient || g_settings.colorMode == VizColorMode::Tourne ||
+                        g_settings.colorMode == VizColorMode::ReactiveGradient;
+    if (across) {
+        *r = (g_settings.grad1R + (g_settings.grad2R - g_settings.grad1R) * t) / 255.f;
+        *g = (g_settings.grad1G + (g_settings.grad2G - g_settings.grad1G) * t) / 255.f;
+        *b = (g_settings.grad1B + (g_settings.grad2B - g_settings.grad1B) * t) / 255.f;
+    } else {
+        *r = g_settings.colorR / 255.f, *g = g_settings.colorG / 255.f, *b = g_settings.colorB / 255.f;
+    }
+}
+// The mini visualizer in a box, in a style of its own (Mini Visualizer Style; 0 follows the Table's shape). Sized from
+// the box, so a small card gets few fat bars and a big one many.
+void CardMiniViz(BYTE* buf, int stride, int W, int H, float x0, float y0, float w, float h, float dpi, float alpha) {
+    if (w < 4 || h < 4) return;
+    int st = g_settings.cardVizStyle;
+    if (st == 0) {
+        switch (g_settings.shape) {
+            case VizShape::Oscilloscope: case VizShape::Goniometer: st = 4; break;
+            case VizShape::Mirror: case VizShape::Breathe: st = 2; break;
+            case VizShape::Mountain: case VizShape::Wave: st = 3; break;
+            case VizShape::Dots: case VizShape::Terminal: st = 5; break;
+            case VizShape::Radial: st = 7; break;
+            default: st = 1; break;
+        }
+    }
+    const float pad = std::max(1.f, 2.f * dpi), bottom = y0 + h - pad, top = y0 + pad, usable = std::max(1.f, bottom - top);
+    float lv[64];
+    float cr, cg, cb;
+    if (st == 4) {  // (the scope's wave: the sound itself, across, steadied on a rising crossing as the Table's is)
+        float wave[VIZ_WAVE_SAMPLES];
+        ReadWaveform(wave);
+        int start = 0;
+        for (int i = 1; i < VIZ_WAVE_SAMPLES / 2; i++)
+            if (wave[i - 1] < 0.f && wave[i] >= 0.f) { start = i; break; }
+        const int span = VIZ_WAVE_SAMPLES - start;
+        const float mid = y0 + h * 0.5f, amp = (h * 0.5f - pad) * 0.95f, lw = std::max(1.f, 1.25f * dpi);
+        float prev = mid;
+        for (int x = 0; x < (int)w; x++) {
+            const float u = start + (span - 1) * (x / std::max(1.f, w - 1.f));
+            const int i0 = std::min(VIZ_WAVE_SAMPLES - 1, (int)u), i1 = std::min(VIZ_WAVE_SAMPLES - 1, i0 + 1);
+            const float v = std::clamp((wave[i0] + (wave[i1] - wave[i0]) * (u - i0)) * 1.6f, -1.f, 1.f);
+            const float y = mid - v * amp;
+            CardVizColour(x / std::max(1.f, w - 1.f), &cr, &cg, &cb);
+            const float a0 = std::min(prev, y) - lw * 0.5f, a1 = std::max(prev, y) + lw * 0.5f;
+            CardFillRound(buf, stride, W, H, x0 + x, a0, x0 + x + 1, a1, 0.f, cr, cg, cb, alpha);
+            prev = y;
+        }
+        return;
+    }
+    if (st == 7) {  // (a ring: spokes round the middle, as the Table's Radial)
+        const int n = std::clamp((int)(std::min(w, h) / (3.f * dpi)), 16, 48);
+        CardVizLevels(n, lv);
+        const float cx = x0 + w * 0.5f, cy = y0 + h * 0.5f, R = std::min(w, h) * 0.5f - pad;
+        const float r0 = R * 0.38f, dot = std::max(1.f, 1.2f * dpi);
+        for (int b = 0; b < n; b++) {
+            const float a = b * 6.2831853f / n - 1.5707963f, len = (R - r0) * std::max(0.06f, lv[b]);
+            CardVizColour((float)b / n, &cr, &cg, &cb);
+            for (float d = r0; d <= r0 + len; d += dot * 0.8f) {
+                const float px = cx + cosf(a) * d, py = cy + sinf(a) * d;
+                CardFillRound(buf, stride, W, H, px - dot * 0.5f, py - dot * 0.5f, px + dot * 0.5f, py + dot * 0.5f, dot * 0.5f, cr, cg, cb, alpha);
+            }
+        }
+        return;
+    }
+    if (st == 3) {  // (a line through the tops, the space under it filled faintly)
+        const int n = std::clamp((int)(w / (4.f * dpi)), 8, 48);
+        CardVizLevels(n, lv);
+        const float lw = std::max(1.f, 1.25f * dpi);
+        for (int x = 0; x < (int)w; x++) {
+            const float u = (n - 1) * (x / std::max(1.f, w - 1.f));
+            const int i0 = std::min(n - 1, (int)u), i1 = std::min(n - 1, i0 + 1);
+            float k = u - i0;
+            k = k * k * (3.f - 2.f * k);  // (smoothed between the points)
+            const float lvl = lv[i0] + (lv[i1] - lv[i0]) * k, y = bottom - usable * std::max(0.03f, lvl);
+            CardVizColour(x / std::max(1.f, w - 1.f), &cr, &cg, &cb);
+            CardFillRound(buf, stride, W, H, x0 + x, y, x0 + x + 1, bottom, 0.f, cr, cg, cb, alpha * 0.28f);
+            CardFillRound(buf, stride, W, H, x0 + x, y - lw * 0.5f, x0 + x + 1, y + lw * 0.5f, 0.f, cr, cg, cb, alpha);
+        }
+        return;
+    }
+    // Bars, mirror, dots and the LED meter: columns.
+    const float want = st == 6 ? 5.f : st == 5 ? 4.5f : 4.f;
+    const int n = std::clamp((int)(w / (want * dpi)), 4, 48);
+    CardVizLevels(n, lv);
+    const float slot = w / n, gap = std::max(1.f, slot * (st == 6 ? 0.3f : 0.25f)), bw = std::max(1.f, slot - gap);
+    for (int b = 0; b < n; b++) {
+        const float x = x0 + b * slot + gap * 0.5f, t = n > 1 ? (float)b / (n - 1) : 0.f;
+        CardVizColour(t, &cr, &cg, &cb);
+        const float level = std::max(0.03f, lv[b]);
+        if (st == 1) {
+            CardFillRound(buf, stride, W, H, x, bottom - usable * level, x + bw, bottom, std::min(bw * 0.5f, 1.5f * dpi), cr, cg, cb, alpha);
+        } else if (st == 2) {
+            const float mid = y0 + h * 0.5f, half = usable * 0.5f * level;
+            CardFillRound(buf, stride, W, H, x, mid - half, x + bw, mid + half, std::min(bw * 0.5f, 1.5f * dpi), cr, cg, cb, alpha);
+        } else if (st == 5) {  // (dots up each column, the top one brightest)
+            const float d = std::max(1.f, std::min(bw, 3.f * dpi)), step = d + std::max(1.f, d * 0.6f);
+            const int rows = std::max(2, (int)(usable / step)), lit = std::max(1, (int)lroundf(level * rows));
+            for (int r = 0; r < lit; r++) {
+                const float cy = bottom - r * step - d * 0.5f, cx = x + bw * 0.5f;
+                CardFillRound(buf, stride, W, H, cx - d * 0.5f, cy - d * 0.5f, cx + d * 0.5f, cy + d * 0.5f, d * 0.5f, cr, cg, cb,
+                              alpha * (r == lit - 1 ? 1.f : 0.7f));
+            }
+        } else {  // (an LED meter: square segments, the unlit ones faint, the top fifth in the gradient's end colour)
+            const float seg = std::max(1.f, std::min(bw, 3.f * dpi)), step = seg + std::max(1.f, dpi);
+            const int rows = std::max(3, (int)(usable / step)), lit = (int)lroundf(level * rows);
+            float hr = g_settings.grad2R / 255.f, hg = g_settings.grad2G / 255.f, hb = g_settings.grad2B / 255.f;
+            for (int r = 0; r < rows; r++) {
+                const float yb = bottom - r * step;
+                const bool on = r < lit, hot = r >= rows * 4 / 5;
+                CardFillRound(buf, stride, W, H, x, yb - seg, x + bw, yb, 0.f, hot ? hr : cr, hot ? hg : cg, hot ? hb : cb,
+                              alpha * (on ? 1.f : 0.12f));
+            }
+        }
+    }
+}
+// The lyric line playing now and the one after it, from the song's synced lyrics; false when there are none to show.
+// *index: which line (for repainting only when it changes).
+bool CardLyricNow(std::wstring* now, std::wstring* next, int* index) {
+    std::shared_ptr<const VizLyricSet> set;
+    {
+        std::lock_guard<std::mutex> lock(g_lyricsMutex);
+        set = g_lyrics;
+    }
+    *index = -1;
+    if (!set || set->lines.empty()) return false;
+    if (!set->synced) {
+        *now = set->lines[0].text, *next = set->lines.size() > 1 ? set->lines[1].text : L"";
+        *index = 0;
+        return true;
+    }
+    const int64_t pos = VizLyricsPositionMs();
+    if (pos < 0) return false;
+    int i = -1;
+    for (int k = 0; k < (int)set->lines.size() && set->lines[k].ms <= pos; k++) i = k;
+    *index = i;
+    if (i < 0) {  // (before the first line: what's coming)
+        *now = L"";
+        *next = set->lines[0].text;
+        return true;
+    }
+    *now = set->lines[i].text;
+    for (int k = i + 1; k < (int)set->lines.size(); k++)
+        if (!set->lines[k].text.empty()) { *next = set->lines[k].text; break; }
+    return true;
+}
+// The spinning record's turn (radians): it turns while playing, at 33 1/3, and stops where it is when paused.
+float CardVinylTurn() {
+    static float s_turn = 0.f;
+    static ULONGLONG s_last = 0;
+    const ULONGLONG now = GetTickCount64();
+    if (s_last && g_mediaIsPlaying.load(std::memory_order_relaxed)) s_turn += std::min(0.1f, (now - s_last) / 1000.f) * 3.4906585f;
+    s_last = now;
+    if (s_turn > 6.2831853f) s_turn -= 6.2831853f;
+    return s_turn;
+}
+// Whether what's in the art's place moves on its own (the fast timer runs for it while playing).
+bool CardArtAnimates(int shows) { return shows == 4 || shows == 7 || shows == 9 || shows == 11; }
+
 void VizPaintCard(BYTE* buf, int stride, int W, int H) {
     VizCardGeom g = VizCardLayout();
     const float ir = g_settings.mediaIconColorR / 255.f, ig = g_settings.mediaIconColorG / 255.f,
@@ -36230,57 +36537,194 @@ void VizPaintCard(BYTE* buf, int stride, int W, int H) {
         rad[k] = g_settings.cardArtRadii[k] >= 0.f ? g_settings.cardArtRadii[k] * g.dpi : std::max(0.f, cardR4[k] - g.ap * 0.5f);
     bool art = false;
     const int shows = g_settings.cardArtShows;
-    if (shows == 0) {
+    // The art sampled at (u, v) in its own pixels, bilinear (the caller holds g_artTileMutex).
+    auto artAt = [&](float u, float v, float c[4]) {
+        const int aw = g_artTileW, ah = g_artTileH;
+        int x0 = std::clamp((int)floorf(u), 0, aw - 1), y0 = std::clamp((int)floorf(v), 0, ah - 1);
+        int x1 = std::min(x0 + 1, aw - 1), y1 = std::min(y0 + 1, ah - 1);
+        float fx = std::clamp(u - x0, 0.f, 1.f), fy = std::clamp(v - y0, 0.f, 1.f);
+        for (int k = 0; k < 4; k++) {
+            auto px = [&](int xx, int yy) { return g_artTile[((size_t)yy * aw + xx) * 4 + k] / 255.f; };
+            c[k] = (px(x0, y0) * (1 - fx) + px(x1, y0) * fx) * (1 - fy) + (px(x0, y1) * (1 - fx) + px(x1, y1) * fx) * fy;
+        }
+    };
+    if (shows == 0 || shows == 8 || shows == 9 || shows == 12) {
+        // As it is (album art; art with the visualizer), soft and dimmed behind big type (poster), or as chunky pixels,
+        // about fourteen across whatever the card's size (pixel art).
         std::lock_guard<std::mutex> lock(g_artTileMutex);
         if (!g_artTile.empty() && g_artTileW > 0 && g_artTileH > 0) {
             art = true;
             const int aw = g_artTileW, ah = g_artTileH;
             const float scale = std::max(ts / aw, tsH / ah);  // (covers the tile; the rest is cut)
+            const int block = shows == 12 ? std::max(2, (int)std::lround(std::min(ts, tsH) / 14.f)) : 1;
+            const float soft = shows == 8 ? std::max(1.5f, aw * 0.05f) : 0.f;
             for (int y = 0; y < g.tileH; y++)
                 for (int x = 0; x < g.tile; x++) {
                     float cov = CardRoundCov4(tl + x + 0.5f, tt + y + 0.5f, tl, tt, tl + ts, tt + tsH, rad);
                     if (cov <= 0.f) continue;
-                    float u = (x + 0.5f - ts * 0.5f) / scale + aw * 0.5f - 0.5f, v = (y + 0.5f - tsH * 0.5f) / scale + ah * 0.5f - 0.5f;
-                    int x0 = std::clamp((int)floorf(u), 0, aw - 1), y0 = std::clamp((int)floorf(v), 0, ah - 1);
-                    int x1 = std::min(x0 + 1, aw - 1), y1 = std::min(y0 + 1, ah - 1);
-                    float fx = std::clamp(u - x0, 0.f, 1.f), fy = std::clamp(v - y0, 0.f, 1.f);
+                    const float sx = block > 1 ? (x / block) * block + block * 0.5f : x + 0.5f;
+                    const float sy = block > 1 ? (y / block) * block + block * 0.5f : y + 0.5f;
+                    float u = (sx - ts * 0.5f) / scale + aw * 0.5f - 0.5f, v = (sy - tsH * 0.5f) / scale + ah * 0.5f - 0.5f;
                     float c[4];
-                    for (int k = 0; k < 4; k++) {
-                        auto px = [&](int xx, int yy) { return g_artTile[((size_t)yy * aw + xx) * 4 + k] / 255.f; };
-                        c[k] = (px(x0, y0) * (1 - fx) + px(x1, y0) * fx) * (1 - fy) +
-                               (px(x0, y1) * (1 - fx) + px(x1, y1) * fx) * fy;
+                    artAt(u, v, c);
+                    if (soft > 0.f) {  // (nine taps round it, then dimmed so the type over it reads)
+                        float sum[4] = {c[0], c[1], c[2], c[3]};
+                        for (int k = 0; k < 8; k++) {
+                            float t[4];
+                            const float a = k * 0.7853982f;
+                            artAt(u + cosf(a) * soft, v + sinf(a) * soft, t);
+                            for (int q = 0; q < 4; q++) sum[q] += t[q];
+                        }
+                        for (int q = 0; q < 3; q++) c[q] = sum[q] / 9.f * 0.42f;
+                        c[3] = sum[3] / 9.f;
                     }
                     CardBlend(buf + (size_t)(g.ap + y) * stride + (size_t)(g.ap + x) * 4, c[2], c[1], c[0], c[3] * cov);
                 }
         }
+    } else if (shows == 7 || shows == 10) {
+        // A spinning record (the art as its label, grooves and a sheen that turn with it), or the art in a circle with a
+        // ring round it that fills as the song plays.
+        const float cx = tl + ts * 0.5f, cy = tt + tsH * 0.5f, R = std::min(ts, tsH) * 0.5f - 1.f;
+        const float turn = shows == 7 ? CardVinylTurn() : 0.f, ct = cosf(turn), st = sinf(turn);
+        const float ringW = std::max(2.f, R * 0.09f), inner = shows == 10 ? R - ringW - std::max(1.f, R * 0.05f) : R * 0.42f;
+        const float hole = std::max(1.2f, R * 0.045f);
+        const float prog = shows == 10 ? std::clamp(VizTrackProgress(), 0.f, 1.f) : 0.f;
+        float ar0 = g_settings.mediaIconColorR / 255.f, ag0 = g_settings.mediaIconColorG / 255.f, ab0 = g_settings.mediaIconColorB / 255.f;
+        std::lock_guard<std::mutex> lock(g_artTileMutex);
+        const bool have = !g_artTile.empty() && g_artTileW > 0 && g_artTileH > 0;
+        art = true;
+        for (int y = 0; y < g.tileH; y++)
+            for (int x = 0; x < g.tile; x++) {
+                const float dx = tl + x + 0.5f - cx, dy = tt + y + 0.5f - cy, d = sqrtf(dx * dx + dy * dy);
+                const float edge = std::clamp(R - d + 0.5f, 0.f, 1.f);
+                if (edge <= 0.f) continue;
+                BYTE* o = buf + (size_t)(g.ap + y) * stride + (size_t)(g.ap + x) * 4;
+                const float lab = std::clamp(inner - d + 0.5f, 0.f, 1.f);
+                if (shows == 7 && lab < 1.f) {  // (the disc: near-black vinyl, fine grooves, a sheen across it that turns)
+                    const float a = atan2f(dy, dx) - turn, sheen = powf(std::max(0.f, cosf(2.f * a)), 10.f) * 0.16f;
+                    const float groove = 0.035f * sinf(d * 2.4f) + sheen;
+                    const float k = 0.075f + groove;
+                    CardBlend(o, k, k * 1.05f, k * 1.12f, edge * (1.f - lab));
+                }
+                if (shows == 10 && lab < 1.f && d >= R - ringW - 0.5f) {  // (the ring: its track, and how far the song is)
+                    float a = atan2f(dx, -dy);
+                    if (a < 0) a += 6.2831853f;
+                    const bool done = a / 6.2831853f <= prog;
+                    const float ring = std::clamp(d - (R - ringW) + 0.5f, 0.f, 1.f) * edge;
+                    if (done) CardBlend(o, ar0, ag0, ab0, ring * 0.95f);
+                    else CardBlend(o, ar0, ag0, ab0, ring * 0.2f);
+                }
+                if (lab > 0.f) {
+                    if (shows == 7 && d < hole) {
+                        CardBlend(o, 0.04f, 0.05f, 0.06f, 1.f);
+                        continue;
+                    }
+                    if (!have) {
+                        CardBlend(o, 1.f, 1.f, 1.f, lab * 0.06f);
+                        continue;
+                    }
+                    // (the label turns with the disc: the art read back through the turn)
+                    const float rx = dx * ct + dy * st, ry = -dx * st + dy * ct;
+                    const float scale = (inner * 2.f) / std::min(g_artTileW, g_artTileH);
+                    float c[4];
+                    artAt(rx / scale + g_artTileW * 0.5f - 0.5f, ry / scale + g_artTileH * 0.5f - 0.5f, c);
+                    CardBlend(o, c[2], c[1], c[0], c[3] * lab);
+                }
+            }
     }
     if (!art && shows != 1) CardFillRound4(buf, stride, W, H, tl, tt, tl + ts, tt + tsH, rad, 1.f, 1.f, 1.f, 0.06f);
 
     bool texted = false;
     if (shows == 4) {
-        // Mini visualizer: the Table's bars as they are now, in its colours (one colour, or across its gradient).
-        int n = std::clamp(VizEffectiveBarCount(), 1, VIZ_BARS_MAX);
-        int bars = std::clamp(g.tile / std::max(3, (int)std::lround(4 * g.dpi)), 4, std::min(n, 48));
-        float slot = ts / bars, gap = std::max(1.f, slot * 0.25f);
-        bool across = g_settings.colorMode == VizColorMode::Gradient || g_settings.colorMode == VizColorMode::Tourne ||
-                      g_settings.colorMode == VizColorMode::ReactiveGradient;
-        for (int b = 0; b < bars; b++) {
-            // (each drawn bar takes the highest of the Table's bars it stands for)
-            float lv = 0.f;
-            for (int i = b * n / bars; i < std::max(b * n / bars + 1, (b + 1) * n / bars); i++) lv = std::max(lv, g_vizPeak[i]);
-            lv = std::clamp(lv, 0.02f, 1.f);
-            float t = bars > 1 ? (float)b / (bars - 1) : 0.f;
-            float cr = g_settings.colorR / 255.f, cg = g_settings.colorG / 255.f, cb = g_settings.colorB / 255.f;
-            if (across) {
-                cr = (g_settings.grad1R + (g_settings.grad2R - g_settings.grad1R) * t) / 255.f;
-                cg = (g_settings.grad1G + (g_settings.grad2G - g_settings.grad1G) * t) / 255.f;
-                cb = (g_settings.grad1B + (g_settings.grad2B - g_settings.grad1B) * t) / 255.f;
-            }
-            float x0 = tl + b * slot + gap * 0.5f, x1 = x0 + slot - gap, h = (tsH - 4 * g.dpi) * lv;
-            CardFillRound(buf, stride, W, H, x0, tt + tsH - 2 * g.dpi - h, x1, tt + tsH - 2 * g.dpi, 0.f, cr, cg, cb, 0.95f);
-        }
+        // Mini visualizer: the music as it is now, in the Table's colours, in its own style (Mini Visualizer Style), off
+        // the analysis itself, so it moves whatever the Table's shape is (it stood still under an Oscilloscope).
+        CardMiniViz(buf, stride, W, H, tl, tt, ts, tsH, g.dpi, 0.95f);
         texted = true;
-    } else if (shows == 5) {
+    } else if (shows == 9) {
+        // The art with the visualizer rising over its lower part, a shade under it so it reads on any cover (no art
+        // yet: the visualizer in the whole space).
+        if (!art) {
+            CardMiniViz(buf, stride, W, H, tl, tt, ts, tsH, g.dpi, 0.95f);
+            texted = true;
+        } else {
+            const float vh = tsH * 0.48f;
+            for (int y = 0; y < (int)vh; y++) {
+                const float k = (float)y / std::max(1.f, vh);
+                CardFillRound(buf, stride, W, H, tl, tt + tsH - vh + y, tl + ts, tt + tsH - vh + y + 1, 0.f, 0.f, 0.f, 0.f, 0.5f * k);
+            }
+            CardMiniViz(buf, stride, W, H, tl, tt + tsH - vh, ts, vh, g.dpi, 0.95f);
+        }
+    } else if (shows == 11) {
+        // The lyric line playing now, as large as the space takes, the next one small under it; the title before the
+        // song's lyrics are in, or when it has none.
+        std::wstring now, next, title, artist;
+        int index = -1;
+        {
+            std::lock_guard<std::mutex> lock(g_nowPlayingMutex);
+            title = g_nowPlayingTitle, artist = g_nowPlayingArtist;
+        }
+        if (!CardLyricNow(&now, &next, &index)) now = title.empty() ? L"Nothing playing" : title, next = artist;
+        if (now.empty()) now = L"\x266A";  // (between lines: a note)
+        // (the line wrapped onto as many rows as the space takes, up to three on a tall card, at the largest size that
+        // fits; worked out again only when the line or the card's size changes)
+        static std::wstring s_lyKey;
+        static std::vector<CardTextStrip> s_lyRows;
+        static CardTextStrip s_lyNext;
+        static int s_lyPx = 0;
+        const int minPx = (int)std::lround(10 * g.dpi), room = g.tile - 4;
+        const std::wstring key = now + L"\n" + std::to_wstring(g.tile) + L"x" + std::to_wstring(g.tileH);
+        if (key != s_lyKey) {
+            s_lyKey = key;
+            std::vector<std::wstring> words;
+            for (size_t a = 0; a < now.size();) {
+                size_t sp = now.find(L' ', a);
+                if (sp == std::wstring::npos) sp = now.size();
+                if (sp > a) words.push_back(now.substr(a, sp - a));
+                a = sp + 1;
+            }
+            if (words.empty()) words.push_back(now);
+            const int most = g.tileH >= (int)std::lround(90 * g.dpi) ? 3 : g.tileH >= (int)std::lround(50 * g.dpi) ? 2 : 1;
+            for (int px = std::max(minPx, (int)(g.tileH * 0.3f));; px = std::max(minPx, px * 9 / 10)) {
+                // (greedy: each row takes words while they fit)
+                std::vector<std::wstring> rows;
+                CardTextStrip probe;
+                for (const auto& w : words) {
+                    const std::wstring tryRow = rows.empty() ? w : rows.back() + L" " + w;
+                    CardBuildStrip(probe, tryRow, px, true);
+                    if (!rows.empty() && probe.w <= room) rows.back() = tryRow;
+                    else rows.push_back(w);
+                }
+                const bool fits = (int)rows.size() <= most && (int)rows.size() * (int)(px * 1.25f) <= g.tileH;
+                if (fits || px <= minPx) {
+                    if ((int)rows.size() > most) {  // (as small as it goes: the rest on the last row, cut softly)
+                        for (size_t k = most; k < rows.size(); k++) rows[most - 1] += L" " + rows[k];
+                        rows.resize(most);
+                    }
+                    s_lyRows.assign(rows.size(), CardTextStrip{});
+                    for (size_t k = 0; k < rows.size(); k++) CardBuildStrip(s_lyRows[k], rows[k], px, true);
+                    s_lyPx = px;
+                    break;
+                }
+            }
+        }
+        const int px = std::max(minPx, s_lyPx);
+        int nextPx = std::max(minPx, px * 3 / 5);
+        for (; nextPx > minPx; nextPx = std::max(minPx, nextPx * 9 / 10)) {  // (the next line small enough to fit across)
+            CardBuildStrip(s_lyNext, next, nextPx, false);
+            if (s_lyNext.w <= room) break;
+        }
+        CardBuildStrip(s_lyNext, next, nextPx, false);
+        const int th = (int)(px * 1.25f), nh = next.empty() ? 0 : (int)(nextPx * 1.35f);
+        const int rowsH = th * (int)s_lyRows.size();
+        const int top = g.ap + std::max(0, (g.tileH - rowsH - nh) / 2);
+        auto centred = [&](const CardTextStrip& st, int y, int h, float alpha) {
+            const int w = std::min(st.w, room);
+            CardDrawStrip(buf, stride, W, H, st, g.ap + (g.tile - w) / 2, y, w, h, -1.f, 0.f, ir, ig, ib, alpha);
+        };
+        for (size_t k = 0; k < s_lyRows.size(); k++) centred(s_lyRows[k], top + (int)k * th, th, ia);
+        if (nh && top + rowsH + nh <= g.ap + g.tileH) centred(s_lyNext, top + rowsH, nh, ia * 0.5f);
+        texted = true;
+    } else if (shows == 5 || shows == 8) {
         // Big type: the title as large as the space takes, the artist under it.
         std::wstring title, artist;
         {
@@ -36391,6 +36835,7 @@ void VizPaintCard(BYTE* buf, int stride, int W, int H) {
     }
 
     // Controls over the art: on hover, or always when there is no cover (and always for Buttons only).
+    if (shows == 8 && art) texted = true;  // (the poster's type is over the art: the controls dim it the same way)
     if (shows == 1 || (!art && !texted) || s_cardHoverPart == kPartArt) {
         if (art || texted) CardFillRound4(buf, stride, W, H, tl, tt, tl + ts, tt + tsH, rad, 0.f, 0.f, 0.f, texted ? 0.7f : 0.45f);
         int gs = std::max(8, std::min(g.tile / 4, (int)(g.tileH * 0.7f)));
@@ -36434,10 +36879,9 @@ void VizPaintCard(BYTE* buf, int stride, int W, int H) {
                           scrollFor(s_cardArtistStrip), gapPx, ir, ig, ib, ia * 0.62f);
     }
     {
-        static bool s_vizOn = false;
-        bool want = shows == 4 && g_mediaIsPlaying.load(std::memory_order_relaxed) && g_mediaWnd && IsWindowVisible(g_mediaWnd);
-        if (want != s_vizOn && g_mediaWnd) {
-            s_vizOn = want;
+        bool want = CardArtAnimates(shows) && g_mediaIsPlaying.load(std::memory_order_relaxed) && g_mediaWnd && IsWindowVisible(g_mediaWnd);
+        if (want != s_cardVizOn && g_mediaWnd) {
+            s_cardVizOn = want;
             if (want) SetTimer(g_mediaWnd, kCardVizTimer, 33, nullptr);
             else KillTimer(g_mediaWnd, kCardVizTimer);
         }
@@ -36577,11 +37021,20 @@ bool VizCardMessage(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         }
         case WM_TIMER:
             if (wParam == kCardMarqueeTimer || wParam == kCardVizTimer) {
+                if (wParam == kCardVizTimer && g_settings.cardArtShows == 11) {  // (the lyric line: painted when it changes)
+                    static int s_line = -2;
+                    std::wstring a, b;
+                    int i = -1;
+                    CardLyricNow(&a, &b, &i);
+                    if (i == s_line) return true;
+                    s_line = i;
+                }
                 CardRepaint();
                 return true;
             }
             if (wParam != kCardTimer) return false;
-            if (g_settings.cardArtShows == 2 || g_settings.cardArtShows == 3) CardRepaint();  // (the clock, paused or playing)
+            if (g_settings.cardArtShows == 2 || g_settings.cardArtShows == 3 || g_settings.cardArtShows == 10)
+                CardRepaint();  // (the clock, paused or playing; the progress ring)
             // Repaint only when the seek bar moved by a pixel, or the volume
             // changed from elsewhere (the volume flyout, a keyboard key).
             if (g_mediaIsPlaying.load(std::memory_order_relaxed) && s_cardDrag == kPartNone) {
@@ -36595,10 +37048,16 @@ bool VizCardMessage(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 }
 
 // The card's once-a-second check runs only while the card is showing.
+// (its flag is the window's: a window made again starts with none of them, so they start again with it; the card's
+// 30-a-second timers stop with it too, switched to the strip or hidden by a cover, where nothing paints them)
 void VizCardTimer(HWND hWnd, bool on) {
-    static bool s_on = false;
-    if (on == s_on || !hWnd) return;
-    s_on = on;
+    if (!hWnd) return;
+    if (!on) {
+        if (s_cardVizOn) KillTimer(hWnd, kCardVizTimer), s_cardVizOn = false;
+        if (s_cardMarqueeOn) KillTimer(hWnd, kCardMarqueeTimer), s_cardMarqueeOn = false;
+    }
+    if (on == s_cardTimerOn) return;
+    s_cardTimerOn = on;
     if (on) SetTimer(hWnd, kCardTimer, 1000, nullptr);
     else KillTimer(hWnd, kCardTimer);
 }
@@ -36930,6 +37389,7 @@ void PaintMediaControls(int x, int y, int width, int height) {
 // repaint triggered by something else (a track change, a playback state flip)
 // doesn't pop it back on screen over the window it just got out from under.
 bool g_mediaHiddenByCover = false;
+bool g_mediaHiddenByBar = false;  // (in the band of Tourne Desktop's bar while it's hidden)
 
 // Backdrop Blur or Acrylic behind the card or the strip: the same accent policy Tourne's bar uses
 // (blur-behind, or acrylic), whose own colour is near-clear so the drawn fill is the tint. Set
@@ -36985,8 +37445,12 @@ bool VizLogTable() {
 }
 
 namespace ttgfx {
-bool VizMediaBarY(const MONITORINFO& mi, int y, int height, int* out);  // (with the islands, below)
+bool VizMediaBarY(const MONITORINFO& mi, int y, int height, int* out, bool* away = nullptr);  // (with the islands, below)
+void VizBarSaid(HWND bw, bool away);
 }  // namespace ttgfx
+namespace {
+void VizSeekerPoke();  // (the seeker looks again where it goes, further on)
+}  // namespace
 
 void RepositionAndRepaintMediaControls() {
     if (!g_mediaWnd) return;
@@ -37000,7 +37464,7 @@ void RepositionAndRepaintMediaControls() {
         ShowWindow(g_mediaWnd, SW_HIDE);
         return;
     }
-    VizCardTimer(g_mediaWnd, VizCardActive());
+    VizCardTimer(g_mediaWnd, VizCardActive() && !(g_mediaHiddenByCover && g_settings.mediaHideWhenCovered));
     if (g_mediaHiddenByCover && g_settings.mediaHideWhenCovered) return;
 
     float dpiScale = GetMediaControlsDpiScale();
@@ -37048,10 +37512,21 @@ void RepositionAndRepaintMediaControls() {
 
     // In Tourne Desktop's bar band: centred on its segments across the bar, so a thicker or thinner bar keeps it in
     // line (it stayed at the screen's edge, below the segments, on a bar thicker than the one it was set beside).
+    bool barAway = false;
     if (g_settings.mediaAnchor == VizMediaAnchor::Screen || override_) {  // (dragged there too)
         int barY;
-        if (ttgfx::VizMediaBarY(mi, y, height, &barY)) y = barY;
+        if (ttgfx::VizMediaBarY(mi, y, height, &barY, &barAway)) y = barY;
     }
+    // (in the band of a bar that's hidden now: out of the way with it, back when it is; its place is kept)
+    g_mediaHiddenByBar = barAway;
+    if (barAway) {
+        VizCardTimer(g_mediaWnd, false);
+        if (IsWindowVisible(g_mediaWnd)) ShowWindow(g_mediaWnd, SW_HIDE);
+        return;
+    }
+    // (on its screen, all of it: a card grown past the space below where it sat went under the screen's edge)
+    if (width <= mi.rcMonitor.right - mi.rcMonitor.left) x = std::clamp(x, (int)mi.rcMonitor.left, (int)mi.rcMonitor.right - width);
+    if (height <= mi.rcMonitor.bottom - mi.rcMonitor.top) y = std::clamp(y, (int)mi.rcMonitor.top, (int)mi.rcMonitor.bottom - height);
 
     if (VizLogDetail()) {  // (when it changes, not on every repaint)
         wchar_t line[200];
@@ -37260,6 +37735,7 @@ struct VizCardResize {
     POINT start{};
     RECT rect{};     // the card when it started, on the screen
     float art = 0.f, artH = 0.f;  // its art's width and height then, in the settings' pixels
+    float scale = 100.f;          // Card Text and Controls Size then
     bool hadHeight = false;       // Card Art Height was set (else the art was square, or the buttons' row)
 };
 VizCardResize s_cardResize;
@@ -37268,7 +37744,7 @@ VizCardResize s_cardResize;
 // little more), so the padding inside it is left to drag the card by, and the title, seek bar and slider keep
 // their clicks.
 int CardCornerAt(HWND hWnd, int x, int y) {
-    if (!VizCardActive()) return -1;
+    if (!VizCardActive() || g_settings.lockAll) return -1;  // (Lock everything in place: no resize either)
     RECT rc;
     GetClientRect(hWnd, &rc);
     VizCardGeom g = VizCardLayout();
@@ -37309,6 +37785,7 @@ bool CardResizeMessage(HWND hWnd, UINT msg, WPARAM, LPARAM lParam) {
         GetWindowRect(hWnd, &r.rect);
         r.art = g.tile / std::max(0.01f, g.dpi);
         r.artH = g.tileH / std::max(0.01f, g.dpi);
+        r.scale = g_settings.cardScale;
         r.hadHeight = g_settings.cardArtHeight > 0;
         SetCapture(hWnd);
         return true;
@@ -37325,21 +37802,32 @@ bool CardResizeMessage(HWND hWnd, UINT msg, WPARAM, LPARAM lParam) {
         if (r.corner == 4 || r.corner == 5) sy = 1;  // (the sides: the top stays)
         const float dpi = std::max(0.01f, g.dpi);
         r.moved = true;
+        // (never bigger than its screen: the art at most most of the screen's width and half its height)
+        MONITORINFO sm = {sizeof(sm)};
+        HMONITOR on = MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST);
+        const float maxW = GetMonitorInfo(on, &sm) ? std::max(40.f, (sm.rcMonitor.right - sm.rcMonitor.left) * 0.8f / dpi) : 600.f;
+        const float maxH = sm.rcMonitor.bottom > sm.rcMonitor.top ? std::max(16.f, (sm.rcMonitor.bottom - sm.rcMonitor.top) * 0.5f / dpi) : 600.f;
+        const float topW = std::min(600.f, maxW), topH = std::min(600.f, maxH);
         if (r.corner <= 3) {
-            // A corner: both, keeping the proportions.
+            // A corner: all of it, keeping the proportions, the text and controls with the art (Card Text and Controls
+            // Size), by how far the pointer went along the card's own width.
+            float byX = (float)(p.x - r.start.x) * sx, byY = (float)(p.y - r.start.y) * sy;
             float w0 = (float)(r.rect.right - r.rect.left), h0 = (float)std::max(1L, r.rect.bottom - r.rect.top);
-            float byX = (p.x - r.start.x) * sx, byY = (p.y - r.start.y) * sy * (w0 / h0);
-            float grow = std::fabs(byX) >= std::fabs(byY) ? byX : byY;
-            float k = std::max(0.1f, (r.art + grow / dpi) / std::max(1.f, r.art));
-            g_settings.cardArtSize = std::clamp(std::round(r.art * k), 40.f, 600.f);
-            if (r.hadHeight) g_settings.cardArtHeight = std::clamp(std::round(r.artH * k), 16.f, 600.f);
+            float k = std::max(byX / std::max(1.f, w0), byY / h0);
+            k = std::max(0.25f, 1.f + k);
+            k = std::min(k, topW / std::max(1.f, r.art));
+            if (r.hadHeight) k = std::min(k, topH / std::max(1.f, r.artH));
+            k = std::clamp(k, 50.f / std::max(1.f, r.scale), 300.f / std::max(1.f, r.scale));
+            g_settings.cardArtSize = std::clamp(std::round(r.art * k), 40.f, topW);
+            if (r.hadHeight) g_settings.cardArtHeight = std::clamp(std::round(r.artH * k), 16.f, topH);
+            g_settings.cardScale = std::clamp(std::round(r.scale * k), 50.f, 300.f);
         } else {
             if (widthToo) {
-                g_settings.cardArtSize = std::clamp(std::round(r.art + (p.x - r.start.x) * sx / dpi), 40.f, 600.f);
+                g_settings.cardArtSize = std::clamp(std::round(r.art + (p.x - r.start.x) * sx / dpi), 40.f, topW);
                 // (the height holds where it was: square or not, it no longer follows the width)
-                g_settings.cardArtHeight = std::round(r.artH);
+                g_settings.cardArtHeight = std::min(std::round(r.artH), topH);
             }
-            if (heightToo) g_settings.cardArtHeight = std::clamp(std::round(r.artH + (p.y - r.start.y) * sy / dpi), 16.f, 600.f);
+            if (heightToo) g_settings.cardArtHeight = std::clamp(std::round(r.artH + (p.y - r.start.y) * sy / dpi), 16.f, topH);
         }
         // The opposite corner stays where it was: the card's place follows from its new size.
         int w, h;
@@ -37373,6 +37861,7 @@ bool CardResizeMessage(HWND hWnd, UINT msg, WPARAM, LPARAM lParam) {
         };
         keep(L"media_controls.cardArtSize", g_settings.cardArtSize);
         if (g_settings.cardArtHeight > 0) keep(L"media_controls.cardArtHeight", g_settings.cardArtHeight);
+        if (r.corner <= 3) keep(L"media_controls.cardScale", g_settings.cardScale);
         RequestPositionOverrideSave();
         return true;
     }
@@ -37389,6 +37878,14 @@ LRESULT CALLBACK MediaWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam
     // The taskbar fading when idle (Tourne Desktop's bar, "TourneBarIdle": its opacity 0 to 255): the strip with it,
     // at once (only the window's opacity changes).
     static const UINT barIdleMsg = RegisterWindowMessageW(L"TourneBarIdle");
+    if (uMsg == barIdleMsg && (wParam & 0x10000)) {
+        // (the bar setting off to hide or come back: the strip or card in its band, and a seeker on it, go or come with
+        // it, once, now; nothing looks in between)
+        ttgfx::VizBarSaid((HWND)lParam, (wParam & 1) != 0);
+        RepositionAndRepaintMediaControls();
+        VizSeekerPoke();
+        return 0;
+    }
     if (uMsg == barIdleMsg) {
         const int a = std::clamp((int)wParam, 0, 255);
         if (g_mediaBarAlpha.exchange(a) != a) {
@@ -37417,21 +37914,28 @@ LRESULT CALLBACK MediaWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam
     }
     if (CardResizeMessage(hWnd, uMsg, wParam, lParam)) return uMsg == WM_SETCURSOR ? TRUE : 0;
     if (MediaDragMessage(hWnd, uMsg, wParam, lParam)) return 0;
-    if (VizCardActive() && VizCardMessage(hWnd, uMsg, wParam, lParam)) return 0;
-    if (!VizCardActive()) {  // (the strip's tooltips: which button the pointer is on, as a click would test it)
+    {  // (the tooltips, the strip's and the card's: which button the pointer is on, as a click would test it; on the
+       // card, the third of its art a click there plays. Tourne, 2026-12-09: "make our media card able to show next up
+       // tooltips")
         int button = -1;
         if (uMsg == WM_MOUSEMOVE || uMsg == WM_LBUTTONDOWN) {
-            const int x = GET_X_LPARAM(lParam), pad = GetMediaPlatePaddingPx();
-            const float dpiScale = GetMediaControlsDpiScale();
-            const int size = std::max(1, (int)std::lround(g_settings.mediaIconSize * dpiScale));
-            const int spacing = std::max(0, (int)std::lround(g_settings.mediaIconSpacing * dpiScale));
-            for (int b = 0; b < 3; b++)
-                if (x >= pad + b * (size + spacing) && x < pad + b * (size + spacing) + size) button = b;
+            const int x = GET_X_LPARAM(lParam), y = GET_Y_LPARAM(lParam);
+            if (VizCardActive()) {
+                const VizCardGeom g = VizCardLayout();
+                if (!s_cardResize.on && s_cardDrag == kPartNone && CardHit(g, x, y) == kPartArt)
+                    button = std::clamp((x - g.ap) * 3 / std::max(1, g.tile), 0, 2);
+            } else {
+                const int pad = GetMediaPlatePaddingPx();
+                const float dpiScale = GetMediaControlsDpiScale();
+                const int size = std::max(1, (int)std::lround(g_settings.mediaIconSize * dpiScale));
+                const int spacing = std::max(0, (int)std::lround(g_settings.mediaIconSpacing * dpiScale));
+                for (int b = 0; b < 3; b++)
+                    if (x >= pad + b * (size + spacing) && x < pad + b * (size + spacing) + size) button = b;
+            }
         }
         if (VizMediaTipMessage(hWnd, uMsg, wParam, lParam, button)) return 0;
-    } else if (uMsg == WM_MOUSEMOVE) {
-        VizMediaTipHide();
     }
+    if (VizCardActive() && VizCardMessage(hWnd, uMsg, wParam, lParam)) return 0;
     switch (uMsg) {
         case WM_LBUTTONUP: {
             int x = GET_X_LPARAM(lParam);
@@ -37473,6 +37977,7 @@ LRESULT CALLBACK MediaWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam
 
         case WM_DESTROY:
             VizMediaTipHide();
+            s_cardTimerOn = s_cardVizOn = s_cardMarqueeOn = false;  // (their timers went with the window)
             g_mediaWnd = nullptr;
             return 0;
 
@@ -37519,6 +38024,9 @@ void CreateMediaControlWindow() {
         Wh_Log(L"[Media] CreateWindowEx failed, error %u", GetLastError());
         return;
     }
+    // (Tourne Desktop's bar telling its idle level, TourneBarIdle: let through to the Windhawk Table's elevated host,
+    // which drops it otherwise. Tourne, 2026-12-09: "id like the dimming to work")
+    ChangeWindowMessageFilterEx(g_mediaWnd, RegisterWindowMessageW(L"TourneBarIdle"), MSGFLT_ALLOW, nullptr);
     Wh_Log(L"[Media] Window created hwnd=%p enabled=%d iconSize=%.2f spacing=%.2f pos=(%.2f,%.2f) monitor=%d",
            (void*)g_mediaWnd, (int)g_settings.mediaControlsEnabled, (double)g_settings.mediaIconSize,
            (double)g_settings.mediaIconSpacing, g_settings.mediaHorizontalPosition,
@@ -44109,6 +44617,8 @@ void UpdatePrecisionTargets(int vizBars) {
         return f.reach[lo] * (1.f - fr) + f.reach[hi] * fr;
     };
     g_vizFrameSrcOk = true;
+    for (int k = 0; k < 64; k++) g_cardSpec[k] = std::clamp(sample(k / 63.f), 0.f, 1.f);
+    g_cardSpecOk.store(true, std::memory_order_relaxed);
     const double clock = VizClockSeconds();
     float center = (vizBars - 1) * 0.5f;
     for (int i = 0; i < vizBars; i++) {
@@ -45081,6 +45591,33 @@ float EffectiveLaneOffsetY() {
 // v1.2.0 also carried a one-shot import of a file the pre-catalog builds kept
 // under %LOCALAPPDATA%. Nothing in the catalog ever wrote that file, so it has
 // been removed here as agreed during the 1.2.0 review.
+// The strip and the card each keep where they were dragged or nudged to (the record's mediaH mediaV for the strip, two
+// more numbers at its end for the card): g_mediaOverride* is the one showing, the other waits in its slot.
+struct VizMediaPlace {
+    bool active = false;
+    float h = 50.f, v = 95.f;
+};
+VizMediaPlace g_mediaPlaceKept[2];  // [0] the strip's, [1] the card's
+int g_mediaPlaceShown = -1;         // which g_mediaOverride* holds (-1: not settled yet, the strip's)
+void VizMediaPlaceKeepShown() {
+    if (g_mediaPlaceShown < 0) return;
+    g_mediaPlaceKept[g_mediaPlaceShown] = {g_mediaOverrideActive.load(std::memory_order_relaxed), g_mediaOverrideH.load(std::memory_order_relaxed),
+                                           g_mediaOverrideV.load(std::memory_order_relaxed)};
+}
+void VizMediaPlaceShow(int layout) {
+    const VizMediaPlace& p = g_mediaPlaceKept[layout];
+    g_mediaOverrideH.store(p.h, std::memory_order_relaxed);
+    g_mediaOverrideV.store(p.v, std::memory_order_relaxed);
+    g_mediaOverrideActive.store(p.active, std::memory_order_relaxed);
+    g_mediaPlaceShown = layout;
+}
+// The layout the settings say (0 strip, 1 card): its own place comes out, the other one's is kept.
+void VizMediaPlaceUse(int layout) {
+    if (g_mediaPlaceShown == layout) return;
+    VizMediaPlaceKeepShown();
+    VizMediaPlaceShow(layout);
+}
+
 void LoadPositionOverride() {
     WCHAR buf[192] = {};
     Wh_GetStringValue(L"positionOverride", buf, ARRAYSIZE(buf));
@@ -45093,9 +45630,9 @@ void LoadPositionOverride() {
     // exist purely to hold text nudges, and an old one never contains one.
     float hPct = -1.0f, vPct = -1.0f;
     int npX = 0, npY = 0, pfX = 0, pfY = 0, lnX = 0, lnY = 0;
-    float mediaH = -1.0f, mediaV = -1.0f;
-    int n = swscanf_s(buf, L"%f %f %d %d %d %d %f %f %d %d", &hPct, &vPct, &npX, &npY, &pfX, &pfY,
-                      &mediaH, &mediaV, &lnX, &lnY);
+    float mediaH = -1.0f, mediaV = -1.0f, cardH = -1.0f, cardV = -1.0f;
+    int n = swscanf_s(buf, L"%f %f %d %d %d %d %f %f %d %d %f %f", &hPct, &vPct, &npX, &npY, &pfX, &pfY,
+                      &mediaH, &mediaV, &lnX, &lnY, &cardH, &cardV);
     if (n >= 2 && hPct >= 0.0f && vPct >= 0.0f) {
         g_dragOverrideH.store(std::clamp(hPct, 0.0f, 100.0f), std::memory_order_relaxed);
         g_dragOverrideV.store(std::clamp(vPct, 0.0f, 100.0f), std::memory_order_relaxed);
@@ -45111,11 +45648,12 @@ void LoadPositionOverride() {
         g_lnNudgeX.store(lnX, std::memory_order_relaxed);
         g_lnNudgeY.store(lnY, std::memory_order_relaxed);
     }
-    if (n >= 8 && mediaH >= 0.0f && mediaV >= 0.0f) {
-        g_mediaOverrideH.store(std::clamp(mediaH, 0.0f, 100.0f), std::memory_order_relaxed);
-        g_mediaOverrideV.store(std::clamp(mediaV, 0.0f, 100.0f), std::memory_order_relaxed);
-        g_mediaOverrideActive.store(true, std::memory_order_relaxed);
-    }
+    // (the strip's, and the card's when this build or a newer one wrote it; each into its slot, the one showing out)
+    g_mediaPlaceKept[0] = {};
+    g_mediaPlaceKept[1] = {false, 50.f, 85.f};
+    if (n >= 8 && mediaH >= 0.0f && mediaV >= 0.0f) g_mediaPlaceKept[0] = {true, std::clamp(mediaH, 0.0f, 100.0f), std::clamp(mediaV, 0.0f, 100.0f)};
+    if (n >= 12 && cardH >= 0.0f && cardV >= 0.0f) g_mediaPlaceKept[1] = {true, std::clamp(cardH, 0.0f, 100.0f), std::clamp(cardV, 0.0f, 100.0f)};
+    VizMediaPlaceShow(g_mediaPlaceShown < 0 ? 0 : g_mediaPlaceShown);
 }
 
 // One value holds all three runtime placements, so any change rewrites the
@@ -45123,7 +45661,9 @@ void LoadPositionOverride() {
 // its default the value is cleared outright, so nothing lingers to be reloaded.
 void PersistOverrideState() {
     bool posActive = g_dragOverrideActive.load(std::memory_order_relaxed);
-    bool mediaActive = g_mediaOverrideActive.load(std::memory_order_relaxed);
+    VizMediaPlaceKeepShown();
+    const VizMediaPlace strip = g_mediaPlaceKept[0], card = g_mediaPlaceKept[1];
+    bool mediaActive = strip.active;
     int npX = g_npNudgeX.load(std::memory_order_relaxed);
     int npY = g_npNudgeY.load(std::memory_order_relaxed);
     int pfX = g_pfNudgeX.load(std::memory_order_relaxed);
@@ -45131,19 +45671,21 @@ void PersistOverrideState() {
     int lnX = g_lnNudgeX.load(std::memory_order_relaxed);
     int lnY = g_lnNudgeY.load(std::memory_order_relaxed);
 
-    if (!posActive && !mediaActive && !npX && !npY && !pfX && !pfY && !lnX && !lnY) {
+    if (!posActive && !mediaActive && !card.active && !npX && !npY && !pfX && !pfY && !lnX && !lnY) {
         Wh_SetStringValue(L"positionOverride", L"");
         return;
     }
 
     WCHAR buf[192];
-    int len = swprintf_s(buf, L"%.4f %.4f %d %d %d %d %.4f %.4f %d %d",
+    int len = swprintf_s(buf, L"%.4f %.4f %d %d %d %d %.4f %.4f %d %d %.4f %.4f",
                          posActive ? g_dragOverrideH.load(std::memory_order_relaxed) : -1.0f,
                          posActive ? g_dragOverrideV.load(std::memory_order_relaxed) : -1.0f,
                          npX, npY, pfX, pfY,
-                         mediaActive ? g_mediaOverrideH.load(std::memory_order_relaxed) : -1.0f,
-                         mediaActive ? g_mediaOverrideV.load(std::memory_order_relaxed) : -1.0f,
-                         lnX, lnY);
+                         mediaActive ? strip.h : -1.0f,
+                         mediaActive ? strip.v : -1.0f,
+                         lnX, lnY,
+                         card.active ? card.h : -1.0f,
+                         card.active ? card.v : -1.0f);
     if (len > 0) Wh_SetStringValue(L"positionOverride", buf);
 }
 
@@ -54725,6 +55267,72 @@ TourneIslandsShared* VizIslandsView() {
     return s_view;
 }
 
+// Tourne Desktop's bar where it rests, and whether it's away now (Tourne, 2026-12-09, a window touching the bar: "it
+// doesnt quite know what to do when my taskbar hides"). Its hiding slides the window off the screen's edge (or fades it)
+// and makes it click-through until it comes back, so the Table's pieces placed by it went with it: the strip fell to
+// its plain percent onto the visualizer, the visualizer left its frame's rows and its place between the segments, the
+// seeker slid down. Now they're placed by the bar's resting spot (a spot it has held a moment, in view and taking
+// clicks), and the strip, card and seeker in its band step out while it's away and come back with it.
+struct VizBarRest {
+    unsigned long long wnd = 0;
+    RECT home{}, last{};
+    ULONGLONG lastAt = 0;
+    bool known = false;
+    int said = -1;  // (Tourne Desktop's bar told it: 1 away, 0 back; -1 never told, as Windows' own taskbar)
+};
+std::mutex g_barRestLock;
+VizBarRest g_barRest[8];
+// The bar in slot i: its resting rectangle and client origin on the screen, and whether it's away. False: no bar there.
+bool VizBarAt(int i, RECT* home, POINT* client, bool* away) {
+    TourneIslandsShared* v = VizIslandsView();
+    if (!v) v = (TourneIslandsShared*)whdesk::WindowsIslands();  // (Windows' own taskbar)
+    if (!v || i < 0 || i >= 8) return false;
+    const auto& bar = v->bars[i];
+    HWND bw = (HWND)(ULONG_PTR)bar.wnd;
+    RECT cur;
+    POINT bo{0, 0};
+    if (!bar.wnd || !bar.n || bar.n > 6 || !IsWindow(bw) || !GetWindowRect(bw, &cur) || !ClientToScreen(bw, &bo)) return false;
+    MONITORINFO mi{sizeof(mi)};
+    GetMonitorInfoW(MonitorFromRect(&cur, MONITOR_DEFAULTTONEAREST), &mi);
+    const RECT m = mi.rcMonitor;
+    const bool clickThrough = (GetWindowLongPtrW(bw, GWL_EXSTYLE) & WS_EX_TRANSPARENT) != 0;
+    const bool shows = IsWindowVisible(bw) && !clickThrough;
+    const bool inside = cur.left >= m.left && cur.top >= m.top && cur.right <= m.right && cur.bottom <= m.bottom;
+    const ULONGLONG now = GetTickCount64();
+    std::lock_guard<std::mutex> hold(g_barRestLock);
+    VizBarRest& r = g_barRest[i];
+    if (r.wnd != bar.wnd) r = {}, r.wnd = bar.wnd;
+    if (!EqualRect(&r.last, &cur)) r.last = cur, r.lastAt = now;
+    const bool resized = r.known && (cur.right - cur.left != r.home.right - r.home.left || cur.bottom - cur.top != r.home.bottom - r.home.top);
+    // (in view and still a moment, or made another size: where it rests now. Mid-slide it's neither.)
+    if (shows && inside && (!r.known || resized || now - r.lastAt >= 150)) r.home = cur, r.known = true;
+    RECT h = r.home;
+    if (!r.known) {  // (away since before the Table started: back inside its screen, at the edge it went over)
+        h = cur;
+        if (h.bottom > m.bottom) OffsetRect(&h, 0, m.bottom - h.bottom);
+        if (h.top < m.top) OffsetRect(&h, 0, m.top - h.top);
+        if (h.right > m.right) OffsetRect(&h, m.right - h.right, 0);
+        if (h.left < m.left) OffsetRect(&h, m.left - h.left, 0);
+    }
+    if (home) *home = h;
+    if (client) *client = {bo.x - cur.left + h.left, bo.y - cur.top + h.top};
+    // (what the bar said as it set off wins: it's away from the moment it starts to go, back from the moment it starts to
+    // come; else, as Windows' own taskbar, by its window, on the ticks that ask)
+    if (away) *away = r.said >= 0 ? r.said == 1 : !shows || !EqualRect(&cur, &h);
+    return true;
+}
+// Tourne Desktop's bar setting off to hide (or come back), as it tells the strip (TourneBarIdle, wParam 0x10000).
+void VizBarSaid(HWND bw, bool away) {
+    TourneIslandsShared* v = VizIslandsView();
+    if (!v) v = (TourneIslandsShared*)whdesk::WindowsIslands();  // (Windows' own taskbar)
+    if (!v) return;
+    std::lock_guard<std::mutex> hold(g_barRestLock);
+    for (int i = 0; i < 8; i++)
+        if (v->bars[i].wnd == (unsigned long long)(ULONG_PTR)bw) {
+            if (g_barRest[i].wnd != v->bars[i].wnd) g_barRest[i] = {}, g_barRest[i].wnd = v->bars[i].wnd;
+            g_barRest[i].said = away ? 1 : 0;
+        }
+}
 // Now Playing's frame on a taskbar: its top and bottom on the segments' own rows, so its lines run with theirs (Tourne,
 // 2026-12-01: "make sure they all start and end on the same heights ... to match our taskbar segments exactly"; it sat
 // 2 px low). Box is in the visualizer's own pixels; left as it is off a bar, or on a bar standing up the screen's side.
@@ -54742,13 +55350,12 @@ void VizNpOnBarRows(D2D1_RECT_F* box, float ox, float oy) {
         return;
     }
     const LONG cx = o.x + (LONG)((box->left + box->right) * 0.5f), cy = o.y + (LONG)((box->top + box->bottom) * 0.5f);
-    for (auto const& bar : v->bars) {
-        HWND bw = (HWND)(ULONG_PTR)bar.wnd;
+    for (int i = 0; i < 8; i++) {
+        auto const& bar = v->bars[i];
         RECT br;
-        if (!bar.wnd || !bar.n || bar.n > 6 || !IsWindow(bw) || !GetWindowRect(bw, &br)) continue;
+        POINT bo;
+        if (!VizBarAt(i, &br, &bo, nullptr)) continue;  // (where it rests: a hidden bar's frame rows stay put)
         if (br.right - br.left <= br.bottom - br.top || cx < br.left || cx >= br.right || cy < br.top || cy >= br.bottom) continue;
-        POINT bo{0, 0};
-        if (!ClientToScreen(bw, &bo)) continue;
         if (tell) {
             s_told++;
             Wh_Log(L"[NowPlaying] frame rows: %.0f..%.0f to %ld..%ld (window at %ld,%ld)", box->top + o.y, box->bottom + o.y,
@@ -54769,13 +55376,12 @@ bool VizFrameNeighbours(LONG cx, LONG cy, LONG* left, LONG* right) {
     TourneIslandsShared* v = VizIslandsView();
     if (!v) v = (TourneIslandsShared*)whdesk::WindowsIslands();  // (Windows' own taskbar)
     if (!v) return false;
-    for (auto const& bar : v->bars) {
-        HWND bw = (HWND)(ULONG_PTR)bar.wnd;
+    for (int b = 0; b < 8; b++) {
+        auto const& bar = v->bars[b];
         RECT br;
-        if (!bar.wnd || !bar.n || bar.n > 6 || !IsWindow(bw) || !GetWindowRect(bw, &br)) continue;
+        POINT bo;
+        if (!VizBarAt(b, &br, &bo, nullptr)) continue;  // (where it rests: Centre between the segments holds while it hides)
         if (br.right - br.left <= br.bottom - br.top || cx < br.left || cx >= br.right || cy < br.top || cy >= br.bottom) continue;
-        POINT bo{0, 0};
-        if (!ClientToScreen(bw, &bo)) continue;
         for (unsigned long i = 0; i < bar.n; i++) {
             const LONG l = bar.r[i].left + bo.x, r = bar.r[i].right + bo.x;
             if (r <= cx) *left = std::max(*left, r);
@@ -54850,22 +55456,27 @@ void ReflIslandRects(std::vector<RECT>& out) {
 }
 
 // Where the media strip goes across for its middle to meet the middle of Tourne Desktop's segments on this screen,
-// when it sits in the bar's band (as shown: wherever hiding has slid the bar). False with no horizontal bar there,
-// or the strip elsewhere on the screen.
-bool VizMediaBarY(const MONITORINFO& mi, int y, int height, int* out) {
+// when it sits in the bar's band (where the bar rests, hidden or not; away says it's hidden now, and the strip or a card
+// in its band steps out with it). False with no horizontal bar there, or the strip elsewhere on the screen.
+bool VizMediaBarY(const MONITORINFO& mi, int y, int height, int* out, bool* away) {
     TourneIslandsShared* view = VizIslandsView();
     if (!view) return false;
     RECT const& m = mi.rcMonitor;
     for (int b = 0; b < 8; b++) {
         const auto& bar = view->bars[b];
-        HWND w = (HWND)(ULONG_PTR)bar.wnd;
         RECT br;
-        if (!w || !bar.n || !IsWindow(w) || !IsWindowVisible(w) || !GetWindowRect(w, &br)) continue;
+        bool gone = false;
+        if (!VizBarAt(b, &br, nullptr, &gone)) continue;
         int thick = br.bottom - br.top;
         if (br.right <= m.left || br.left >= m.right || br.right - br.left <= thick) continue;
         bool bottom = br.top + thick / 2 > (m.top + m.bottom) / 2;
         int barTop = bottom ? m.bottom - thick : m.top;
         if (y + height <= barTop - 8 || y >= barTop + thick + 8) continue;
+        if (away) *away = gone;
+        // (taller than the band, the card: left where it was put, over the bar as much as it likes, never centred on the
+        // segments half under the screen's edge; the caller keeps it on the screen. Tourne, 2026-12-09: "it should be
+        // able to be placed in the taskbar as well")
+        if (height > thick) return false;
         RECT r = bar.r[0];
         *out = barTop + (r.top + r.bottom) / 2 - height / 2;
         return true;
@@ -54882,8 +55493,10 @@ unsigned long long VizMediaBarSignature() {
         const auto& bar = view->bars[b];
         HWND w = (HWND)(ULONG_PTR)bar.wnd;
         RECT br{};
-        if (!w || !bar.n || !GetWindowRect(w, &br)) continue;
-        for (long v : {br.right - br.left, br.bottom - br.top, bar.r[0].top, bar.r[0].bottom}) sig = (sig ^ (unsigned long long)v) * 1099511628211ull;
+        bool away = false;
+        if (!w || !bar.n || !VizBarAt(b, &br, nullptr, &away)) continue;
+        for (long v : {br.right - br.left, br.bottom - br.top, bar.r[0].top, bar.r[0].bottom, (long)away})
+            sig = (sig ^ (unsigned long long)v) * 1099511628211ull;
     }
     return sig;
 }
@@ -61692,11 +62305,14 @@ static const VizSetupKey kSetupKeys[] = {
     {L"media_controls.plateBorderSize", L"0", true, 4, 0},
     {L"media_controls.plateBorderColor", L"#40FFFFFF", true, 4, 0},
     {L"media_controls.taskbarFrame", L"0", false, 4, 0},
+    {L"media_controls.idleDim", L"0", false, 4, 0},
     {L"media_controls.stacking", L"top", true, 8, 1},
     {L"media_controls.hideWhenCovered", L"0", false, 8, 1},
     {L"media_controls.coveredThresholdPercent", L"50", true, 8, 1},
     {L"media_controls.horizontalPosition", L"50", true, 8, 1},
     {L"media_controls.verticalPosition", L"95", true, 8, 1},
+    {L"media_controls.cardHorizontalPosition", L"50", true, 8, 1},
+    {L"media_controls.cardVerticalPosition", L"85", true, 8, 1},
     {L"media_controls.anchor", L"screen", true, 8, 1},
     {L"media_controls.anchorOffsetX", L"8", true, 8, 1},
     {L"media_controls.anchorOffsetY", L"8", true, 8, 1},
@@ -61709,8 +62325,10 @@ static const VizSetupKey kSetupKeys[] = {
     {L"media_controls.cardArtSize", L"0", true, 4, 0},
     {L"media_controls.cardArtHeight", L"0", true, 4, 0},
     {L"media_controls.cardArtPadding", L"-1", true, 4, 0},
+    {L"media_controls.cardScale", L"100", true, 4, 0},
     {L"media_controls.cardArtGap", L"-1", true, 4, 0},
     {L"media_controls.cardArtShows", L"art", true, 4, 0},
+    {L"media_controls.cardVizStyle", L"table", true, 4, 0},
     {L"media_controls.cardAccent", L"icon", true, 4, 0},
     {L"media_controls.cardAccentColor", L"#FFFFFFFF", true, 4, 0},
     {L"media_controls.cardTitle", L"both", true, 4, 0},
@@ -61722,6 +62340,13 @@ static const VizSetupKey kSetupKeys[] = {
     {L"media_controls.tooltipNextLookMs", L"2400", true, 4, 0},
     {L"media_controls.tooltipGap", L"6", true, 4, 0},
     {L"media_controls.tooltipPadding", L"6", true, 4, 0},
+    {L"media_controls.tooltipPrevTitleColor", L"", true, 4, 0},
+    {L"media_controls.tooltipPrevArtistColor", L"", true, 4, 0},
+    {L"media_controls.tooltipNowTitleColor", L"", true, 4, 0},
+    {L"media_controls.tooltipNowArtistColor", L"", true, 4, 0},
+    {L"media_controls.tooltipNowTimeColor", L"", true, 4, 0},
+    {L"media_controls.tooltipNextTitleColor", L"", true, 4, 0},
+    {L"media_controls.tooltipNextArtistColor", L"", true, 4, 0},
     {L"media_controls.backdrop", L"solid", true, 4, 0},
     {L"background.enabled", L"1", false, 1, 0},
     {L"background.color", L"#60000000", true, 1, 0},
@@ -62615,7 +63240,7 @@ static const VizSettingInfo kSettingsInfo[] = {
     {L"progress.attachOnTop", L"Track Progress", L"", L"Keep on Top", 3, L"tips", L"tips=On top, under tooltips and menus\nalways=Always on top\nnormal=Not on top",
      L"On top, under tooltips and menus keeps it over the bar and windows while a tooltip or menu can still show over it (the media strip's tooltips no longer fight it and flicker). Always on top puts it over everything, as before. Not on top lets other windows cover it", 0},
     {L"progress.attachIdleDim", L"Track Progress", L"", L"Dim With the Taskbar", 0, L"0", L"",
-     L"The attached seeker fades as the taskbar it sits on hides itself (Windows' Automatically hide the taskbar)", 0},
+     L"The attached seeker fades with the taskbar it sits on. Windows' as it hides itself (Automatically hide the taskbar), Tourne Desktop's as it fades when idle", 0},
     {L"terminal.style", L"Terminal", L"", L"Terminal Style", 3, L"columns", L"columns=Columns\nwaterfall=Waterfall\nmeters=Meters",
      L"The look of the Terminal shape.\nColumns: each bar as a column of characters.\nWaterfall: a scrolling spectrum in characters, newest line on top.\nMeters: Bass, Mid, Treble and Volume as text meters.\nTry: Waterfall for a hacker-screen look.", 0},
     {L"terminal.font", L"Terminal", L"", L"Font", 2, L"Consolas", L"",
@@ -63060,6 +63685,8 @@ static const VizSettingInfo kSettingsInfo[] = {
      L"The colour of the plate's outline.\nTry: #64AA89.", 0},
     {L"media_controls.taskbarFrame", L"Media Controls", L"", L"Frame like the taskbar's segments", 0, L"0", L"",
      L"The strip framed as one of the taskbar's segments, in the same thin frame (line, a pixel of band, line) and the menus' colours. Off by default", 0},
+    {L"media_controls.idleDim", L"Media Controls", L"", L"Dim with the taskbar", 0, L"0", L"",
+     L"Needs Tourne Desktop's taskbar. The strip fades when the taskbar fades when idle, to the same level at the same pace (the taskbar's Fade when idle rows). Off by default", 0},
     {L"media_controls.stacking", L"Media Controls", L"Place", L"Stacking", 3, L"top", L"top=Always on top (covers apps, even ones run as administrator)\nnormal=Normal window (apps you click on cover it)",
      L"Whether the player stays above other windows.\nAlways on top: covers apps, even admin ones.\nNormal window: apps you click on cover it.\nTry: Always on top with Hide When Covered on.", 1},
     {L"media_controls.hideWhenCovered", L"Media Controls", L"Place", L"Hide When Covered", 0, L"0", L"",
@@ -63070,6 +63697,10 @@ static const VizSettingInfo kSettingsInfo[] = {
      L"Where the player sits across the screen, in percent.\nTry: 50.", 1},
     {L"media_controls.verticalPosition", L"Media Controls", L"Place", L"Vertical Position", 1, L"95", L"",
      L"Where the player sits down the screen, in percent.\nTry: 95.", 1},
+    {L"media_controls.cardHorizontalPosition", L"Media Controls", L"Place", L"Card Horizontal Position", 1, L"50", L"",
+     L"Where the card sits across the screen, in percent, kept apart from the strip's place so switching Layout puts each where it was.\nTry: 50.", 1},
+    {L"media_controls.cardVerticalPosition", L"Media Controls", L"Place", L"Card Vertical Position", 1, L"85", L"",
+     L"Where the card sits down the screen, in percent; it can sit in a taskbar's band too.\nTry: 85.", 1},
     {L"media_controls.anchor", L"Media Controls", L"Place", L"Anchor", 3, L"screen", L"screen=Screen (Position settings)\npanel_top_left=Panel, top left\npanel_top_right=Panel, top right\npanel_bottom_left=Panel, bottom left\npanel_bottom_right=Panel, bottom right",
      L"Where the player is placed.\nScreen: by the Horizontal and Vertical Position percentages.\nPanel corners: pinned inside that corner of the visualizer's panel, moving with it.\nTry: Panel, top right, to keep it with the visualizer.", 1},
     {L"media_controls.anchorOffsetX", L"Media Controls", L"Place", L"Anchor Inset X", 1, L"8", L"",
@@ -63094,10 +63725,14 @@ static const VizSettingInfo kSettingsInfo[] = {
      L"How tall the card's art (or what's in its place) is. 0 keeps it square. Dragging the card's top or bottom edge sets it.\nTry: 0 for square art, 60 for a short wide banner.", 0},
     {L"media_controls.cardArtPadding", L"Media Controls", L"Card", L"Card Art Padding", 1, L"-1", L"",
      L"Room around the card's art at the top and sides, apart from the rest of the card's padding. -1 uses the card's padding; 0 runs the art to the card's edges.\nTry: 0 for an edge-to-edge cover, 4 for a thin frame.", 0},
+    {L"media_controls.cardScale", L"Media Controls", L"Card", L"Card Text and Controls Size (%)", 1, L"100", L"",
+     L"The card's title, artist, seek bar, volume row and padding, as a share of their size from Icon Size. Dragging a corner of the card changes it with the art.\nTry: 130.", 0},
     {L"media_controls.cardArtGap", L"Media Controls", L"Card", L"Card Art Gap", 1, L"-1", L"",
      L"Room between the art and the title (or seek bar) under it. -1 keeps the usual gap.\nTry: 2 to tuck the title up under the art, 12 to give it air.", 0},
-    {L"media_controls.cardArtShows", L"Media Controls", L"Card", L"In the Art's Place", 3, L"art", L"art=Album art\nbuttons=Nothing (just the text and controls)\nvisualizer=Mini visualizer\nbigtype=Big type\ncolours=Colour block\nplayer=Player badge\nclock=Clock and time left",
+    {L"media_controls.cardArtShows", L"Media Controls", L"Card", L"In the Art's Place", 3, L"art", L"art=Album art\nbuttons=Nothing (just the text and controls)\nvisualizer=Mini visualizer\nbigtype=Big type\ncolours=Colour block\nplayer=Player badge\nclock=Clock and time left\nvinyl=Spinning record\nposter=Poster (the art soft behind big type)\nartbars=Art with the visualizer over it\nring=Art in a progress ring\nlyrics=The lyric line playing\npixel=Pixel art",
      L"What the top of the card shows.\nAlbum art: the song's cover.\nNothing: no art, just a slim row of buttons, so the card is only text and controls.\nMini visualizer: the Table's bars drawn small, in your colours.\nBig type: the title as large as it fits, artist under it.\nColour block: the cover's main colours as stripes, no picture.\nPlayer badge: the playing app's icon and name.\nClock: the time, with the time left in the song.\nTry: Mini visualizer for a card that dances, Colour block for a calm swatch.", 0},
+    {L"media_controls.cardVizStyle", L"Media Controls", L"Card", L"Mini Visualizer Style", 3, L"table", L"table=Like the Table\nbars=Bars\nmirror=Mirror\nline=Line\nscope=Scope wave\ndots=Dots\nled=LED meter\nring=Ring",
+     L"How the card's mini visualizer draws: like the Table (an Oscilloscope draws its wave), or bars, mirror, line, scope wave, dots, an LED meter or a ring, whatever the Table is.\nTry: LED meter.", 0},
     {L"media_controls.cardAccent", L"Media Controls", L"Card", L"Card Accent", 3, L"icon", L"icon=Icon Color\ncustom=Card Accent Color\nalbum=Album art\nwindows=Windows accent",
      L"The colour of the card's seek bar, volume bar and their knobs.\nIcon Color: same as the icons.\nCard Accent Color: the colour you set below.\nAlbum art: the cover's main colour, changing with each song.\nWindows accent: your Windows accent colour.\nTry: Album art so the card matches each song.", 0},
     {L"media_controls.cardAccentColor", L"Media Controls", L"Card", L"Card Accent Color", 4, L"#FFFFFFFF", L"",
@@ -63108,22 +63743,36 @@ static const VizSettingInfo kSettingsInfo[] = {
      L"What a title too long for the card does.\nScroll on hover: scrolls while your pointer is over the card, otherwise fades at the end.\nAlways scroll: keeps scrolling.\nNever scroll: just fades at the end.\nTry: Scroll on hover.", 0},
     {L"media_controls.cardClickOpens", L"Media Controls", L"Card", L"Click Title to Open Player", 0, L"1", L"",
      L"Clicking the title opens the app that is playing.\nTry: On.", 2},
-    {L"media_controls.tooltips", L"Media Controls", L"Strip", L"Tooltips (Spotify)", 0, L"0", L"",
+    {L"media_controls.tooltips", L"Media Controls", L"Tooltips", L"Tooltips (Spotify)", 0, L"0", L"",
      L"Hover the strip's buttons while Spotify plays: Previous shows the song played before, Play/Pause the song playing with its time left counting down, Next the next song in Spotify's queue (read from Spotify's window while you hover; it shows when Spotify's queue sidebar does). Styled like the right-click menu's panels (Panel Colours, Panel Glass, Menu Font). Nothing goes online.\nTry: on.", 0},
-    {L"media_controls.tooltipDelayMs", L"Media Controls", L"Strip", L"Tooltip Delay (ms)", 1, L"0", L"",
+    {L"media_controls.tooltipDelayMs", L"Media Controls", L"Tooltips", L"Tooltip Delay (ms)", 1, L"0", L"",
      L"How long the pointer rests on a button before its tooltip shows, 0 to 3000 ms. 0: at once.\nTry: 400 so passing over the strip shows nothing.", 0},
-    {L"media_controls.tooltipNextAgainMs", L"Media Controls", L"Strip", L"Next Up Read Again (ms)", 1, L"100", L"",
+    {L"media_controls.tooltipNextAgainMs", L"Media Controls", L"Tooltips", L"Next Up Read Again (ms)", 1, L"100", L"",
      L"Right after a skip Spotify's queue still names the song now playing as next: the Next up tooltip reads it again this long after each read comes back (never two reads at once), while it shows Looking..., until the real next one is read. 1 to 2000; decimals fine.\nTry: 50.", 0},
     {L"media_controls.spotifyConnect", L"Media Controls", L"Spotify", L"Connect Spotify", 0, L"0", L"",
      L"Reads what's next in your Spotify queue from your Spotify account, read-only.\nOn: Spotify's sign-in page opens in your browser once; Next up then shows with Spotify minimized or in the tray.\nOff: as before, and the sign-in is forgotten.\nWorks when: your account has Spotify Premium (Spotify's rule for personal apps since February 2026) and Spotify Client ID holds your own app's.\nLeaves alone: your account (it can't change anything).\nTry: on a Free account, Tourne Lyrics for Spotify (Models) instead.", 3},
     {L"media_controls.spotifyClientId", L"Media Controls", L"Spotify", L"Spotify Client ID", 2, L"", L"",
      L"Your own Spotify app's Client ID, for Connect Spotify.\nMake one free at developer.spotify.com: Dashboard, Create app, Redirect URI http://127.0.0.1:47614/callback, Web API ticked.\nWorks when: Connect Spotify is on.\nLeaves alone: everything else (it stays on this PC, never in a style).\nTry: paste it, then turn Connect Spotify off and on.", 3},
-    {L"media_controls.tooltipNextLookMs", L"Media Controls", L"Strip", L"Next Up Keeps Looking (ms)", 1, L"2400", L"",
+    {L"media_controls.tooltipNextLookMs", L"Media Controls", L"Tooltips", L"Next Up Keeps Looking (ms)", 1, L"2400", L"",
      L"How long the Next up tooltip keeps reading again after a skip before it shows what it has. 0 to 10000.\nTry: 2400.", 0},
-    {L"media_controls.tooltipGap", L"Media Controls", L"Strip", L"Tooltip Gap (px)", 1, L"6", L"",
+    {L"media_controls.tooltipGap", L"Media Controls", L"Tooltips", L"Tooltip Gap (px)", 1, L"6", L"",
      L"The space between the strip and its tooltip, 0 to 64 px.\nTry: 10 to clear a glow round the strip.", 0},
-    {L"media_controls.tooltipPadding", L"Media Controls", L"Strip", L"Tooltip Padding (px)", 1, L"6", L"",
+    {L"media_controls.tooltipPadding", L"Media Controls", L"Tooltips", L"Tooltip Padding (px)", 1, L"6", L"",
      L"The space inside the tooltip, round its text, 0 to 48 px.\nTry: 10 for a roomier look.", 0},
+    {L"media_controls.tooltipPrevTitleColor", L"Media Controls", L"Tooltips", L"Played Before Title Color", 4, L"", L"",
+     L"The song's title in the Previous button's tooltip. Empty keeps the tooltip's own look (the title in the menus' ink).\nTry: #15FFA2 for a bright title.", 0},
+    {L"media_controls.tooltipPrevArtistColor", L"Media Controls", L"Tooltips", L"Played Before Artist Color", 4, L"", L"",
+     L"The artist in the Previous button's tooltip. Empty keeps the tooltip's own look (the artist in the panel's text colour).\nTry: #5D8D6F for a quieter artist.", 0},
+    {L"media_controls.tooltipNowTitleColor", L"Media Controls", L"Tooltips", L"Playing Title Color", 4, L"", L"",
+     L"The song's title in the Play/Pause button's tooltip. Empty keeps the tooltip's own look (the title in the menus' ink).\nTry: #15FFA2 for a bright title.", 0},
+    {L"media_controls.tooltipNowArtistColor", L"Media Controls", L"Tooltips", L"Playing Artist Color", 4, L"", L"",
+     L"The artist in the Play/Pause button's tooltip. Empty keeps the tooltip's own look (the artist in the panel's text colour).\nTry: #5D8D6F for a quieter artist.", 0},
+    {L"media_controls.tooltipNowTimeColor", L"Media Controls", L"Tooltips", L"Playing Time Left Color", 4, L"", L"",
+     L"The time left in the Play/Pause button's tooltip. Empty keeps the tooltip's own look (the time left in the palette's red).\nTry: #E57474 for a red time.", 0},
+    {L"media_controls.tooltipNextTitleColor", L"Media Controls", L"Tooltips", L"Next Up Title Color", 4, L"", L"",
+     L"The next song's title in the Next button's tooltip. Empty keeps the tooltip's own look (the title in the menus' ink).\nTry: #15FFA2 for a bright title.", 0},
+    {L"media_controls.tooltipNextArtistColor", L"Media Controls", L"Tooltips", L"Next Up Artist Color", 4, L"", L"",
+     L"The next song's artist in the Next button's tooltip. Empty keeps the tooltip's own look (the artist in the panel's text colour).\nTry: #5D8D6F for a quieter artist.", 0},
     {L"media_controls.backdrop", L"Media Controls", L"Card", L"Backdrop", 3, L"solid", L"solid=Solid\nclear=Clear\nblur=Blur\nacrylic=Acrylic",
      L"What's behind the card or buttons.\nSolid: the background colour as set.\nClear: no fill, floating on the desktop (it still takes clicks).\nBlur: the desktop behind it blurred, tinted by the background colour.\nAcrylic: frosted glass, tinted the same way.\nTry: Acrylic for frosted glass, Clear to float.", 0},
     {L"background.enabled", L"Background", L"", L"Enabled", 0, L"1", L"",
@@ -63880,6 +64529,8 @@ static const VizSettingPast kSettingsPast[] = {
     {L"media_controls.coveredThresholdPercent", L"2.1.1", L""},
     {L"media_controls.horizontalPosition", L"2.1.1", L""},
     {L"media_controls.verticalPosition", L"2.1.1", L""},
+    {L"media_controls.cardHorizontalPosition", L"2.6.0", L""},
+    {L"media_controls.cardVerticalPosition", L"2.6.0", L""},
     {L"media_controls.anchor", L"2.1.1", L""},
     {L"media_controls.anchorOffsetX", L"2.1.1", L""},
     {L"media_controls.anchorOffsetY", L"2.1.1", L""},
@@ -63892,8 +64543,10 @@ static const VizSettingPast kSettingsPast[] = {
     {L"media_controls.cardArtSize", L"2.1.1", L""},
     {L"media_controls.cardArtHeight", L"2.3.0", L""},
     {L"media_controls.cardArtPadding", L"2.4.0", L""},
+    {L"media_controls.cardScale", L"2.6.0", L""},
     {L"media_controls.cardArtGap", L"2.4.0", L""},
     {L"media_controls.cardArtShows", L"2.3.0", L""},
+    {L"media_controls.cardVizStyle", L"2.6.0", L""},
     {L"media_controls.cardAccent", L"2.1.1", L""},
     {L"media_controls.cardAccentColor", L"2.1.1", L""},
     {L"media_controls.cardTitle", L"2.3.0", L""},
@@ -63907,6 +64560,13 @@ static const VizSettingPast kSettingsPast[] = {
     {L"media_controls.tooltipNextLookMs", L"2.5.19", L""},
     {L"media_controls.tooltipGap", L"2.5.0", L""},
     {L"media_controls.tooltipPadding", L"2.5.0", L""},
+    {L"media_controls.tooltipPrevTitleColor", L"2.6.0", L""},
+    {L"media_controls.tooltipPrevArtistColor", L"2.6.0", L""},
+    {L"media_controls.tooltipNowTitleColor", L"2.6.0", L""},
+    {L"media_controls.tooltipNowArtistColor", L"2.6.0", L""},
+    {L"media_controls.tooltipNowTimeColor", L"2.6.0", L""},
+    {L"media_controls.tooltipNextTitleColor", L"2.6.0", L""},
+    {L"media_controls.tooltipNextArtistColor", L"2.6.0", L""},
     {L"media_controls.backdrop", L"2.3.0", L""},
     {L"background.enabled", L"2.1.1", L""},
     {L"background.color", L"2.1.1", L""},
@@ -65961,6 +66621,13 @@ void QpSet(int i, const std::wstring& value, bool final) {
         if (g_dragOverrideActive.exchange(false, std::memory_order_relaxed)) s_posOverrideDirty = true;
         if (final && s_posOverrideDirty) s_posOverrideDirty = false, PersistOverrideState();
     }
+    // (the strip's or the card's, whichever shows: the other one's keys are only kept for when it's back)
+    const bool cardNow = g_settings.mediaCard;
+    if (!wcscmp(key, cardNow ? L"media_controls.cardHorizontalPosition" : L"media_controls.horizontalPosition") ||
+        !wcscmp(key, cardNow ? L"media_controls.cardVerticalPosition" : L"media_controls.verticalPosition")) {
+        if (g_mediaOverrideActive.exchange(false, std::memory_order_relaxed)) s_posOverrideDirty = true;
+        if (final && s_posOverrideDirty) s_posOverrideDirty = false, PersistOverrideState();
+    }
     auto& pend = g_panelPending[key];
     pend.value = value;
     pend.written = false;
@@ -66707,6 +67374,94 @@ void VizTipPlace() {
     if (y < area.top) y = g_tipAnchor.bottom + gap;
     if (y + H > area.bottom) y = std::max(area.top, area.bottom - H);
     x = std::clamp(x, (int)area.left, std::max((int)area.left, (int)area.right - W));
+    // (clear of the Table's other pieces, the ones you'd use: the track progress, the strip or card, the settings panel,
+    // the visualizer's own place. Tourne, 2026-12-09: "have tooltips not pass over a track progress bar or other objects
+    // if they have a function - just have the tooltip extend where it wouldnt touch something else". Above, higher above
+    // what's in the way, below, beside; the first spot that touches none of them, else where it was.)
+    {
+        std::vector<RECT> parts;
+        struct Find {
+            std::vector<RECT>* out;
+            RECT mon;
+        } find{&parts, mi.rcMonitor};
+        EnumWindows(
+            [](HWND h, LPARAM lp) __stdcall -> BOOL {
+                auto* f = (Find*)lp;
+                DWORD pid = 0;
+                GetWindowThreadProcessId(h, &pid);
+                if (pid != GetCurrentProcessId() || h == g_tipWnd || !IsWindowVisible(h) || IsIconic(h)) return TRUE;
+                wchar_t cls[64] = {};
+                GetClassNameW(h, cls, ARRAYSIZE(cls));
+                if (wcsstr(cls, L"Tip") || wcsstr(cls, L"Glow")) return TRUE;  // (other tips and the frames' glow: nothing to use)
+                RECT r;
+                if (!GetWindowRect(h, &r) || r.right <= r.left || r.bottom <= r.top) return TRUE;
+                // (not the Table's whole-screen layers, the bars' or the lyrics': only pieces of a size you'd point at)
+                const long long area = (long long)(r.right - r.left) * (r.bottom - r.top);
+                const long long screen = (long long)(f->mon.right - f->mon.left) * (f->mon.bottom - f->mon.top);
+                if (area * 4 > screen) return TRUE;
+                f->out->push_back(r);
+                return TRUE;
+            },
+            (LPARAM)&find);
+        // (not the visualizer's drawn place: it runs along the strip's row, and stepping past it sent a tip half across the
+        // screen from its button. Tourne, 2026-12-09: "how did you even manage to interpret it this way")
+        auto hit = [&](const RECT& t) -> const RECT* {
+            for (auto const& r : parts) {
+                RECT o;
+                if (IntersectRect(&o, &t, &r)) return &r;
+            }
+            return nullptr;
+        };
+        auto fits = [&](const RECT& t) {
+            return t.left >= area.left && t.top >= area.top && t.right <= area.right && t.bottom <= area.bottom;
+        };
+        RECT at{x, y, x + W, y + H};
+        if (hit(at)) {
+            const int cx = std::clamp((int)(g_tipAnchor.left + g_tipAnchor.right) / 2 - W / 2, (int)area.left,
+                                      std::max((int)area.left, (int)area.right - W));
+            const int cy = std::clamp((int)(g_tipAnchor.top + g_tipAnchor.bottom) / 2 - H / 2, (int)area.top,
+                                      std::max((int)area.top, (int)area.bottom - H));
+            // At its own height first (lined up as it always is, with the track progress beside it): slid right past
+            // whatever's in the way, then left. Tourne, 2026-12-09: "i want the tooltip frame to still line up with my track
+            // progress- but if the length of the tooltip would grow into it just extend the frame to the right".
+            bool placed = false;
+            for (int side = 0; side < 2 && !placed; side++) {
+                RECT t = at;
+                // (never off its own button: still over it, at least in part)
+                for (int step = 0; step < 8 && fits(t) && t.left < g_tipAnchor.right && t.right > g_tipAnchor.left; step++) {
+                    const RECT* in = hit(t);
+                    if (!in) {
+                        at = t, placed = true;
+                        break;
+                    }
+                    const RECT r = *in;
+                    if (side == 0) OffsetRect(&t, (int)r.right + gap - t.left, 0);
+                    else OffsetRect(&t, (int)r.left - gap - t.right, 0);
+                }
+            }
+            // Else each way: start beside the button, then step past whatever's in the way, a few times at most.
+            for (int way = placed ? 4 : 0; way < 4; way++) {
+                RECT t = way == 0 ? RECT{cx, (int)g_tipAnchor.top - gap - H, cx + W, (int)g_tipAnchor.top - gap}
+                       : way == 1 ? RECT{cx, (int)g_tipAnchor.bottom + gap, cx + W, (int)g_tipAnchor.bottom + gap + H}
+                       : way == 2 ? RECT{(int)g_tipAnchor.right + gap, cy, (int)g_tipAnchor.right + gap + W, cy + H}
+                                  : RECT{(int)g_tipAnchor.left - gap - W, cy, (int)g_tipAnchor.left - gap, cy + H};
+                for (int step = 0; step < 8 && fits(t); step++) {
+                    const RECT* in = hit(t);
+                    if (!in) {
+                        at = t;
+                        way = 4;
+                        break;
+                    }
+                    const RECT r = *in;
+                    if (way == 0) OffsetRect(&t, 0, (int)r.top - gap - t.bottom);
+                    else if (way == 1) OffsetRect(&t, 0, (int)r.bottom + gap - t.top);
+                    else if (way == 2) OffsetRect(&t, (int)r.right + gap - t.left, 0);
+                    else OffsetRect(&t, (int)r.left - gap - t.right, 0);
+                }
+            }
+            x = at.left, y = at.top;
+        }
+    }
     SetWindowPos(g_tipWnd, HWND_TOPMOST, x, y, W, H, SWP_NOACTIVATE | SWP_SHOWWINDOW);
     InvalidateRect(g_tipWnd, nullptr, FALSE);
 }
@@ -66745,9 +67500,15 @@ LRESULT CALLBACK VizTipProc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
                 // left in the palette's red; the artist and the notes as the panel's text)
                 static const std::wstring kNotes[] = {L"Nothing yet this session", L"Looking...", L"Nothing queued in Spotify",
                                                       L"Open Spotify's queue panel to see it here", L"(no title)"};
-                const bool song = i == 1 && std::find(std::begin(kNotes), std::end(kNotes), lines[i]) == std::end(kNotes);
+                const bool note = std::find(std::begin(kNotes), std::end(kNotes), lines[i]) != std::end(kNotes);
+                const bool song = i == 1 && !note;
                 const bool timeLeft = g_tipButton == 1 && i >= 2 && lines[i].size() > 5 && lines[i].compare(lines[i].size() - 5, 5, L" left") == 0;
-                SetTextColor(dc, i == 0 ? L.menuDim : song ? L.menuInk : timeLeft ? RGB(0xFF, 0x8F, 0x8F) : L.text);
+                const bool artist = i == 2 && !timeLeft && !note;
+                // (Tourne, 2026-12-09: each part's own colour when set; Media Controls > Tooltips)
+                const int b = std::clamp(g_tipButton, 0, 2), first = b == 0 ? 0 : b == 1 ? 2 : 5;
+                const COLORREF own = song ? g_settings.mediaTipColors[first] : artist ? g_settings.mediaTipColors[first + 1]
+                                   : timeLeft ? g_settings.mediaTipColors[4] : 0xFFFFFFFF;
+                SetTextColor(dc, own != 0xFFFFFFFF ? own : i == 0 ? L.menuDim : song ? L.menuInk : timeLeft ? RGB(0xFF, 0x8F, 0x8F) : L.text);
                 RECT r{pad, y, rc.right - pad, y + tm.tmHeight + 2 * s};
                 DrawTextW(dc, t.c_str(), (int)t.size(), &r, DT_LEFT | DT_SINGLELINE | DT_NOPREFIX | DT_VCENTER | DT_END_ELLIPSIS);
                 y += tm.tmHeight + 2 * s;
@@ -66851,22 +67612,24 @@ bool VizSeekerSegment(int which, RECT* out) {
     if (!v) v = (ttgfx::TourneIslandsShared*)whdesk::WindowsIslands();
     HMONITOR want = g_overlayWnd ? MonitorFromWindow(g_overlayWnd, MONITOR_DEFAULTTOPRIMARY) : MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY);
     const ttgfx::TourneIslandsShared::Bar* pick = nullptr;
+    POINT o{0, 0};
+    bool away = false;
     for (int pass = 0; pass < 2 && !pick; pass++)
-        for (auto const& bar : v->bars) {
-            HWND bw = (HWND)(ULONG_PTR)bar.wnd;
+        for (int i = 0; i < 8; i++) {
+            auto const& bar = v->bars[i];
             RECT br;
-            if (!bar.wnd || !bar.n || bar.n > 6 || !IsWindow(bw) || !IsWindowVisible(bw) || !GetWindowRect(bw, &br)) continue;
+            if (!ttgfx::VizBarAt(i, &br, &o, &away)) continue;  // (where it rests)
             if (br.right - br.left <= br.bottom - br.top) continue;  // (a bar standing up a screen's side)
-            if (pass == 0 && MonitorFromWindow(bw, MONITOR_DEFAULTTONEAREST) != want) continue;
+            if (pass == 0 && MonitorFromRect(&br, MONITOR_DEFAULTTONEAREST) != want) continue;
             pick = &bar;
             break;
         }
-    if (!pick) return false;
+    if (windows && pick && g_settings.progressAttachDim)  // (Dim With the Taskbar: it hiding itself)
+        whdesk::BarIdleFollow((HWND)(ULONG_PTR)pick->wnd, g_mediaWnd);
+    if (!pick || away) return false;  // (its bar hidden now: the seeker steps out with it, back when it is)
     HWND bw = (HWND)(ULONG_PTR)pick->wnd;
-    if (windows && g_settings.progressAttachDim) whdesk::BarIdleFollow(bw, g_mediaWnd);  // (Dim With the Taskbar: it hiding itself)
-    POINT o{0, 0};
     RECT br;
-    if (!ClientToScreen(bw, &o) || !GetClientRect(bw, &br)) return false;
+    if (!GetClientRect(bw, &br)) return false;
     std::vector<RECT> r(pick->r, pick->r + pick->n);
     r.erase(std::remove_if(r.begin(), r.end(), [](RECT const& x) { return x.right <= x.left || x.bottom <= x.top; }), r.end());
     if (r.empty()) return false;
@@ -67171,6 +67934,9 @@ void VizSeekerRedraw() {
 }
 
 void VizSeekerSync(bool raise = false);
+void VizSeekerPoke() {
+    if (g_seekerWnd) PostMessage(g_seekerWnd, WM_TIMER, kSeekerTimer, 0);
+}
 
 LRESULT CALLBACK VizSeekerProc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
     switch (m) {
@@ -67330,11 +68096,17 @@ bool VizMediaTipMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, int 
             g_tipButton = button;
             RECT wr;
             GetWindowRect(hWnd, &wr);
-            const float dpiScale = GetMediaControlsDpiScale();
-            const int size = std::max(1, (int)std::lround(g_settings.mediaIconSize * dpiScale));
-            const int spacing = std::max(0, (int)std::lround(g_settings.mediaIconSpacing * dpiScale));
-            const int left = wr.left + GetMediaPlatePaddingPx() + button * (size + spacing);
-            g_tipAnchor = {left, wr.top, left + size, wr.bottom};
+            if (VizCardActive()) {  // (the card: over the third of its art the pointer is on)
+                const VizCardGeom g = VizCardLayout();
+                const int left = wr.left + g.ap + button * g.tile / 3;
+                g_tipAnchor = {left, wr.top, left + std::max(1, g.tile / 3), wr.top + g.ap + g.tileH};
+            } else {
+                const float dpiScale = GetMediaControlsDpiScale();
+                const int size = std::max(1, (int)std::lround(g_settings.mediaIconSize * dpiScale));
+                const int spacing = std::max(0, (int)std::lround(g_settings.mediaIconSpacing * dpiScale));
+                const int left = wr.left + GetMediaPlatePaddingPx() + button * (size + spacing);
+                g_tipAnchor = {left, wr.top, left + size, wr.bottom};
+            }
             if (g_settings.mediaTipDelayMs > 0) SetTimer(hWnd, kTipShowTimer, (UINT)g_settings.mediaTipDelayMs, nullptr);
             else VizMediaTipShowNow();
             return false;
@@ -70141,9 +70913,9 @@ std::wstring VizExportSetup(unsigned parts, const std::wstring& name) {
             v = std::to_wstring(g_dragOverrideH.load(std::memory_order_relaxed));
         else if (dragged && !wcscmp(k.name, L"position.verticalPosition"))
             v = std::to_wstring(g_dragOverrideV.load(std::memory_order_relaxed));
-        else if (mediaDragged && !wcscmp(k.name, L"media_controls.horizontalPosition"))
+        else if (mediaDragged && !wcscmp(k.name, g_settings.mediaCard ? L"media_controls.cardHorizontalPosition" : L"media_controls.horizontalPosition"))
             v = std::to_wstring(g_mediaOverrideH.load(std::memory_order_relaxed));
-        else if (mediaDragged && !wcscmp(k.name, L"media_controls.verticalPosition"))
+        else if (mediaDragged && !wcscmp(k.name, g_settings.mediaCard ? L"media_controls.cardVerticalPosition" : L"media_controls.verticalPosition"))
             v = std::to_wstring(g_mediaOverrideV.load(std::memory_order_relaxed));
         bool same = k.text ? v == k.def : _wtoi(v.c_str()) == _wtoi(k.def);
         if (!same && !VizNeverShared(k.name, v)) t += std::wstring(k.name) + L"=" + VizOneLine(v) + L"\n";
@@ -70362,8 +71134,10 @@ std::wstring VizExportPersonal(const std::wstring& name) {
         }
         if (dragged && !wcscmp(info.key, L"position.horizontalPosition")) v = std::to_wstring(g_dragOverrideH.load());
         else if (dragged && !wcscmp(info.key, L"position.verticalPosition")) v = std::to_wstring(g_dragOverrideV.load());
-        else if (mediaDragged && !wcscmp(info.key, L"media_controls.horizontalPosition")) v = std::to_wstring(g_mediaOverrideH.load());
-        else if (mediaDragged && !wcscmp(info.key, L"media_controls.verticalPosition")) v = std::to_wstring(g_mediaOverrideV.load());
+        else if (mediaDragged && !wcscmp(info.key, g_settings.mediaCard ? L"media_controls.cardHorizontalPosition" : L"media_controls.horizontalPosition"))
+            v = std::to_wstring(g_mediaOverrideH.load());
+        else if (mediaDragged && !wcscmp(info.key, g_settings.mediaCard ? L"media_controls.cardVerticalPosition" : L"media_controls.verticalPosition"))
+            v = std::to_wstring(g_mediaOverrideV.load());
         t += std::wstring(info.key) + L"=" + VizOneLine(v) + L"\n";
     }
     for (const wchar_t* key : kPersonalExtraInts) t += std::wstring(key) + L"=" + std::to_wstring(VizSettingInt(key)) + L"\n";
@@ -77029,6 +77803,24 @@ LRESULT CALLBACK MessageWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
     }
     static const UINT s_saveOpen = RegisterWindowMessageW(L"TourneTable.SaveOpen");  // (a swap: what's open, written down)
     if (uMsg == s_saveOpen && s_saveOpen) return VizReopenSave(wParam != 0);
+    // Tourne Desktop about to go (its swap, a moment before it ends the shell): the overlay out of its windows now, while
+    // they're still there, and made again in the new desktop once it's up (GetWorkerW waits for it). Left in, it went
+    // with them and the Table's host hung.
+    static const UINT s_shellLeaving = RegisterWindowMessageW(L"TourneDesktop_ShellLeaving");
+    if (uMsg == s_shellLeaving && s_shellLeaving) {
+        HWND ov = g_overlayWnd.load();
+        if (ov && !g_overlayInPanel && !g_embedParent) {
+            HWND in = g_overlayInTaskbar ? GetWindow(ov, GW_OWNER) : GetAncestor(ov, GA_ROOT);
+            DWORD pid = 0;
+            if (in && in != ov) GetWindowThreadProcessId(in, &pid);
+            if (pid && pid != GetCurrentProcessId()) {
+                Wh_Log(L"[Host] Tourne Desktop is going: the overlay leaves its window and waits for the new one");
+                g_deskLeaving = in, g_deskLeavingAt = GetTickCount64();
+                DestroyWindow(ov);  // (its WM_DESTROY takes the lyrics with it and asks for it again; GetWorkerW waits)
+            }
+        }
+        return 0;
+    }
     static const UINT s_layersMsg = RegisterWindowMessageW(L"TourneDesktopLayers");
     if (uMsg == s_layersMsg && s_layersMsg) {
         VizDesktopLayers();
@@ -77254,7 +78046,7 @@ LRESULT CALLBACK MessageWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
                         // Still worth re-asserting even with Hide When Covered
                         // on -- that only accounts for the times we hid it
                         // ourselves, not for another app taking topmost.
-                        if (!g_mediaHiddenByCover && !g_menuOpen.load(std::memory_order_acquire) &&
+                        if (!g_mediaHiddenByCover && !g_mediaHiddenByBar && !g_menuOpen.load(std::memory_order_acquire) &&
                             !(g_overlayInPanel && g_panelHidden) &&
                             (!IsWindowVisible(g_mediaWnd) ||
                              (g_settings.mediaOnTop &&
@@ -77457,6 +78249,8 @@ void CreateOverlayWindow() {
         if (!m) m = MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY);
         hTaskbar = VizTaskbarFor(m);
         if (!hTaskbar) hTaskbar = FindWindow(L"Shell_TrayWnd", nullptr);
+        if (hTaskbar && VizDeskLeaving(hTaskbar)) return;  // (the old taskbar, going away: the new one is waited for)
+        if (hTaskbar && g_deskLeaving) g_deskLeaving = nullptr;
         if (!hTaskbar) {
             Wh_Log(L"Failed to find the taskbar");
             return;
@@ -77643,6 +78437,8 @@ void CreateMessageWindow() {
     g_messageWnd = CreateWindowEx(0, MESSAGE_WINDOW_CLASS, nullptr, 0, 0, 0, 0, 0, nullptr,
                                   nullptr, hInstance, nullptr);
     if (g_messageWnd) {
+        // (in Windhawk's elevated host a message from Tourne Desktop's own level is dropped unless it's let through)
+        ChangeWindowMessageFilterEx(g_messageWnd, RegisterWindowMessageW(L"TourneDesktop_ShellLeaving"), MSGFLT_ALLOW, nullptr);
         VizBeatBarsFirst();  // (bars that asked before the Table ran; the rest say so as it changes)
         SetTimer(g_messageWnd, TIMER_ID_MSG_FULLSCREEN_WATCH, 1000, nullptr);
         if (g_embedParent) SetTimer(g_messageWnd, TIMER_ID_MSG_EMBED, 100, nullptr);
@@ -78430,7 +79226,17 @@ void LoadSettings() {
     {
         PCWSTR v = VizSettingString(L"media_controls.cardArtShows");
         g_settings.cardArtShows = !v ? 0 : !wcscmp(v, L"buttons") ? 1 : !wcscmp(v, L"clock") ? 2 : !wcscmp(v, L"player") ? 3
-                                  : !wcscmp(v, L"visualizer") ? 4 : !wcscmp(v, L"bigtype") ? 5 : !wcscmp(v, L"colours") ? 6 : 0;
+                                  : !wcscmp(v, L"visualizer") ? 4 : !wcscmp(v, L"bigtype") ? 5 : !wcscmp(v, L"colours") ? 6
+                                  : !wcscmp(v, L"vinyl") ? 7 : !wcscmp(v, L"poster") ? 8 : !wcscmp(v, L"artbars") ? 9
+                                  : !wcscmp(v, L"ring") ? 10 : !wcscmp(v, L"lyrics") ? 11 : !wcscmp(v, L"pixel") ? 12 : 0;
+        VizSettingFree(v);
+    }
+    {
+        PCWSTR v = VizSettingString(L"media_controls.cardVizStyle");
+        static const wchar_t* kStyles[] = {L"table", L"bars", L"mirror", L"line", L"scope", L"dots", L"led", L"ring"};
+        g_settings.cardVizStyle = 0;
+        for (int i = 0; v && i < 8; i++)
+            if (!wcscmp(v, kStyles[i])) g_settings.cardVizStyle = i;
         VizSettingFree(v);
     }
     {
@@ -78466,6 +79272,18 @@ void LoadSettings() {
         }
         g_settings.mediaTipGap = (int)ReadSizeSetting(L"media_controls.tooltipGap", 0.f, 64.f, 6.f);
         g_settings.mediaTipPadding = (int)ReadSizeSetting(L"media_controls.tooltipPadding", 0.f, 48.f, 6.f);
+        {
+            static const PCWSTR kTipColourKeys[7] = {L"media_controls.tooltipPrevTitleColor", L"media_controls.tooltipPrevArtistColor",
+                                                     L"media_controls.tooltipNowTitleColor",  L"media_controls.tooltipNowArtistColor",
+                                                     L"media_controls.tooltipNowTimeColor",   L"media_controls.tooltipNextTitleColor",
+                                                     L"media_controls.tooltipNextArtistColor"};
+            for (int i = 0; i < 7; i++) {
+                BYTE a = 255, r = 0, g = 0, b = 0;
+                PCWSTR v = VizSettingString(kTipColourKeys[i]);
+                g_settings.mediaTipColors[i] = v && *v && ParseColorHex(v, &a, &r, &g, &b) ? RGB(r, g, b) : 0xFFFFFFFF;
+                VizSettingFree(v);
+            }
+        }
         PCWSTR bd = VizSettingString(L"media_controls.backdrop");
         g_settings.mediaBackdrop = !bd                         ? 0
                                    : wcscmp(bd, L"clear") == 0   ? 1
@@ -78500,12 +79318,16 @@ void LoadSettings() {
         ReadThresholdPercentSetting(L"media_controls.coveredThresholdPercent", L"Media Controls",
                                     L"Hide When Covered - Threshold", 50);
 
+    // (the card keeps a place of its own: switching Layout puts each where it was. Tourne, 2026-12-09: "the strips place
+    // should also not make the card exist in its location if someone swaps to the other")
     g_settings.mediaHorizontalPosition =
-        ReadNumberSetting(L"media_controls.horizontalPosition", L"Media Controls",
-                          L"Horizontal Position", 50.0f, 0.0f, 100.0f);
+        g_settings.mediaCard ? ReadNumberSetting(L"media_controls.cardHorizontalPosition", L"Media Controls", L"Card Horizontal Position", 50.0f, 0.0f, 100.0f)
+                             : ReadNumberSetting(L"media_controls.horizontalPosition", L"Media Controls", L"Horizontal Position", 50.0f, 0.0f, 100.0f);
     g_settings.mediaVerticalPosition =
-        ReadNumberSetting(L"media_controls.verticalPosition", L"Media Controls",
-                          L"Vertical Position", 95.0f, 0.0f, 100.0f);
+        g_settings.mediaCard ? ReadNumberSetting(L"media_controls.cardVerticalPosition", L"Media Controls", L"Card Vertical Position", 85.0f, 0.0f, 100.0f)
+                             : ReadNumberSetting(L"media_controls.verticalPosition", L"Media Controls", L"Vertical Position", 95.0f, 0.0f, 100.0f);
+    g_settings.cardScale = ReadNumberSetting(L"media_controls.cardScale", L"Media Controls", L"Card Text and Controls Size (%)", 100.0f, 50.0f, 300.0f);
+    VizMediaPlaceUse(g_settings.mediaCard ? 1 : 0);
 
     PCWSTR renderDevice = VizSettingString(L"hardware.renderDevice");
     g_settings.renderDevice = (wcscmp(renderDevice, L"integrated") == 0) ? VizRenderDevice::Integrated
