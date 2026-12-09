@@ -433,6 +433,36 @@ function look(s) {
       edgeFade: Math.max(0, Math.min(100, num(V['appearance.oscilloscopeEdgeFade'], 0))), focusHz: num(V['bass.scopeFocusHz'], 0),
       multiband: V['appearance.oscilloscopeMultibandEnabled'] === '1', anchor: V['appearance.verticalAnchor'] || 'bottom',
       fps: num(V['performance.targetFps'], 60) || 60,
+      // When Paused: the test track never pauses, so the line keeps its full opacity in a card.
+      paused: [V['appearance.oscilloscopePausedOpacity'], V['appearance.oscilloscopePausedFadeMs'], V['appearance.oscilloscopeIdleDelaySec']],
+      // The Aura (2.5.21): a cloud behind the line, or (2.5.22) Line Pulse, Neon Tube and Echo Lines sent on each hit.
+      aura: (() => {
+        const sizeOf = w => [{ tempo: 1, loudness: 2, both: 3 }[V[`appearance.oscilloscopeAura${w}SizeWith`]] || 0,
+          { length: 1, width: 2 }[V[`appearance.oscilloscopeAura${w}SizeChanges`]] || 0, clamp(num(V[`appearance.oscilloscopeAura${w}SizeAmount`], 50), 0, 100)];
+        const A = {
+          mode: ['ambient', 'pulse', 'neon', 'echo'].includes(V['appearance.oscilloscopeAuraMode']) ? V['appearance.oscilloscopeAuraMode'] : 'off',
+          flow: V['appearance.oscilloscopeAuraFlow'] === 'chill' ? 2 : V['appearance.oscilloscopeAuraFlow'] === 'static' ? 0 : 1,
+          speed: clamp(num(V['appearance.oscilloscopeAuraFlowSpeed'], 45), 0, 100) / 100, match: V['appearance.oscilloscopeAuraColorSource'] !== 'custom',
+          c1: rgba(V['appearance.oscilloscopeAuraColor1'], [255, 106, 61, 1]), c2: rgba(V['appearance.oscilloscopeAuraColor2'], [45, 91, 255, 1]),
+          opacity: clamp(num(V['appearance.oscilloscopeAuraOpacity'], 45), 0, 100) / 100, spread: clamp(num(V['appearance.oscilloscopeAuraSpread'], 14), 1, 40),
+          trigger: ['beat', 'kick', 'snare', 'kicksnare', 'onset', 'any', 'timer'].indexOf(V['appearance.oscilloscopeAuraPulseTrigger']),
+          every: clamp(num(V['appearance.oscilloscopeAuraPulseEveryMs'], 1000), 50, 10000) / 1000,
+          from: { right: 1, ends: 2, centre: 3, peak: 4 }[V['appearance.oscilloscopeAuraPulseFrom']] || 0,
+          shape: { square: 1, circle: 2, oval: 3 }[V['appearance.oscilloscopeAuraPulseShape']] || 0, swells: V['appearance.oscilloscopeAuraPulsePeakSwells'] === '1',
+          travel: clamp(num(V['appearance.oscilloscopeAuraPulseTravelMs'], 600), 100, 5000) / 1000,
+          follow: { peaks: 1, flats: 2 }[V['appearance.oscilloscopeAuraPulseFollow']] || 0, followAmt: clamp(num(V['appearance.oscilloscopeAuraPulseFollowAmount'], 50), 0, 100) / 100,
+          smoothing: clamp(num(V['appearance.oscilloscopeAuraPulseSmoothing'], 50), 0, 100) / 100,
+          pace: { tempo: 1, loudness: 2, both: 3 }[V['appearance.oscilloscopeAuraPulsePace']] || 0,
+          width: clamp(num(V['appearance.oscilloscopeAuraPulseWidth'], 4), 0.5, 30), length: clamp(num(V['appearance.oscilloscopeAuraPulseLength'], 15), 2, 60) / 100,
+          onTop: V['appearance.oscilloscopeAuraOnTop'] === '1', blend: Math.max(0, FRAME_BLENDS.indexOf(V['appearance.oscilloscopeAuraBlend'])),
+          size: [sizeOf('Pulse'), sizeOf('Shape'), sizeOf('')], pulseC: rgba(V['appearance.oscilloscopeAuraPulseColor'], [76, 227, 141, 1]),
+        };
+        if (A.trigger < 0) A.trigger = 0;
+        // (Paced By reads the lyrics' own Pace settings, as the Table does; only then, so they aren't taken as drawn otherwise)
+        A.paceBy = ['pulse', 'neon', 'echo'].includes(A.mode) && A.pace ? [clamp(num(V['lyrics.paceTempo'], 100), -200, 200), clamp(num(V['lyrics.paceLoudness'], 20), -100, 100),
+          clamp(num(V['lyrics.paceFastest'], 50), 0.1, 100), clamp(num(V['lyrics.paceSlowest'], 200), 100, 1000)] : [100, 20, 50, 200];
+        return A;
+      })(),
     },
     // Settings from Tourne'Table 2.3 (older versions skip them on import).
     needs: Object.keys(V).some(k => /^(glass|bass|bassLine|depth)\./.test(k) || /^media_controls\.(cardTitle|cardTitleScroll|cardClickOpens|backdrop|cardArtHeight|cardArtShows)$/.test(k) || /^quick\.(glass|bassLine|depth)/.test(k)) ? '2.3' : '',
@@ -597,6 +627,7 @@ function stepSim(L, S, t, bt = t) {  // (bt: the track's time, at half pace for 
     S.db[i] = trackDb(v) + B.off; rawMax = Math.max(rawMax, S.db[i]);
   }
   // Source Shaping's quiet, medium and loud, by the source's level (its peaks: quick up, slow down), 3 dB either side.
+ S.peakDb = rawMax + 6;
   const src = rawMax + 6; S.src += (src - S.src) * (1 - Math.exp(-dt / (src > S.src ? 0.01 : 0.3)));
   const ramp = (x, e) => Math.max(0, Math.min(1, (x - (e - 3)) / 6)), lv = A.levels;
   const zoneDb = lv[0] + (lv[1] - lv[0]) * ramp(S.src, A.quietDb) + (lv[2] - lv[1]) * ramp(S.src, Math.max(A.loudDb, A.quietDb + 1));
@@ -1355,10 +1386,213 @@ function scopeTrace(P, t) {
   }
   return { ys, xs };
 }
+// ---- The Oscilloscope's Aura, as Tourne'Table's VizStepScopeDim and AuraAt work it out ----
+// The layer modes, as the Table's FrameBlend (colours 0..1).
+const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+function blendRGB(b, t, m) {
+  const f = [
+    (x, y) => y, (x, y) => Math.min(x + y, 1), (x, y) => Math.max(x - y, 0), (x, y) => x + y - 2 * x * y, (x, y) => Math.min(1, x / Math.max(y, 0.004)),
+    (x, y) => Math.min(x, y), (x, y) => Math.max(x, y), (x, y) => x * y, (x, y) => 1 - (1 - x) * (1 - y)][m];
+  if (f) return [f(b[0], t[0]), f(b[1], t[1]), f(b[2], t[2])];
+  return m === 9 ? (lum(b) < lum(t) ? b : t) : (lum(b) > lum(t) ? b : t);
+}
+// The aura's second colour from the line's: its hue turned a little, kept bright and full (a grey line gets the
+// Tourne pink).
+function companion(c) {
+  const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, sat = hi > 1e-4 ? d / hi : 0;
+  if (sat <= 0.15) return [229, 116, 116, 1];
+  let h = 0;
+  if (d > 1e-4) { h = hi === r ? 60 * (((g - b) / d) % 6) : hi === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4); if (h < 0) h += 360; }
+  return hsv((h + 44) % 360, Math.max(sat, 0.72), Math.min(1, Math.max(hi, 0.55) * 1.05), 1);
+}
+// Each frame: the flow's phase, the hits that send a pulse (the visualizer's beat, the Bass Line's kicks and snares,
+// sound starts, or Pulse Every), each pulse's age over Pulse Travel (Paced By the tempo or loudness, its speed along the
+// line by Speed Along the Line), From a Peak's span and time, and Size Follows.
+function auraStep(L, S, t, dt, bt) {
+  const A = L.scope.aura, U = S.au || (S.au = { phase: 0, age: new Array(8).fill(-1), spd: new Array(8).fill(1), from: new Array(8).fill(0), to: new Array(8).fill(0),
+    own: new Array(8).fill(1), timer: 0, loud: 0.5, env: 0.5, beatMs: 500, beatAt: -10, hitAt: -10, last: null, k: [1, 1, 1, 1, 1, 1] });
+  if (A.flow && A.speed > 0.001) U.phase = (U.phase + dt * (A.flow === 1 ? 0.25 + 1.15 * A.speed : 0.08 + 0.45 * A.speed)) % 1;
+  // (the track's hits, from where it's up to: kicks and snares as the Bass Line hears them, a note starting)
+  const g = groove(bt), [, hit] = bassAt(bt), i16 = Math.floor((g.p % BAR) / (BEAT / 4));
+  const now = { beat: g.beatIndex, hit, i16, pulse: S.pulse };
+  const was = U.last || now; U.last = now;
+  let bits = 0;
+  if (hit && (!was.hit || now.beat !== was.beat)) bits |= hit === 2 ? 2 : 1;
+  if (now.i16 !== was.i16 && (g.leadEnv > 0.9 || g.arpEnv > 0.9 || hit)) bits |= 4;
+  if (S.pulse >= 1 && was.pulse < 0.999) {
+    // (the beat: its rate kept for Paced By and Size Follows, one per 200 ms)
+    if (t - U.beatAt >= 0.2) { if (t - U.beatAt <= 1.5) U.beatMs += ((t - U.beatAt) * 1000 - U.beatMs) * 0.2; U.beatAt = t; bits |= 16; }
+  }
+  const lv = Math.max(0, Math.min(1, (S.peakDb + 36) / 36));
+  U.loud += (lv - U.loud) * (1 - Math.exp(-dt / (lv > U.loud ? 0.04 : 0.25)));
+  U.env += (lv - U.env) * (1 - Math.exp(-dt / (lv > U.env ? 0.06 : 0.35)));
+  const ratio = t - U.beatAt < 3 ? Math.max(0.25, Math.min(4, 500 / Math.max(100, U.beatMs))) : 1;
+  const hard = A.mode === 'pulse' || A.mode === 'neon' || A.mode === 'echo';
+  if (hard) {
+    let travel = A.travel;
+    if (A.pace) {
+      const [pt, pl, pf, ps] = A.paceBy;
+      let f = 1;
+      if (A.pace === 1 || A.pace === 3) f *= Math.pow(ratio, pt / 100);
+      if (A.pace >= 2) f *= 1 + (U.loud - 0.5) * pl / 100;
+      travel = Math.max(A.travel * pf / 100, Math.min(A.travel * ps / 100, A.travel / Math.max(0.05, f)));
+    }
+    const follow = A.mode === 'pulse' && A.follow, tau = A.smoothing * 0.5, sd = S.sd, N = sd.length;
+    const peakAt = x => { const c = Math.max(0, Math.min(N - 1, Math.round(x * (N - 1)))); let sq = 0, n = 0; for (let j = Math.max(0, c - 4); j <= Math.min(N - 1, c + 4); j++, n++) sq += sd[j] * sd[j]; return Math.max(0, Math.min(1, Math.sqrt(sq / Math.max(1, n)) * 2.2)); };
+    for (let k = 0; k < 8; k++) {
+      if (U.age[k] < 0) continue;
+      if (follow) {
+        const a = Math.max(0, Math.min(1, U.age[k]));
+        const pk = A.from === 1 ? peakAt(1 - a) : A.from === 2 ? 0.5 * (peakAt(a * 0.5) + peakAt(1 - a * 0.5)) : A.from === 3 ? 0.5 * (peakAt(0.5 - a * 0.5) + peakAt(0.5 + a * 0.5))
+          : A.from === 4 ? peakAt(U.from[k] + (U.to[k] - U.from[k]) * a) : peakAt(a);
+        const to = Math.max(0.28, Math.min(1.72, 1 + ((A.follow === 1 ? pk : 1 - pk) * 2 - 1) * 0.72 * A.followAmt));
+        U.spd[k] += (to - U.spd[k]) * (tau > 0.001 ? 1 - Math.exp(-dt / tau) : 1);
+      } else U.spd[k] = 1;
+      U.age[k] += dt / (A.from === 4 && A.mode === 'pulse' ? U.own[k] * travel / A.travel : travel) * U.spd[k];
+      if (U.age[k] >= 1) U.age[k] = -1;
+    }
+    const wants = [16, 1, 2, 3, 4, 1 | 2 | 4 | 16, 0][A.trigger];
+    let send = false;
+    if (A.trigger === 6) { U.timer += dt; if (U.timer >= A.every) { U.timer %= A.every; send = true; } }
+    else if (bits & wants && t - U.hitAt >= 0.05) { U.hitAt = t; send = true; }
+    if (send) {
+      let slot = 0;
+      for (let k = 0; k < 8; k++) { if (U.age[k] < 0) { slot = k; break; } if (U.age[k] > U.age[slot]) slot = k; }
+      U.age[slot] = 0; U.spd[slot] = 1;
+      if (A.mode === 'pulse' && A.from === 4) {
+        // From a Peak: the line's highest crest now (or its loudest swell), to the bottom of the side it falls lower on,
+        // in the time the Ballistics take to fall that far.
+        const env = Array.from(sd, (v, j) => { if (!A.swells) return v; let sq = 0, n = 0; for (let q = Math.max(0, j - 8); q <= Math.min(N - 1, j + 8); q++, n++) sq += sd[q] * sd[q]; return Math.sqrt(sq / Math.max(1, n)); });
+        const tol = A.swells ? 0.002 : 0;
+        let top = N >> 1; for (let j = 1; j < N - 1; j++) if (env[j] > env[top]) top = j;
+        let r = top, l = top; while (r < N - 1 && env[r + 1] <= env[r] + tol) r++; while (l > 0 && env[l - 1] <= env[l] + tol) l--;
+        const end = env[r] <= env[l] ? r : l;
+        const drop = A.swells ? Math.max(0, Math.min(1.98, 2 * (1 - env[end] / Math.max(env[top], 1e-4)))) : Math.max(0, env[top] - env[end]);
+        U.from[slot] = top / (N - 1); U.to[slot] = end / (N - 1);
+        const b = L.ballistics, rest = Math.max(0.01, 1 - drop * 0.5), slow = L.an.slow;
+        U.own[slot] = Math.max(0.08, Math.min(4, b.db ? -20 * Math.log10(rest) / Math.max(0.1, b.db / slow) : b.r * slow / 1000 * -Math.log(rest)));
+      }
+    }
+  } else U.age.fill(-1);
+  // Size Follows: each part's length and width from the beats' rate and the loudness, Size Change either side.
+  const tempoD = Math.max(0, Math.min(1, Math.log2(ratio) * 0.5 + 0.5));
+  A.size.forEach(([w, which, amt], i) => {
+    let kl = 1, kw = 1;
+    if (w) { const d = w === 1 ? tempoD : w === 2 ? U.env : 0.5 * (tempoD + U.env), k = Math.max(0.02, Math.min(3, 1 + (d - 0.5) * 2 * amt / 100)); if (which !== 2) kl = k; if (which !== 1) kw = k; }
+    U.k[i * 2] = kl; U.k[i * 2 + 1] = kw;
+  });
+}
+// Where a Line Pulse is along the line for each pulse (share of the sweep), by Pulse From.
+function pulseAt(A, U, k, along, L2) {
+  const t = U.age[k];
+  if (A.from === 4) return Math.abs(along - (U.from[k] + (U.to[k] - U.from[k]) * t));
+  if (A.from === 0) return Math.abs(along - (-L2 + (1 + 2 * L2) * t));
+  if (A.from === 1) return Math.abs(along - (1 - (-L2 + (1 + 2 * L2) * t)));
+  if (A.from === 2) { const c = -L2 + (0.5 + L2) * t; return Math.min(Math.abs(along - c), Math.abs(along - (1 - c))); }
+  const c = (0.5 + L2) * t; return Math.min(Math.abs(along - (0.5 - c)), Math.abs(along - (0.5 + c)));
+}
+// The aura over the card, as the Table's AuraAt shades each pixel: the line here as wave samples (-1..1) along the sweep
+// (left, len), its rest line and amplitude, k the card's scale; line: the line's colour now, peak: the Peak Colour.
+// Returns at(x, y) as [r, g, b, a] (straight, 0..1) and splitAt(along) for a Line Pulse's shape.
+function auraFrame(L, S, wave, left, len, center, amp, k, line, edgeFade) {
+  const A = L.scope.aura, U = S.au, N = wave.length;
+  const c1 = A.match ? null : A.c1, op = A.opacity * (A.match ? line[3] : A.c1[3]);
+  let ac1 = A.c1, ac2 = A.c2;
+  if (A.match) {
+    if (['gradient', 'reactive_gradient', 'dynamic_album', 'tourne', 'heat'].includes(L.mode)) { ac1 = L.g1; ac2 = L.g2; }
+    else if (L.mode === 'rainbow') { ac1 = line; ac2 = hsv((S.last * L.rainbowSpeed + 55) % 360, 0.85, 1, 1); }
+    else { ac1 = line; ac2 = companion(line); }
+  }
+  const C1 = ac1.slice(0, 3).map(v => v / 255), C2 = ac2.slice(0, 3).map(v => v / 255), PC = A.pulseC.slice(0, 3).map(v => v / 255), LN = line.slice(0, 3).map(v => v / 255), PK = L.peakColour.slice(0, 3).map(v => v / 255);
+  const waveAt = a => { const p = Math.max(0, Math.min(1, a)) * (N - 1), i0 = Math.floor(p), i1 = Math.min(i0 + 1, N - 1); return wave[i0] + (wave[i1] - wave[i0]) * (p - i0); };
+  const spread = Math.max(3, A.spread * k), mode = { ambient: 1, pulse: 2, neon: 3, echo: 4 }[A.mode], isSync = A.flow === 1, K = U.k;
+  const W0 = Math.max(0.5, A.width * k), Lp = Math.max(0.02, A.length * K[0]);
+  const lenMask = along => { const h = 0.5 * K[4]; return h >= 0.5 ? 1 : 1 - smooth(h - 0.04, h + 0.02, Math.abs(along - 0.5)); };
+  const flash = U.age.reduce((m, a) => a >= 0 ? Math.max(m, (1 - a) * (1 - a)) : m, 0);
+  // (what depends only on where along the sweep: worked out once per column)
+  const cols = new Map();
+  const column = along => {
+    const key = Math.round(along * 4096);
+    let c = cols.get(key); if (c) return c;
+    const step1 = 1 / Math.max(len, 1), lineAt = -waveAt(along) * amp, slope = (waveAt(along + step1) - waveAt(along - step1)) * 0.5 * amp;
+    let xTaper = smooth(-0.04, 0.06, along) * (1 - smooth(0.94, 1.04, along));
+    if (edgeFade > 0) { const sp = Math.max(0, Math.min(1, along)), et = Math.max(0, Math.min(1, Math.min(sp, 1 - sp) / edgeFade)); xTaper *= et * et * (3 - 2 * et); }
+    const blurW = isSync ? Math.max(0.025, Math.min(0.065, spread / Math.max(len, 1) * 1.15)) : 0.14;
+    let wSq = 0, wSum = 0;
+    for (let j = -4; j <= 4; j++) { const fk = j * 0.25, wt = Math.exp(-fk * fk * 2.2), wv = waveAt(along + fk * blurW); wSq += wv * wv * wt; wSum += wt; }
+    const wRms = Math.sqrt(wSq / wSum);
+    let e = 0;
+    if (mode === 2 && !A.shape) for (let j = 0; j < 8; j++) if (U.age[j] >= 0) { const u = Math.max(0, 1 - pulseAt(A, U, j, along, Lp) / (Lp * 0.5)); e = Math.max(e, u * u * (3 - 2 * u)); }
+    c = { lineAt, rs: 1 / Math.sqrt(1 + slope * slope), xTaper, wRms, e };
+    cols.set(key, c);
+    return c;
+  };
+  const at = (x, y) => {
+    const along = (x - left) / Math.max(len, 1);
+    if (along < -0.15 || along > 1.15 || op <= 0.001) return null;
+    const c = column(along), across = (y - center - c.lineAt) * c.rs;
+    if (mode > 1) {
+      const aa = Math.abs(across);
+      let cov = 0, W = W0;
+      if (mode === 2) { if (A.shape || c.e <= 0.001) return null; W *= K[1]; cov = Math.max(0, Math.min(1, 0.5 + 0.5 * W * c.e - aa + 0.5)); }
+      else if (mode === 3) {
+        W *= K[5];
+        const hw = 0.5 + 0.5 * W * (0.45 + 0.55 * Math.max(Math.min(1, c.wRms * 2.2), flash)), inside = Math.max(0, Math.min(1, hw - aa + 0.5));
+        cov = inside * (0.28 + 0.3 * flash) + inside * Math.max(0, Math.min(1, aa - (hw - 1.25) + 0.5)) * 0.72;
+      } else {
+        const half = Math.max(0.5, W * 0.125), reach = spread * K[5];
+        for (let j = 0; j < 8; j++) { const t = U.age[j]; if (t < 0) continue; cov = Math.max(cov, Math.max(0, Math.min(1, half - Math.abs(aa - (1 + t * reach)) + 0.5)) * Math.pow(1 - t, 1.5)); }
+      }
+      if (mode > 2) cov *= lenMask(along);
+      const a = Math.max(0, Math.min(1, op * A.pulseC[3] * cov * c.xTaper));
+      return a > 0.002 ? [PC[0], PC[1], PC[2], a] : null;
+    }
+    const sx = Math.max(-0.05, Math.min(1.05, along)), cx = (sx - 0.5) * 2, xEnv = Math.max(0, Math.min(1, 1 - cx * cx * 0.55));
+    const sigmaY = Math.max(1.5, spread * 0.3) * (0.75 + 0.6 * Math.min(1, c.wRms * 1.6)) * K[5];
+    const yEnv = Math.exp(-(across * across) / (2 * sigmaY * sigmaY)), peakT = Math.min(1, Math.abs(across) / Math.max(sigmaY, 1));
+    let cloud, colorT;
+    if (!A.flow) { cloud = xEnv * yEnv * Math.min(1, c.wRms * 2.2); colorT = smooth(0.08, 0.92, Math.min(1, Math.max(0, sx * 0.75 + peakT * 0.25))); }
+    else {
+      const cycles = isSync ? 1.35 : 0.85, phase = A.speed > 0.001 ? U.phase : 0, wv = 0.5 + 0.5 * Math.cos(2 * Math.PI * (sx * cycles + phase));
+      const ripple = A.speed > 0.001 ? 0.86 + 0.14 * Math.sin(2 * Math.PI * (sx * 1.1 + phase)) : 1;
+      cloud = xEnv * yEnv * Math.min(1, c.wRms * (isSync ? 2.4 : 2.2)) * ripple;
+      colorT = wv + (peakT - wv) * (isSync ? 0.18 : 0.22);
+    }
+    let rgb = [C1[0] + (C2[0] - C1[0]) * colorT, C1[1] + (C2[1] - C1[1]) * colorT, C1[2] + (C2[2] - C1[2]) * colorT];
+    if (A.match) { const m = Math.min(1, Math.min(1, c.wRms * 1.6) * (0.35 + 0.65 * colorT)) * 0.75; rgb = [LN[0] + (PK[0] - LN[0]) * m, LN[1] + (PK[1] - LN[1]) * m, LN[2] + (PK[2] - LN[2]) * m]; }
+    const a = Math.max(0, Math.min(1, op * cloud * c.xTaper * lenMask(along)));
+    return a > 0.002 ? [rgb[0], rgb[1], rgb[2], a] : null;
+  };
+  // Line Pulse with a shape: the line splits round it, half above and half below, Pulse Width apart (Pulse Length long
+  // for an oval).
+  const splitAt = along => {
+    if (mode !== 2 || !A.shape || op <= 0.001) return 0;
+    const R0 = W0 * 0.5, Rx = (A.shape === 3 ? Math.max(R0, A.length * 0.5 * len) : R0) * K[2], R = R0 * K[3], L2 = 2 * Rx / Math.max(len, 1);
+    let h = 0;
+    for (let j = 0; j < 8; j++) { if (U.age[j] < 0) continue; const dp = pulseAt(A, U, j, along, L2) * len; if (dp >= Rx) continue; const q = dp / Rx; h = Math.max(h, A.shape === 1 ? R : R * Math.sqrt(Math.max(0, 1 - q * q))); }
+    return h;
+  };
+  return { at, splitAt, mode, over: rgb => blendRGB(rgb, PC, A.blend) };
+}
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// The aura drawn behind the line: shaded at the card's own pixels into a small picture, laid over the card.
+const auraCanvas = document.createElement('canvas');
+function drawAura(ctx, AU, x0, y0, x1, y1) {
+  const w = Math.max(1, Math.ceil(x1 - x0)), h = Math.max(1, Math.ceil(y1 - y0));
+  if (auraCanvas.width !== w || auraCanvas.height !== h) { auraCanvas.width = w; auraCanvas.height = h; }
+  const ac = auraCanvas.getContext('2d'), img = ac.createImageData(w, h), d = img.data;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const c = AU.at(x0 + x + 0.5, y0 + y + 0.5); if (!c) continue;
+    const o = (y * w + x) * 4; d[o] = c[0] * 255; d[o + 1] = c[1] * 255; d[o + 2] = c[2] * 255; d[o + 3] = c[3] * 255;
+  }
+  ac.putImageData(img, 0, 0);
+  ctx.drawImage(auraCanvas, x0, y0, w, h);
+}
+
 const PHOSPHOR = { green: [[0, 255, 102], [0, 180, 216]], cyan: [[0, 242, 254], [112, 224, 0]], amber: [[255, 183, 3], [251, 133, 0]], blue: [[58, 134, 255], [255, 0, 110]] };
 // The line: Tourne'Table's ballistics on the trace (Ease at the Damping rate per frame at the style's Target FPS, Fast
 // Out Slow Back, Hold), then drawn into the block (left, top, width, height px) at scale k.
-function drawScope(ctx, L, S, t, left, top, w, h, k) {
+function drawScope(ctx, L, S, t, left, top, w, h, k, under = ctx) {
   const P = L.scope, N = SCOPE_N, snap = scopeTrace(P, t * SCOPE_PACE);  // (in slow motion)
   // (the line starts as the first trace, not flat: a card still till hovered shows its one frame, and with Damping the
   // ease from zero drew a flat line there)
@@ -1404,13 +1638,33 @@ function drawScope(ctx, L, S, t, left, top, w, h, k) {
   const edge = xy ? 0 : P.edgeFade / 200;
   const fadeAt = x => { if (edge <= 0) return 1; const sp = (x - left) / Math.max(1, w), e = Math.max(0, Math.min(1, Math.min(sp, 1 - sp) / edge)); return e * e * (3 - 2 * e); };
   const pt = (arr, i) => xy ? [(area[0] + area[2]) / 2 + S.sd2[i] * R, (area[1] + area[3]) / 2 - S.sd[i] * R] : [left + w * i / (N - 1), center - arr[i] * amp];
-  const stroke = (arr, c) => {
+  // The Aura (Time only: Stereo XY's figure has no ends), behind the line and outside its glow and bloom.
+  const AUR = P.aura, AU = AUR.mode !== 'off' && !xy && AUR.opacity > 0 ? (auraStep(L, S, t, dt, t * SCOPE_PACE), auraFrame(L, S, S.sd, left, w, center, amp, k, col, edge)) : null;
+  if (AU && AU.mode !== 2 || AU && !AUR.shape) drawAura(under, AU, Math.max(0, left - w * 0.15), Math.max(0, center - amp - 3 * Math.max(3, AUR.spread * k) - AUR.width * k), left + w * 1.15, center + amp + 3 * Math.max(3, AUR.spread * k) + AUR.width * k);
+  const stroke = (arr, c, main) => {
     for (let i = 1; i < N; i++) {
-      const a = pt(arr, i - 1), b2 = pt(arr, i);
-      capsule(ctx, a[0], a[1], b2[0], b2[1], lw, [c[0], c[1], c[2], c[3] * fadeAt((a[0] + b2[0]) / 2)], L.fx, L.fx.lineW * k);
+      let a = pt(arr, i - 1), b2 = pt(arr, i), cc = c;
+      if (main && AU) {
+        // A Line Pulse's shape: the line split round it, both halves in the pulse's colour (through Over the Line's blend).
+        const ha = AU.splitAt((i - 1) / (N - 1)), hb = AU.splitAt(i / (N - 1));
+        const C = cc.slice(0, 3).map(v => v / 255);
+        if (ha > 0 || hb > 0) {
+          const over = AUR.onTop ? AU.over(C) : AUR.pulseC.slice(0, 3).map(v => v / 255), m = AUR.pulseC[3];
+          const sc = [255 * (C[0] + (over[0] - C[0]) * m), 255 * (C[1] + (over[1] - C[1]) * m), 255 * (C[2] + (over[2] - C[2]) * m), cc[3]];
+          const fa = fadeAt((a[0] + b2[0]) / 2);
+          for (const sg of [-1, 1]) capsule(ctx, a[0], a[1] + sg * ha, b2[0], b2[1] + sg * hb, lw, [sc[0], sc[1], sc[2], sc[3] * fa], L.fx, L.fx.lineW * k);
+          continue;
+        }
+        // Over the Line: wherever the aura is on the line, the line's colour gives way to the aura's, through its blend.
+        if (AUR.onTop) {
+          const au = AU.at((a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2), pres = au ? Math.min(1, au[3] * 6) : 0;
+          if (pres > 0.001) { const bl = blendRGB(C, au, AUR.blend); cc = [255 * (C[0] + (bl[0] - C[0]) * pres), 255 * (C[1] + (bl[1] - C[1]) * pres), 255 * (C[2] + (bl[2] - C[2]) * pres), cc[3]]; }
+        }
+      }
+      capsule(ctx, a[0], a[1], b2[0], b2[1], lw, [cc[0], cc[1], cc[2], cc[3] * fadeAt((a[0] + b2[0]) / 2)], L.fx, L.fx.lineW * k);
     }
   };
-  stroke(S.sd, col);
+  stroke(S.sd, col, true);
   if (!xy && P.chans === 'both') stroke(S.sd2, col2);
 }
 
@@ -1528,7 +1782,7 @@ function draw(card, t) {
     }
     ctx.restore();
   } else if (shape === 'oscilloscope') {
-    drawScope(ctx, L, S, t, left, base - mh, fullW * k, mh, k);
+    drawScope(ctx, L, S, t, left, base - mh, fullW * k, mh, k, main);
   } else if (['line', 'goniometer', 'bloom'].includes(shape)) {
     const scope = shape === 'goniometer', mid = base - mh / 2, energy = S.y.reduce((a, v) => a + v, 0) / n;
     const pts = [];
