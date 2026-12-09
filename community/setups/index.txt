@@ -39,3 +39,4 @@ green-line-glass-frame-mirrored-lyrics-s.ttstyle|Green Line Glass Frame, Mirrore
 moss-line-glass-frame-depth-ebu-meter.ttstyle|Moss Line Glass Frame, Depth, EBU Meter|USER-TOURNE|My own full setup: a darker moss-green glass frame with depth, EBU meter ballistics and no panel behind it
 green-line-glass-frame-bass-line-bonsai-.ttstyle|Green Line Glass Frame, Bass Line, Bonsai Sweep|USER-TOURNE|My own full setup: the taskbar glass frame with a bass line above it, a framed media strip and Bonsai Current Sweep lyrics
 coral-scope-frame-bass-line-bonsai-sweep.ttstyle|Coral Scope Frame, Bass Line, Bonsai Sweep|USER-TOURNE|My own full setup: the glass frame setup as a coral oscilloscope, with a bass line above it and Bonsai Current Sweep lyrics
+12-9-26-osci-lab-trace.ttstyle|12-9-26 Osci Lab Trace|USER-TOURNE|Shared in #29
