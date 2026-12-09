@@ -162,6 +162,7 @@ All of it is the same in my desktop app's copy and on the Styles page: a card wi
 - The Style Editor's cards now work in this Windhawk build too (before, it always showed its own small drawings), at full frame rate; only the card under the pointer moves. My Styles cards show your saved styles over your current settings, as loading them would.
 - The Style Editor has tips on everything, shown beside its window: each button, box and slider, each choice in Save file's and Community's menus (where a full style differs from a shared one), and each card (its full name, what it holds and the version it needs). Sliders press in when you point at them, and the mouse wheel scrolls the editor instead of moving a slider.
 - No (after trying a card, pasting a code or opening a file) puts back everything as it was, in the two-way sync build too. A style no longer changes your panel's colours unless you turn on Interaction > **Styles Take Panel Colours**, and never your keys or what your clicks do.
+- In the Style Editor, the Glass Frame previews draw their pointer and grab hand in your own cursors (whatever Control Panel > Mouse > Pointers has on your PC), and change with them if you pick others while it's open.
 - With Tourne Desktop as your shell, the sign-in page and Spicetify's install open as you now (the Table runs with admin rights in Windhawk's host and used to ask Explorer's desktop, which isn't there then).
 
 ### Fixes
@@ -2756,6 +2757,9 @@ look at, you can throw something in the hat. Entirely optional, genuinely apprec
     - popMs: '220'
       $name: Pop Length (ms)
       $description: How long one pop lasts, 40 to 2000
+    - popColor: ''
+      $name: Pop Colour
+      $description: 'The colour the playing line takes on each pop (Beat Pop and Word Pop), as #RRGGBB or a colour name. Depress, Emboss and Press: the letters tint toward it as they pop. Inverse: they turn to it instead of flipping. Empty: no colour of its own, as before'
     - wordPop: false
       $name: Word Pop
       $description: Each word pops as it's sung, in Beat Pop's look and direction, quicker and stronger when the music is loud and the singing fast, longer and softer on slow held words. Word times come from word-timed lyrics, or are spread over the line by syllables
@@ -23742,6 +23746,7 @@ struct Settings {
     std::wstring lyrPopLook = L"emboss";  // depress, emboss, inverse, press
     bool lyrPopIn = false;                // Pop Direction: In (pressed toward the desktop) rather than Out
     float lyrPopStrength = 60.f, lyrPopMs = 220.f;
+    uint32_t lyrPopColor = 0;          // Pop Colour: 0xAARRGGBB, 0: none (the pop from the line's own colour)
     // Word Pop: each word pops as it's sung (Beat Pop's look and direction), its speed, fade, motion and strength
     // scaled by loudness and the syllable tempo.
     bool lyrWordPop = false;
@@ -32727,9 +32732,17 @@ void VizLyricsFrame() {
         if (pop > 0.f) {
             // Pop Direction In: a press toward the desktop (smaller, a little darker), Depress mirrored to rise.
             const float dir = g_settings.lyrPopIn ? -1.f : 1.f;
+            // Pop Colour: the letters go toward it as they pop (Inverse: to it, in place of their opposite), before the
+            // bevel's edges are made from the colour (Tourne, 2026-12-09: "why can i not change the beat pop color").
+            if (const uint32_t pcArgb = g_settings.lyrPopColor) {
+                const D2D1_COLOR_F pc = VizLyricColor(pcArgb, 1.f);
+                col.r += (pc.r - col.r) * pop, col.g += (pc.g - col.g) * pop, col.b += (pc.b - col.b) * pop;
+            }
             if (popLook == 0) sx *= 1.f - 0.05f * pop * dir, sy *= 1.f - 0.05f * pop * dir;
             else if (popLook == 1) sx *= 1.f + 0.06f * pop * dir, sy *= 1.f + 0.06f * pop * dir;
-            else if (popLook == 2) col.r += (1.f - 2.f * col.r) * pop, col.g += (1.f - 2.f * col.g) * pop, col.b += (1.f - 2.f * col.b) * pop;
+            else if (popLook == 2) {
+                if (!g_settings.lyrPopColor) col.r += (1.f - 2.f * col.r) * pop, col.g += (1.f - 2.f * col.g) * pop, col.b += (1.f - 2.f * col.b) * pop;
+            }
             else if (s.size() < 64 && tm.width < W * 0.9f) x += (x + tm.width / 2.f - popCx) * 0.12f * pop * dir;  // (a word or letter: apart, or together)
             else sx *= 1.f + 0.06f * pop * dir;                                                                    // (the whole line: wider, or narrower)
             if (g_settings.lyrPopIn && popLook != 0) {
@@ -61142,6 +61155,7 @@ static const VizSetupKey kSetupKeys[] = {
     {L"lyrics.popDirection", L"out", true, 4, 0},
     {L"lyrics.popStrength", L"60", true, 4, 0},
     {L"lyrics.popMs", L"220", true, 4, 0},
+    {L"lyrics.popColor", L"", true, 4, 0},
     {L"lyrics.wordPop", L"0", false, 4, 0},
     {L"lyrics.wordPopStrength", L"60", true, 4, 0},
     {L"lyrics.wordPopMs", L"240", true, 4, 0},
@@ -62198,6 +62212,8 @@ static const VizSettingInfo kSettingsInfo[] = {
      L"How strong each pop is, 0 to 100.", 0},
     {L"lyrics.popMs", L"Lyrics", L"Beat Pop", L"Pop Length (ms)", 1, L"220", L"",
      L"How long one pop lasts, in and out, 40 to 2000.\nTry: 160 for Press, like the cursor.", 0},
+    {L"lyrics.popColor", L"Lyrics", L"Beat Pop", L"Pop Colour", 4, L"", L"",
+     L"The colour the playing line takes on each pop (Beat Pop and Word Pop), as #RRGGBB or a colour name.\nDepress, Emboss, Press: the letters tint toward it as they pop, by Pop Strength.\nInverse: they turn to it instead of flipping.\nEmpty: no colour of its own, as before (the pop is made from the line's colour).\nWorks when: Beat Pop or Word Pop is on.\nLeaves alone: Beat Flash and its colour.\nTry: your bars' accent with Emboss.", 0},
     {L"lyrics.wordPop", L"Lyrics", L"Word Pop", L"Word Pop", 0, L"0", L"",
      L"Each word pops as it's sung, in Beat Pop's look (Depress, Emboss, Inverse, Press) and Pop Direction, over any animation. Loud music and fast singing make the pops quicker and stronger; slow held words get longer, softer ones. Word times come from word-timed lyrics; otherwise each line's time is shared out by syllables. Also in the lines' right-click menu.\nTry: on, with Emboss.", 0},
     {L"lyrics.wordPopStrength", L"Lyrics", L"Word Pop", L"Word Pop Strength (%)", 1, L"60", L"",
@@ -63275,6 +63291,7 @@ static const VizSettingPast kSettingsPast[] = {
     {L"lyrics.popDirection", L"2.5.0", L""},
     {L"lyrics.popStrength", L"2.5.0", L""},
     {L"lyrics.popMs", L"2.5.0", L""},
+    {L"lyrics.popColor", L"2.6.0", L""},
     {L"lyrics.wordPop", L"2.5.0", L""},
     {L"lyrics.wordPopStrength", L"2.5.0", L""},
     {L"lyrics.wordPopMs", L"2.5.0", L""},
@@ -78560,6 +78577,11 @@ void LoadSettings() {
             }
             g_settings.lyrPopStrength = ReadSizeSetting(L"lyrics.popStrength", 0.f, 100.f, 60.f);
             g_settings.lyrPopMs = ReadSizeSetting(L"lyrics.popMs", 40.f, 2000.f, 220.f);
+            {
+                std::wstring pc;
+                s(L"lyrics.popColor", &pc, L"");
+                g_settings.lyrPopColor = pc.empty() ? 0 : VizCssColour(pc);
+            }
             g_settings.lyrWordPop = VizSettingInt(L"lyrics.wordPop") != 0;
             g_settings.lyrWpStrength = ReadSizeSetting(L"lyrics.wordPopStrength", 0.f, 100.f, 60.f);
             g_settings.lyrWpMs = ReadSizeSetting(L"lyrics.wordPopMs", 40.f, 2000.f, 240.f);

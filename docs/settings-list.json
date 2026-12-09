@@ -7268,6 +7268,22 @@
    "tip": "How long one pop lasts, in and out, 40 to 2000.\nTry: 160 for Press, like the cursor."
   },
   {
+   "key": "lyrics.popColor",
+   "group": "Lyrics",
+   "section": "Beat Pop",
+   "name": "Pop Colour",
+   "kind": "colour",
+   "default": "",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The colour the playing line takes on each pop (Beat Pop and Word Pop), as #RRGGBB or a colour name.\nDepress, Emboss, Press: the letters tint toward it as they pop, by Pop Strength.\nInverse: they turn to it instead of flipping.\nEmpty: no colour of its own, as before (the pop is made from the line's colour).\nWorks when: Beat Pop or Word Pop is on.\nLeaves alone: Beat Flash and its colour.\nTry: your bars' accent with Emboss."
+  },
+  {
    "key": "lyrics.wordPop",
    "group": "Lyrics",
    "section": "Word Pop",
