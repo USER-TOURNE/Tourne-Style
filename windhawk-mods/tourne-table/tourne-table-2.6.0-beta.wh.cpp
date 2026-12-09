@@ -47112,26 +47112,81 @@ void VizLyricsMenu(POINT pt) {
         bool isSwitch;
     };
     const Settings& st = g_settings;
+    // (a colour row is this colour, whatever its opacity or how it's written)
+    auto isCol = [](const std::wstring& v, uint32_t rgb) { return !v.empty() && (VizLyricArgb(v, 0x01000000u) & 0xFFFFFFu) == rgb && VizLyricArgb(v, 0x01000000u) != 0x01000000u ? 1.f : 0.f; };
     const LookPick kLook[] = {
         {L"Shadow", L"Off", L"shadow", L"0", st.lyrShadow, false}, {L"Shadow", L"25%", L"shadow", L"25", st.lyrShadow, false},
         {L"Shadow", L"50%", L"shadow", L"50", st.lyrShadow, false}, {L"Shadow", L"75%", L"shadow", L"75", st.lyrShadow, false},
         {L"Shadow", L"100%", L"shadow", L"100", st.lyrShadow, false}, {L"Shadow", nullptr, nullptr, nullptr, 0, false},
         {L"Shadow", L"Softness 2 px", L"shadowSoftness", L"2", st.lyrShadowSoft, false}, {L"Shadow", L"Softness 4 px", L"shadowSoftness", L"4", st.lyrShadowSoft, false},
         {L"Shadow", L"Softness 8 px", L"shadowSoftness", L"8", st.lyrShadowSoft, false}, {L"Shadow", L"Softness 16 px", L"shadowSoftness", L"16", st.lyrShadowSoft, false},
+        {L"Shadow/Colour", L"Pink #E57474", L"shadowColor", L"#E57474", isCol(st.lyrShadowColor, 0xE57474u), false},
+        {L"Shadow/Colour", L"Rose #D86F70", L"shadowColor", L"#D86F70", isCol(st.lyrShadowColor, 0xD86F70u), false},
+        {L"Shadow/Colour", L"Green #66EA97", L"shadowColor", L"#66EA97", isCol(st.lyrShadowColor, 0x66EA97u), false},
+        {L"Shadow/Colour", L"Mint #15FFA2", L"shadowColor", L"#15FFA2", isCol(st.lyrShadowColor, 0x15FFA2u), false},
+        {L"Shadow/Colour", L"Jade #2EB772", L"shadowColor", L"#2EB772", isCol(st.lyrShadowColor, 0x2EB772u), false},
+        {L"Shadow/Colour", L"Deep green #1D563C", L"shadowColor", L"#1D563C", isCol(st.lyrShadowColor, 0x1D563Cu), false},
+        {L"Shadow/Colour", L"Black #000000", L"shadowColor", L"#000000", isCol(st.lyrShadowColor, 0x000000u), false},
         {L"Glow", L"Off", L"glow", L"0", st.lyrGlow, false}, {L"Glow", L"20%", L"glow", L"20", st.lyrGlow, false},
         {L"Glow", L"40%", L"glow", L"40", st.lyrGlow, false}, {L"Glow", L"70%", L"glow", L"70", st.lyrGlow, false},
         {L"Glow", L"100%", L"glow", L"100", st.lyrGlow, false}, {L"Glow", nullptr, nullptr, nullptr, 0, false},
         {L"Glow", L"Radius 3 px", L"glowRadius", L"3", st.lyrGlowRadius, false}, {L"Glow", L"Radius 6 px", L"glowRadius", L"6", st.lyrGlowRadius, false},
         {L"Glow", L"Radius 12 px", L"glowRadius", L"12", st.lyrGlowRadius, false},
+        {L"Glow/Colour", L"The letters' own colours", L"glowColor", L"", st.lyrGlowColor.empty() ? 1.f : 0.f, false},
+        {L"Glow/Colour", nullptr, nullptr, nullptr, 0, false},
+        {L"Glow/Colour", L"Pink #E57474", L"glowColor", L"#E57474", isCol(st.lyrGlowColor, 0xE57474u), false},
+        {L"Glow/Colour", L"Rose #D86F70", L"glowColor", L"#D86F70", isCol(st.lyrGlowColor, 0xD86F70u), false},
+        {L"Glow/Colour", L"Green #66EA97", L"glowColor", L"#66EA97", isCol(st.lyrGlowColor, 0x66EA97u), false},
+        {L"Glow/Colour", L"Mint #15FFA2", L"glowColor", L"#15FFA2", isCol(st.lyrGlowColor, 0x15FFA2u), false},
+        {L"Glow/Colour", L"Jade #2EB772", L"glowColor", L"#2EB772", isCol(st.lyrGlowColor, 0x2EB772u), false},
+        {L"Glow/Colour", L"Deep green #1D563C", L"glowColor", L"#1D563C", isCol(st.lyrGlowColor, 0x1D563Cu), false},
+        {L"Glow/Colour", L"Black #000000", L"glowColor", L"#000000", isCol(st.lyrGlowColor, 0x000000u), false},
         {L"Bloom", L"Off", L"bloom", L"0", st.lyrBloom, false}, {L"Bloom", L"15%", L"bloom", L"15", st.lyrBloom, false},
         {L"Bloom", L"30%", L"bloom", L"30", st.lyrBloom, false}, {L"Bloom", L"50%", L"bloom", L"50", st.lyrBloom, false},
         {L"Bloom", nullptr, nullptr, nullptr, 0, false}, {L"Bloom", L"Radius 8 px", L"bloomRadius", L"8", st.lyrBloomRadius, false},
         {L"Bloom", L"Radius 16 px", L"bloomRadius", L"16", st.lyrBloomRadius, false}, {L"Bloom", L"Radius 32 px", L"bloomRadius", L"32", st.lyrBloomRadius, false},
+        {L"Bloom/Colour", L"The letters' own colours", L"bloomColor", L"", st.lyrBloomColor.empty() ? 1.f : 0.f, false},
+        {L"Bloom/Colour", nullptr, nullptr, nullptr, 0, false},
+        {L"Bloom/Colour", L"Pink #E57474", L"bloomColor", L"#E57474", isCol(st.lyrBloomColor, 0xE57474u), false},
+        {L"Bloom/Colour", L"Rose #D86F70", L"bloomColor", L"#D86F70", isCol(st.lyrBloomColor, 0xD86F70u), false},
+        {L"Bloom/Colour", L"Green #66EA97", L"bloomColor", L"#66EA97", isCol(st.lyrBloomColor, 0x66EA97u), false},
+        {L"Bloom/Colour", L"Mint #15FFA2", L"bloomColor", L"#15FFA2", isCol(st.lyrBloomColor, 0x15FFA2u), false},
+        {L"Bloom/Colour", L"Jade #2EB772", L"bloomColor", L"#2EB772", isCol(st.lyrBloomColor, 0x2EB772u), false},
+        {L"Bloom/Colour", L"Deep green #1D563C", L"bloomColor", L"#1D563C", isCol(st.lyrBloomColor, 0x1D563Cu), false},
+        {L"Bloom/Colour", L"Black #000000", L"bloomColor", L"#000000", isCol(st.lyrBloomColor, 0x000000u), false},
         {L"Outline", L"Off", L"outline", L"0", st.lyrOutline, false}, {L"Outline", L"1 px", L"outline", L"1", st.lyrOutline, false},
+        {L"Outline", L"0.25 px", L"outline", L"0.25", st.lyrOutline, false}, {L"Outline", L"0.5 px", L"outline", L"0.5", st.lyrOutline, false},
         {L"Outline", L"2 px", L"outline", L"2", st.lyrOutline, false}, {L"Outline", L"3 px", L"outline", L"3", st.lyrOutline, false},
+        {L"Outline/Colour", L"Pink #E57474", L"outlineColor", L"#E57474", isCol(st.lyrOutlineColor, 0xE57474u), false},
+        {L"Outline/Colour", L"Rose #D86F70", L"outlineColor", L"#D86F70", isCol(st.lyrOutlineColor, 0xD86F70u), false},
+        {L"Outline/Colour", L"Green #66EA97", L"outlineColor", L"#66EA97", isCol(st.lyrOutlineColor, 0x66EA97u), false},
+        {L"Outline/Colour", L"Mint #15FFA2", L"outlineColor", L"#15FFA2", isCol(st.lyrOutlineColor, 0x15FFA2u), false},
+        {L"Outline/Colour", L"Jade #2EB772", L"outlineColor", L"#2EB772", isCol(st.lyrOutlineColor, 0x2EB772u), false},
+        {L"Outline/Colour", L"Deep green #1D563C", L"outlineColor", L"#1D563C", isCol(st.lyrOutlineColor, 0x1D563Cu), false},
+        {L"Outline/Colour", L"Black #000000", L"outlineColor", L"#000000", isCol(st.lyrOutlineColor, 0x000000u), false},
         {L"Highlight", L"Off", L"highlight", L"0", st.lyrHighlight, false}, {L"Highlight", L"20%", L"highlight", L"20", st.lyrHighlight, false},
         {L"Highlight", L"35%", L"highlight", L"35", st.lyrHighlight, false}, {L"Highlight", L"60%", L"highlight", L"60", st.lyrHighlight, false},
+        {L"Highlight", L"85%", L"highlight", L"85", st.lyrHighlight, false}, {L"Highlight", L"100%", L"highlight", L"100", st.lyrHighlight, false},
         {L"Highlight", nullptr, nullptr, nullptr, 0, false}, {L"Highlight", L"Beat flash", L"beatFlash", nullptr, st.lyrBeatFlash ? 1.f : 0.f, true},
+        {L"Highlight/Colour", L"Pink #E57474", L"highlightColor", L"#E57474", isCol(st.lyrHighlightColor, 0xE57474u), false},
+        {L"Highlight/Colour", L"Rose #D86F70", L"highlightColor", L"#D86F70", isCol(st.lyrHighlightColor, 0xD86F70u), false},
+        {L"Highlight/Colour", L"Green #66EA97", L"highlightColor", L"#66EA97", isCol(st.lyrHighlightColor, 0x66EA97u), false},
+        {L"Highlight/Colour", L"Mint #15FFA2", L"highlightColor", L"#15FFA2", isCol(st.lyrHighlightColor, 0x15FFA2u), false},
+        {L"Highlight/Colour", L"Jade #2EB772", L"highlightColor", L"#2EB772", isCol(st.lyrHighlightColor, 0x2EB772u), false},
+        {L"Highlight/Colour", L"Deep green #1D563C", L"highlightColor", L"#1D563C", isCol(st.lyrHighlightColor, 0x1D563Cu), false},
+        {L"Highlight/Colour", L"Black #000000", L"highlightColor", L"#000000", isCol(st.lyrHighlightColor, 0x000000u), false},
+        {L"Highlight/Beat flash colour", L"Pink #E57474", L"beatFlashColor", L"#E57474", isCol(st.lyrBeatFlashColor, 0xE57474u), false},
+        {L"Highlight/Beat flash colour", L"Rose #D86F70", L"beatFlashColor", L"#D86F70", isCol(st.lyrBeatFlashColor, 0xD86F70u), false},
+        {L"Highlight/Beat flash colour", L"Green #66EA97", L"beatFlashColor", L"#66EA97", isCol(st.lyrBeatFlashColor, 0x66EA97u), false},
+        {L"Highlight/Beat flash colour", L"Mint #15FFA2", L"beatFlashColor", L"#15FFA2", isCol(st.lyrBeatFlashColor, 0x15FFA2u), false},
+        {L"Highlight/Beat flash colour", L"Jade #2EB772", L"beatFlashColor", L"#2EB772", isCol(st.lyrBeatFlashColor, 0x2EB772u), false},
+        {L"Highlight/Beat flash colour", L"Deep green #1D563C", L"beatFlashColor", L"#1D563C", isCol(st.lyrBeatFlashColor, 0x1D563Cu), false},
+        {L"Highlight/Beat flash colour", L"Black #000000", L"beatFlashColor", L"#000000", isCol(st.lyrBeatFlashColor, 0x000000u), false},
+        {L"Highlight/Beat flash strength", L"15%", L"beatFlashIntensity", L"15", st.lyrBeatFlashIntensity, false},
+        {L"Highlight/Beat flash strength", L"35%", L"beatFlashIntensity", L"35", st.lyrBeatFlashIntensity, false},
+        {L"Highlight/Beat flash strength", L"60%", L"beatFlashIntensity", L"60", st.lyrBeatFlashIntensity, false},
+        {L"Highlight/Beat flash strength", L"80%", L"beatFlashIntensity", L"80", st.lyrBeatFlashIntensity, false},
+        {L"Highlight/Beat flash strength", L"100%", L"beatFlashIntensity", L"100", st.lyrBeatFlashIntensity, false},
         {L"Background", L"Background", L"background", nullptr, st.lyrBackground ? 1.f : 0.f, true}, {L"Background", nullptr, nullptr, nullptr, 0, false},
         {L"Background", L"Square corners", L"backgroundCornerRadius", L"0", st.lyrBgCorner, false},
         {L"Background", L"Corners 6 px", L"backgroundCornerRadius", L"6", st.lyrBgCorner, false},
@@ -47139,35 +47194,75 @@ void VizLyricsMenu(POINT pt) {
         {L"Background", nullptr, nullptr, nullptr, 0, false},
         {L"Background", L"No border", L"borderSize", L"0", st.lyrBorder, false}, {L"Background", L"Border 1 px", L"borderSize", L"1", st.lyrBorder, false},
         {L"Background", L"Border 2 px", L"borderSize", L"2", st.lyrBorder, false},
-        {L"Beat pop", L"Beat pop", L"pop", nullptr, st.lyrPop ? 1.f : 0.f, true}, {L"Beat pop", nullptr, nullptr, nullptr, 0, false},
-        {L"Beat pop", L"Depress", L"popLook", L"depress", st.lyrPopLook == L"depress" ? 1.f : 0.f, false},
-        {L"Beat pop", L"Emboss", L"popLook", L"emboss", st.lyrPopLook == L"emboss" ? 1.f : 0.f, false},
-        {L"Beat pop", L"Inverse", L"popLook", L"inverse", st.lyrPopLook == L"inverse" ? 1.f : 0.f, false},
-        {L"Beat pop", L"Press", L"popLook", L"press", st.lyrPopLook == L"press" ? 1.f : 0.f, false},
-        {L"Beat pop", nullptr, nullptr, nullptr, 0, false},
-        {L"Beat pop", L"Pop out", L"popDirection", L"out", st.lyrPopIn ? 0.f : 1.f, false},
-        {L"Beat pop", L"Pop in (pressed toward the desktop)", L"popDirection", L"in", st.lyrPopIn ? 1.f : 0.f, false},
-        {L"Beat pop", nullptr, nullptr, nullptr, 0, false},
-        {L"Beat pop", L"Strength 30%", L"popStrength", L"30", st.lyrPopStrength, false},
-        {L"Beat pop", L"Strength 60%", L"popStrength", L"60", st.lyrPopStrength, false},
-        {L"Beat pop", L"Strength 100%", L"popStrength", L"100", st.lyrPopStrength, false},
-        {L"Word pop", L"Word pop", L"wordPop", nullptr, st.lyrWordPop ? 1.f : 0.f, true}, {L"Word pop", nullptr, nullptr, nullptr, 0, false},
-        {L"Word pop", L"Strength 30%", L"wordPopStrength", L"30", st.lyrWpStrength, false},
-        {L"Word pop", L"Strength 60%", L"wordPopStrength", L"60", st.lyrWpStrength, false},
-        {L"Word pop", L"Strength 100%", L"wordPopStrength", L"100", st.lyrWpStrength, false},
-        {L"Word pop", nullptr, nullptr, nullptr, 0, false},
-        {L"Word pop", L"Loudness drive off", L"wordPopLoudness", L"0", st.lyrWpLoud, false},
-        {L"Word pop", L"Loudness drive 70%", L"wordPopLoudness", L"70", st.lyrWpLoud, false},
-        {L"Word pop", L"Loudness drive 100%", L"wordPopLoudness", L"100", st.lyrWpLoud, false},
-        {L"Word pop", nullptr, nullptr, nullptr, 0, false},
-        {L"Word pop", L"Tempo drive off", L"wordPopTempo", L"0", st.lyrWpTempo, false},
-        {L"Word pop", L"Tempo drive 70%", L"wordPopTempo", L"70", st.lyrWpTempo, false},
-        {L"Word pop", L"Tempo drive 100%", L"wordPopTempo", L"100", st.lyrWpTempo, false},
+        {L"Beat pop", L"Beat pop (on the beat)", L"pop", nullptr, st.lyrPop ? 1.f : 0.f, true},
+        {L"Beat pop", L"Pop only the sung word (its own pop)", L"popSungWordOnly", nullptr, st.lyrPopSungOnly ? 1.f : 0.f, true},
+        {L"Beat pop/Look", L"Depress", L"popLook", L"depress", st.lyrPopLook == L"depress" ? 1.f : 0.f, false},
+        {L"Beat pop/Look", L"Emboss", L"popLook", L"emboss", st.lyrPopLook == L"emboss" ? 1.f : 0.f, false},
+        {L"Beat pop/Look", L"Inverse", L"popLook", L"inverse", st.lyrPopLook == L"inverse" ? 1.f : 0.f, false},
+        {L"Beat pop/Look", L"Press", L"popLook", L"press", st.lyrPopLook == L"press" ? 1.f : 0.f, false},
+        {L"Beat pop/Direction", L"Pop out", L"popDirection", L"out", st.lyrPopIn ? 0.f : 1.f, false},
+        {L"Beat pop/Direction", L"Pop in (pressed toward the desktop)", L"popDirection", L"in", st.lyrPopIn ? 1.f : 0.f, false},
+        {L"Beat pop/Strength", L"15%", L"popStrength", L"15", st.lyrPopStrength, false},
+        {L"Beat pop/Strength", L"30%", L"popStrength", L"30", st.lyrPopStrength, false},
+        {L"Beat pop/Strength", L"45%", L"popStrength", L"45", st.lyrPopStrength, false},
+        {L"Beat pop/Strength", L"60%", L"popStrength", L"60", st.lyrPopStrength, false},
+        {L"Beat pop/Strength", L"75%", L"popStrength", L"75", st.lyrPopStrength, false},
+        {L"Beat pop/Strength", L"100%", L"popStrength", L"100", st.lyrPopStrength, false},
+        {L"Beat pop/Length", L"75 ms", L"popMs", L"75", st.lyrPopMs, false},
+        {L"Beat pop/Length", L"125 ms", L"popMs", L"125", st.lyrPopMs, false},
+        {L"Beat pop/Length", L"175 ms", L"popMs", L"175", st.lyrPopMs, false},
+        {L"Beat pop/Length", L"250 ms", L"popMs", L"250", st.lyrPopMs, false},
+        {L"Beat pop/Length", L"400 ms", L"popMs", L"400", st.lyrPopMs, false},
+        {L"Beat pop/Length", L"600 ms", L"popMs", L"600", st.lyrPopMs, false},
+        {L"Beat pop/Colour", L"None (the line's own colour)", L"popColor", L"", st.lyrPopColor == 0 ? 1.f : 0.f, false},
+        {L"Beat pop/Colour", nullptr, nullptr, nullptr, 0, false},
+        {L"Beat pop/Colour", L"Pink #E57474", L"popColor", L"#E57474", st.lyrPopColor && (st.lyrPopColor & 0xFFFFFFu) == 0xE57474u ? 1.f : 0.f, false},
+        {L"Beat pop/Colour", L"Rose #D86F70", L"popColor", L"#D86F70", st.lyrPopColor && (st.lyrPopColor & 0xFFFFFFu) == 0xD86F70u ? 1.f : 0.f, false},
+        {L"Beat pop/Colour", L"Green #66EA97", L"popColor", L"#66EA97", st.lyrPopColor && (st.lyrPopColor & 0xFFFFFFu) == 0x66EA97u ? 1.f : 0.f, false},
+        {L"Beat pop/Colour", L"Mint #15FFA2", L"popColor", L"#15FFA2", st.lyrPopColor && (st.lyrPopColor & 0xFFFFFFu) == 0x15FFA2u ? 1.f : 0.f, false},
+        {L"Beat pop/Colour", L"Jade #2EB772", L"popColor", L"#2EB772", st.lyrPopColor && (st.lyrPopColor & 0xFFFFFFu) == 0x2EB772u ? 1.f : 0.f, false},
+        {L"Beat pop/Colour", L"Deep green #1D563C", L"popColor", L"#1D563C", st.lyrPopColor && (st.lyrPopColor & 0xFFFFFFu) == 0x1D563Cu ? 1.f : 0.f, false},
+        {L"Beat pop/Colour", L"Black #000000", L"popColor", L"#000000", st.lyrPopColor && (st.lyrPopColor & 0xFFFFFFu) == 0x000000u ? 1.f : 0.f, false},
+        {L"Beat pop/Disperse", L"None", L"popDisperse", L"none", st.lyrPopDisperse == 0 ? 1.f : 0.f, false},
+        {L"Beat pop/Disperse", L"Wake", L"popDisperse", L"wake", st.lyrPopDisperse == 1 ? 1.f : 0.f, false},
+        {L"Beat pop/Disperse", L"Derez", L"popDisperse", L"derez", st.lyrPopDisperse == 2 ? 1.f : 0.f, false},
+        {L"Beat pop/Disperse", L"Shatter", L"popDisperse", L"shatter", st.lyrPopDisperse == 3 ? 1.f : 0.f, false},
+        {L"Beat pop/Disperse", L"Melt", L"popDisperse", L"melt", st.lyrPopDisperse == 4 ? 1.f : 0.f, false},
+        {L"Beat pop/Disperse", L"Dust", L"popDisperse", L"dust", st.lyrPopDisperse == 5 ? 1.f : 0.f, false},
+        {L"Beat pop/Disperse", L"Motion", L"popDisperse", L"motion", st.lyrPopDisperse == 6 ? 1.f : 0.f, false},
+        {L"Beat pop/Disperse", nullptr, nullptr, nullptr, 0, false},
+        {L"Beat pop/Disperse", L"Amount 25%", L"popDisperseAmount", L"25", st.lyrPopDisperseAmount, false},
+        {L"Beat pop/Disperse", L"Amount 50%", L"popDisperseAmount", L"50", st.lyrPopDisperseAmount, false},
+        {L"Beat pop/Disperse", L"Amount 100%", L"popDisperseAmount", L"100", st.lyrPopDisperseAmount, false},
+        {L"Beat pop/Disperse", L"Amount 150%", L"popDisperseAmount", L"150", st.lyrPopDisperseAmount, false},
+        {L"Beat pop/Integration link", L"The lyrics' own", L"beatLink", L"own", st.lyrBeatLink == 0 ? 1.f : 0.f, false},
+        {L"Beat pop/Integration link", L"The bars' Beat Flash", L"beatLink", L"bars", st.lyrBeatLink == 1 ? 1.f : 0.f, false},
+        {L"Beat pop/Integration link", L"The Glass Frame's Beat Flash", L"beatLink", L"frame", st.lyrBeatLink == 2 ? 1.f : 0.f, false},
+        {L"Word pop", L"Word pop", L"wordPop", nullptr, st.lyrWordPop ? 1.f : 0.f, true},
+        {L"Word pop/Strength", L"15%", L"wordPopStrength", L"15", st.lyrWpStrength, false},
+        {L"Word pop/Strength", L"30%", L"wordPopStrength", L"30", st.lyrWpStrength, false},
+        {L"Word pop/Strength", L"60%", L"wordPopStrength", L"60", st.lyrWpStrength, false},
+        {L"Word pop/Strength", L"80%", L"wordPopStrength", L"80", st.lyrWpStrength, false},
+        {L"Word pop/Strength", L"100%", L"wordPopStrength", L"100", st.lyrWpStrength, false},
+        {L"Word pop/Length", L"100 ms", L"wordPopMs", L"100", st.lyrWpMs, false},
+        {L"Word pop/Length", L"150 ms", L"wordPopMs", L"150", st.lyrWpMs, false},
+        {L"Word pop/Length", L"240 ms", L"wordPopMs", L"240", st.lyrWpMs, false},
+        {L"Word pop/Length", L"400 ms", L"wordPopMs", L"400", st.lyrWpMs, false},
+        {L"Word pop/Lift", L"0 px", L"wordPopMotion", L"0", st.lyrWpMotion, false},
+        {L"Word pop/Lift", L"2 px", L"wordPopMotion", L"2", st.lyrWpMotion, false},
+        {L"Word pop/Lift", L"4 px", L"wordPopMotion", L"4", st.lyrWpMotion, false},
+        {L"Word pop/Lift", L"6 px", L"wordPopMotion", L"6", st.lyrWpMotion, false},
+        {L"Word pop/Lift", L"10 px", L"wordPopMotion", L"10", st.lyrWpMotion, false},
+        {L"Word pop/Loudness drive", L"0%", L"wordPopLoudness", L"0", st.lyrWpLoud, false},
+        {L"Word pop/Loudness drive", L"35%", L"wordPopLoudness", L"35", st.lyrWpLoud, false},
+        {L"Word pop/Loudness drive", L"70%", L"wordPopLoudness", L"70", st.lyrWpLoud, false},
+        {L"Word pop/Loudness drive", L"100%", L"wordPopLoudness", L"100", st.lyrWpLoud, false},
+        {L"Word pop/Tempo drive", L"0%", L"wordPopTempo", L"0", st.lyrWpTempo, false},
+        {L"Word pop/Tempo drive", L"35%", L"wordPopTempo", L"35", st.lyrWpTempo, false},
+        {L"Word pop/Tempo drive", L"70%", L"wordPopTempo", L"70", st.lyrWpTempo, false},
+        {L"Word pop/Tempo drive", L"100%", L"wordPopTempo", L"100", st.lyrWpTempo, false},
         {L"Depth", L"In front of the cut-out", L"depth", L"front", st.lyrDepthBehind ? 0.f : 1.f, false},
         {L"Depth", L"Behind the cut-out", L"depth", L"behind", st.lyrDepthBehind ? 1.f : 0.f, false},
-        {L"Beat pop integration link", L"The lyrics' own", L"beatLink", L"own", st.lyrBeatLink == 0 ? 1.f : 0.f, false},
-        {L"Beat pop integration link", L"The bars' Beat Flash", L"beatLink", L"bars", st.lyrBeatLink == 1 ? 1.f : 0.f, false},
-        {L"Beat pop integration link", L"The Glass Frame's Beat Flash", L"beatLink", L"frame", st.lyrBeatLink == 2 ? 1.f : 0.f, false},
         {L"Instrumental", L"None (they stay)", L"disperse", L"none", st.lyrDisperse == L"none" ? 1.f : 0.f, false},
         {L"Instrumental", L"Wake", L"disperse", L"wake", st.lyrDisperse == L"wake" ? 1.f : 0.f, false},
         {L"Instrumental", L"Derez", L"disperse", L"derez", st.lyrDisperse == L"derez" ? 1.f : 0.f, false},
@@ -47252,6 +47347,7 @@ void VizLyricsMenu(POINT pt) {
         {L"Hide", L"Show over living wallpapers (with the bars)", L"/performance.showOverLiving", nullptr, st.showOverLiving ? 1.f : 0.f, true},
         {L"Hide", L"Show while stepped away (with the bars)", L"/performance.showWhileAway", nullptr, st.showWhileAway ? 1.f : 0.f, true},
     };
+    static_assert(ARRAYSIZE(kLook) <= 500, "the look menu's ids run from kLook0 to kReflDir0");
     std::wstring key, artist, title;
     {
         std::lock_guard<std::mutex> lock(g_lyricsMutex);
@@ -47325,6 +47421,20 @@ void VizLyricsMenu(POINT pt) {
     {
         HMENU look = CreatePopupMenu(), sub = nullptr;
         const wchar_t* subName = nullptr;
+        // (a submenu named "Parent/Child" goes inside Parent's, after its own items: the menus stay short, with the
+        // choices themselves in them rather than behind Every look setting. Tourne, 2026-12-09: "these menus really need
+        // more options and submenus to keep the length of menus manageable")
+        std::map<std::wstring, HMENU> tops;
+        auto place = [&](HMENU m, const wchar_t* name) {
+            if (const wchar_t* slash = wcschr(name, L'/')) {
+                auto it = tops.find(std::wstring(name, slash));
+                if (it != tops.end()) return (void)AppendMenuW(it->second, MF_POPUP, (UINT_PTR)m, slash + 1);
+            }
+            const bool top = !wcscmp(name, L"Hide") || !wcscmp(name, L"Window") || !wcscmp(name, L"Instrumental") || !wcscmp(name, L"More sources") ||
+                             !wcscmp(name, L"Translation");
+            AppendMenuW(top ? menu : look, MF_POPUP, (UINT_PTR)m, name);
+            tops[name] = m;
+        };
         for (int i = 0; i < (int)ARRAYSIZE(kLook); i++) {
             const LookPick& p = kLook[i];
             if (!subName || wcscmp(subName, p.menu)) {
@@ -47338,7 +47448,10 @@ void VizLyricsMenu(POINT pt) {
                     AppendMenuW(sub, MF_STRING | (g_settings.lyrTagLocked[2] ? MF_CHECKED : 0), kPicLock, L"Picture: lock in place");
                     AppendMenuW(sub, MF_STRING | (VizTagOwn(2) ? 0 : MF_GRAYED), kPicHome, L"Picture: back beside the lyrics");
                 }
-                if (sub) AppendMenuW(!wcscmp(subName, L"Hide") || !wcscmp(subName, L"Window") || !wcscmp(subName, L"Instrumental") || !wcscmp(subName, L"More sources") || !wcscmp(subName, L"Translation") ? menu : look, MF_POPUP, (UINT_PTR)sub, subName);
+                if (sub) place(sub, subName);
+                // (a parent with its own items: a line before its submenus)
+                if (subName && wcschr(p.menu, L'/') && !wcschr(subName, L'/') && !wcsncmp(p.menu, subName, wcslen(subName)) && sub && GetMenuItemCount(sub) > 0)
+                    AppendMenuW(sub, MF_SEPARATOR, 0, nullptr);
                 sub = CreatePopupMenu(), subName = p.menu;
             }
             if (!p.label) {
@@ -47349,7 +47462,7 @@ void VizLyricsMenu(POINT pt) {
             const bool on = p.isSwitch || textValue ? p.now != 0.f : fabsf(p.now - (float)_wtof(p.value)) < 0.01f;
             AppendMenuW(sub, MF_STRING | (on ? MF_CHECKED : 0), kLook0 + i, p.label);
         }
-        if (sub) AppendMenuW(!wcscmp(subName, L"Hide") ? menu : look, MF_POPUP, (UINT_PTR)sub, subName);
+        if (sub) place(sub, subName);
         AppendMenuW(look, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(look, MF_STRING, kLookSettings, L"Every look setting...");
         InsertMenuW(menu, GetMenuItemCount(menu) - 1, MF_BYPOSITION | MF_POPUP, (UINT_PTR)look, L"Look");
