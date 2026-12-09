@@ -47088,6 +47088,19 @@ std::wstring VizLyricsFromLine() {
     return line;
 }
 
+// Settings as menus (defined with the quick panel): every row of a page as menu items, each switch a tick, each choice
+// and number a submenu of its values, each colour yours and then the palette, each text row opening the panel there.
+// What a pick does is kept in `picks`, its id base + its place there.
+struct VizSetPick {
+    int info;
+    std::wstring value;
+    bool keepAlpha = false;  // (a palette colour: your colour's opacity kept)
+    bool open = false;       // (a text row: the panel opens at its page)
+};
+int VizSettingsMenuSection(HMENU into, const wchar_t* group, const wchar_t* section, const std::vector<std::wstring>& skip, UINT base,
+                           std::vector<VizSetPick>* picks);
+bool VizSettingsMenuPick(UINT id, UINT base, const std::vector<VizSetPick>& picks, POINT pt);
+
 void VizLyricsMenu(POINT pt) {
     struct Anim {
         const wchar_t* key;
@@ -47101,7 +47114,8 @@ void VizLyricsMenu(POINT pt) {
         {L"file", L"My animation file"},
     };
     enum : UINT { kTagShow = 60, kTagLock0, kTagLock1, kTagHome0, kTagHome1, kPicPlace, kPicLock, kPicHome, kTagLook, kReflLook, kLock = 1, kFont, kEarlier, kLater, kTimingReset, kAgain, kHide, kHome, kSettings, kOff, kLookSettings, kPace, kEditor, kTransAgain, kTransHome, kOn, kAnim0 = 100, kBefore0 = 200,
-                  kAfter0 = 300, kLook0 = 400, kReflDir0 = 900, kReflBlock = 930 };
+                  kAfter0 = 300, kLook0 = 400, kReflDir0 = 900, kReflBlock = 930, kGen0 = 4000 };
+    std::vector<VizSetPick> genPicks;  // (the settings' own rows in the menus, from kGen0)
     // The look and hiding: one item each, a value for the number rows, a tick for the switches.
     struct LookPick {
         const wchar_t* menu;  // its submenu
@@ -47112,76 +47126,28 @@ void VizLyricsMenu(POINT pt) {
         bool isSwitch;
     };
     const Settings& st = g_settings;
-    // (a colour row is this colour, whatever its opacity or how it's written)
-    auto isCol = [](const std::wstring& v, uint32_t rgb) { return !v.empty() && (VizLyricArgb(v, 0x01000000u) & 0xFFFFFFu) == rgb && VizLyricArgb(v, 0x01000000u) != 0x01000000u ? 1.f : 0.f; };
     const LookPick kLook[] = {
         {L"Shadow", L"Off", L"shadow", L"0", st.lyrShadow, false}, {L"Shadow", L"25%", L"shadow", L"25", st.lyrShadow, false},
         {L"Shadow", L"50%", L"shadow", L"50", st.lyrShadow, false}, {L"Shadow", L"75%", L"shadow", L"75", st.lyrShadow, false},
         {L"Shadow", L"100%", L"shadow", L"100", st.lyrShadow, false}, {L"Shadow", nullptr, nullptr, nullptr, 0, false},
         {L"Shadow", L"Softness 2 px", L"shadowSoftness", L"2", st.lyrShadowSoft, false}, {L"Shadow", L"Softness 4 px", L"shadowSoftness", L"4", st.lyrShadowSoft, false},
         {L"Shadow", L"Softness 8 px", L"shadowSoftness", L"8", st.lyrShadowSoft, false}, {L"Shadow", L"Softness 16 px", L"shadowSoftness", L"16", st.lyrShadowSoft, false},
-        {L"Shadow/Colour", L"Pink #E57474", L"shadowColor", L"#E57474", isCol(st.lyrShadowColor, 0xE57474u), false},
-        {L"Shadow/Colour", L"Rose #D86F70", L"shadowColor", L"#D86F70", isCol(st.lyrShadowColor, 0xD86F70u), false},
-        {L"Shadow/Colour", L"Green #66EA97", L"shadowColor", L"#66EA97", isCol(st.lyrShadowColor, 0x66EA97u), false},
-        {L"Shadow/Colour", L"Mint #15FFA2", L"shadowColor", L"#15FFA2", isCol(st.lyrShadowColor, 0x15FFA2u), false},
-        {L"Shadow/Colour", L"Jade #2EB772", L"shadowColor", L"#2EB772", isCol(st.lyrShadowColor, 0x2EB772u), false},
-        {L"Shadow/Colour", L"Deep green #1D563C", L"shadowColor", L"#1D563C", isCol(st.lyrShadowColor, 0x1D563Cu), false},
-        {L"Shadow/Colour", L"Black #000000", L"shadowColor", L"#000000", isCol(st.lyrShadowColor, 0x000000u), false},
         {L"Glow", L"Off", L"glow", L"0", st.lyrGlow, false}, {L"Glow", L"20%", L"glow", L"20", st.lyrGlow, false},
         {L"Glow", L"40%", L"glow", L"40", st.lyrGlow, false}, {L"Glow", L"70%", L"glow", L"70", st.lyrGlow, false},
         {L"Glow", L"100%", L"glow", L"100", st.lyrGlow, false}, {L"Glow", nullptr, nullptr, nullptr, 0, false},
         {L"Glow", L"Radius 3 px", L"glowRadius", L"3", st.lyrGlowRadius, false}, {L"Glow", L"Radius 6 px", L"glowRadius", L"6", st.lyrGlowRadius, false},
         {L"Glow", L"Radius 12 px", L"glowRadius", L"12", st.lyrGlowRadius, false},
-        {L"Glow/Colour", L"The letters' own colours", L"glowColor", L"", st.lyrGlowColor.empty() ? 1.f : 0.f, false},
-        {L"Glow/Colour", nullptr, nullptr, nullptr, 0, false},
-        {L"Glow/Colour", L"Pink #E57474", L"glowColor", L"#E57474", isCol(st.lyrGlowColor, 0xE57474u), false},
-        {L"Glow/Colour", L"Rose #D86F70", L"glowColor", L"#D86F70", isCol(st.lyrGlowColor, 0xD86F70u), false},
-        {L"Glow/Colour", L"Green #66EA97", L"glowColor", L"#66EA97", isCol(st.lyrGlowColor, 0x66EA97u), false},
-        {L"Glow/Colour", L"Mint #15FFA2", L"glowColor", L"#15FFA2", isCol(st.lyrGlowColor, 0x15FFA2u), false},
-        {L"Glow/Colour", L"Jade #2EB772", L"glowColor", L"#2EB772", isCol(st.lyrGlowColor, 0x2EB772u), false},
-        {L"Glow/Colour", L"Deep green #1D563C", L"glowColor", L"#1D563C", isCol(st.lyrGlowColor, 0x1D563Cu), false},
-        {L"Glow/Colour", L"Black #000000", L"glowColor", L"#000000", isCol(st.lyrGlowColor, 0x000000u), false},
         {L"Bloom", L"Off", L"bloom", L"0", st.lyrBloom, false}, {L"Bloom", L"15%", L"bloom", L"15", st.lyrBloom, false},
         {L"Bloom", L"30%", L"bloom", L"30", st.lyrBloom, false}, {L"Bloom", L"50%", L"bloom", L"50", st.lyrBloom, false},
         {L"Bloom", nullptr, nullptr, nullptr, 0, false}, {L"Bloom", L"Radius 8 px", L"bloomRadius", L"8", st.lyrBloomRadius, false},
         {L"Bloom", L"Radius 16 px", L"bloomRadius", L"16", st.lyrBloomRadius, false}, {L"Bloom", L"Radius 32 px", L"bloomRadius", L"32", st.lyrBloomRadius, false},
-        {L"Bloom/Colour", L"The letters' own colours", L"bloomColor", L"", st.lyrBloomColor.empty() ? 1.f : 0.f, false},
-        {L"Bloom/Colour", nullptr, nullptr, nullptr, 0, false},
-        {L"Bloom/Colour", L"Pink #E57474", L"bloomColor", L"#E57474", isCol(st.lyrBloomColor, 0xE57474u), false},
-        {L"Bloom/Colour", L"Rose #D86F70", L"bloomColor", L"#D86F70", isCol(st.lyrBloomColor, 0xD86F70u), false},
-        {L"Bloom/Colour", L"Green #66EA97", L"bloomColor", L"#66EA97", isCol(st.lyrBloomColor, 0x66EA97u), false},
-        {L"Bloom/Colour", L"Mint #15FFA2", L"bloomColor", L"#15FFA2", isCol(st.lyrBloomColor, 0x15FFA2u), false},
-        {L"Bloom/Colour", L"Jade #2EB772", L"bloomColor", L"#2EB772", isCol(st.lyrBloomColor, 0x2EB772u), false},
-        {L"Bloom/Colour", L"Deep green #1D563C", L"bloomColor", L"#1D563C", isCol(st.lyrBloomColor, 0x1D563Cu), false},
-        {L"Bloom/Colour", L"Black #000000", L"bloomColor", L"#000000", isCol(st.lyrBloomColor, 0x000000u), false},
         {L"Outline", L"Off", L"outline", L"0", st.lyrOutline, false}, {L"Outline", L"1 px", L"outline", L"1", st.lyrOutline, false},
         {L"Outline", L"0.25 px", L"outline", L"0.25", st.lyrOutline, false}, {L"Outline", L"0.5 px", L"outline", L"0.5", st.lyrOutline, false},
         {L"Outline", L"2 px", L"outline", L"2", st.lyrOutline, false}, {L"Outline", L"3 px", L"outline", L"3", st.lyrOutline, false},
-        {L"Outline/Colour", L"Pink #E57474", L"outlineColor", L"#E57474", isCol(st.lyrOutlineColor, 0xE57474u), false},
-        {L"Outline/Colour", L"Rose #D86F70", L"outlineColor", L"#D86F70", isCol(st.lyrOutlineColor, 0xD86F70u), false},
-        {L"Outline/Colour", L"Green #66EA97", L"outlineColor", L"#66EA97", isCol(st.lyrOutlineColor, 0x66EA97u), false},
-        {L"Outline/Colour", L"Mint #15FFA2", L"outlineColor", L"#15FFA2", isCol(st.lyrOutlineColor, 0x15FFA2u), false},
-        {L"Outline/Colour", L"Jade #2EB772", L"outlineColor", L"#2EB772", isCol(st.lyrOutlineColor, 0x2EB772u), false},
-        {L"Outline/Colour", L"Deep green #1D563C", L"outlineColor", L"#1D563C", isCol(st.lyrOutlineColor, 0x1D563Cu), false},
-        {L"Outline/Colour", L"Black #000000", L"outlineColor", L"#000000", isCol(st.lyrOutlineColor, 0x000000u), false},
         {L"Highlight", L"Off", L"highlight", L"0", st.lyrHighlight, false}, {L"Highlight", L"20%", L"highlight", L"20", st.lyrHighlight, false},
         {L"Highlight", L"35%", L"highlight", L"35", st.lyrHighlight, false}, {L"Highlight", L"60%", L"highlight", L"60", st.lyrHighlight, false},
         {L"Highlight", L"85%", L"highlight", L"85", st.lyrHighlight, false}, {L"Highlight", L"100%", L"highlight", L"100", st.lyrHighlight, false},
         {L"Highlight", nullptr, nullptr, nullptr, 0, false}, {L"Highlight", L"Beat flash", L"beatFlash", nullptr, st.lyrBeatFlash ? 1.f : 0.f, true},
-        {L"Highlight/Colour", L"Pink #E57474", L"highlightColor", L"#E57474", isCol(st.lyrHighlightColor, 0xE57474u), false},
-        {L"Highlight/Colour", L"Rose #D86F70", L"highlightColor", L"#D86F70", isCol(st.lyrHighlightColor, 0xD86F70u), false},
-        {L"Highlight/Colour", L"Green #66EA97", L"highlightColor", L"#66EA97", isCol(st.lyrHighlightColor, 0x66EA97u), false},
-        {L"Highlight/Colour", L"Mint #15FFA2", L"highlightColor", L"#15FFA2", isCol(st.lyrHighlightColor, 0x15FFA2u), false},
-        {L"Highlight/Colour", L"Jade #2EB772", L"highlightColor", L"#2EB772", isCol(st.lyrHighlightColor, 0x2EB772u), false},
-        {L"Highlight/Colour", L"Deep green #1D563C", L"highlightColor", L"#1D563C", isCol(st.lyrHighlightColor, 0x1D563Cu), false},
-        {L"Highlight/Colour", L"Black #000000", L"highlightColor", L"#000000", isCol(st.lyrHighlightColor, 0x000000u), false},
-        {L"Highlight/Beat flash colour", L"Pink #E57474", L"beatFlashColor", L"#E57474", isCol(st.lyrBeatFlashColor, 0xE57474u), false},
-        {L"Highlight/Beat flash colour", L"Rose #D86F70", L"beatFlashColor", L"#D86F70", isCol(st.lyrBeatFlashColor, 0xD86F70u), false},
-        {L"Highlight/Beat flash colour", L"Green #66EA97", L"beatFlashColor", L"#66EA97", isCol(st.lyrBeatFlashColor, 0x66EA97u), false},
-        {L"Highlight/Beat flash colour", L"Mint #15FFA2", L"beatFlashColor", L"#15FFA2", isCol(st.lyrBeatFlashColor, 0x15FFA2u), false},
-        {L"Highlight/Beat flash colour", L"Jade #2EB772", L"beatFlashColor", L"#2EB772", isCol(st.lyrBeatFlashColor, 0x2EB772u), false},
-        {L"Highlight/Beat flash colour", L"Deep green #1D563C", L"beatFlashColor", L"#1D563C", isCol(st.lyrBeatFlashColor, 0x1D563Cu), false},
-        {L"Highlight/Beat flash colour", L"Black #000000", L"beatFlashColor", L"#000000", isCol(st.lyrBeatFlashColor, 0x000000u), false},
         {L"Highlight/Beat flash strength", L"15%", L"beatFlashIntensity", L"15", st.lyrBeatFlashIntensity, false},
         {L"Highlight/Beat flash strength", L"35%", L"beatFlashIntensity", L"35", st.lyrBeatFlashIntensity, false},
         {L"Highlight/Beat flash strength", L"60%", L"beatFlashIntensity", L"60", st.lyrBeatFlashIntensity, false},
@@ -47214,15 +47180,6 @@ void VizLyricsMenu(POINT pt) {
         {L"Beat pop/Length", L"250 ms", L"popMs", L"250", st.lyrPopMs, false},
         {L"Beat pop/Length", L"400 ms", L"popMs", L"400", st.lyrPopMs, false},
         {L"Beat pop/Length", L"600 ms", L"popMs", L"600", st.lyrPopMs, false},
-        {L"Beat pop/Colour", L"None (the line's own colour)", L"popColor", L"", st.lyrPopColor == 0 ? 1.f : 0.f, false},
-        {L"Beat pop/Colour", nullptr, nullptr, nullptr, 0, false},
-        {L"Beat pop/Colour", L"Pink #E57474", L"popColor", L"#E57474", st.lyrPopColor && (st.lyrPopColor & 0xFFFFFFu) == 0xE57474u ? 1.f : 0.f, false},
-        {L"Beat pop/Colour", L"Rose #D86F70", L"popColor", L"#D86F70", st.lyrPopColor && (st.lyrPopColor & 0xFFFFFFu) == 0xD86F70u ? 1.f : 0.f, false},
-        {L"Beat pop/Colour", L"Green #66EA97", L"popColor", L"#66EA97", st.lyrPopColor && (st.lyrPopColor & 0xFFFFFFu) == 0x66EA97u ? 1.f : 0.f, false},
-        {L"Beat pop/Colour", L"Mint #15FFA2", L"popColor", L"#15FFA2", st.lyrPopColor && (st.lyrPopColor & 0xFFFFFFu) == 0x15FFA2u ? 1.f : 0.f, false},
-        {L"Beat pop/Colour", L"Jade #2EB772", L"popColor", L"#2EB772", st.lyrPopColor && (st.lyrPopColor & 0xFFFFFFu) == 0x2EB772u ? 1.f : 0.f, false},
-        {L"Beat pop/Colour", L"Deep green #1D563C", L"popColor", L"#1D563C", st.lyrPopColor && (st.lyrPopColor & 0xFFFFFFu) == 0x1D563Cu ? 1.f : 0.f, false},
-        {L"Beat pop/Colour", L"Black #000000", L"popColor", L"#000000", st.lyrPopColor && (st.lyrPopColor & 0xFFFFFFu) == 0x000000u ? 1.f : 0.f, false},
         {L"Beat pop/Disperse", L"None", L"popDisperse", L"none", st.lyrPopDisperse == 0 ? 1.f : 0.f, false},
         {L"Beat pop/Disperse", L"Wake", L"popDisperse", L"wake", st.lyrPopDisperse == 1 ? 1.f : 0.f, false},
         {L"Beat pop/Disperse", L"Derez", L"popDisperse", L"derez", st.lyrPopDisperse == 2 ? 1.f : 0.f, false},
@@ -47425,7 +47382,39 @@ void VizLyricsMenu(POINT pt) {
         // choices themselves in them rather than behind Every look setting. Tourne, 2026-12-09: "these menus really need
         // more options and submenus to keep the length of menus manageable")
         std::map<std::wstring, HMENU> tops;
+        // (each menu's page on the settings panel: its rows that the menu's own picks don't cover follow them, so the
+        // rest is right there, a level deeper. Tourne, 2026-12-09: "why dont they get deeper submenus with more options
+        // to match the normal right click menu where the settings live?")
+        auto covered = [&](const wchar_t* name) {
+            std::vector<std::wstring> keys;
+            const size_t n = wcslen(name);
+            for (const auto& k : kLook)
+                if (k.key && (!wcscmp(k.menu, name) || (!wcsncmp(k.menu, name, n) && k.menu[n] == L'/')))
+                    keys.push_back(k.key[0] == L'/' ? std::wstring(k.key + 1) : std::wstring(L"lyrics.") + k.key);
+            return keys;
+        };
+        auto pages = [&](HMENU m, const wchar_t* name) {
+            static const struct { const wchar_t *menu, *section; } kPages[] = {
+                {L"Shadow", L"Shadow"}, {L"Glow", L"Glow and Bloom"}, {L"Outline", L"Outline and Highlight"},
+                {L"Highlight", L"Outline and Highlight"}, {L"Background", L"Background and Border"}, {L"Beat pop", L"Beat Pop"},
+                {L"Word pop", L"Word Pop"}, {L"Depth", L"Depth"}, {L"Instrumental", L"Instrumental"}, {L"More sources", L"More Sources"},
+                {L"More sources", L"Untimed"}, {L"Translation", L"Translation"}, {L"Window", L"Place"}, {L"Hide", L"Hiding"},
+            };
+            std::vector<std::wstring> skip = covered(name);
+            // (Glow's page has Bloom's rows too, Outline's Highlight's: each menu takes its own)
+            if (!wcscmp(name, L"Glow")) for (auto k : {L"lyrics.bloom", L"lyrics.bloomRadius", L"lyrics.bloomColor"}) skip.push_back(k);
+            if (!wcscmp(name, L"Outline")) for (auto k : {L"lyrics.highlight", L"lyrics.highlightColor", L"lyrics.beatFlash", L"lyrics.beatFlashColor", L"lyrics.beatFlashIntensity"}) skip.push_back(k);
+            if (!wcscmp(name, L"Highlight")) for (auto k : {L"lyrics.outline", L"lyrics.outlineColor"}) skip.push_back(k);
+            for (const auto& pg : kPages)
+                if (!wcscmp(pg.menu, name)) VizSettingsMenuSection(m, L"Lyrics", pg.section, skip, kGen0, &genPicks);
+            if (!wcscmp(name, L"Bloom")) {
+                std::vector<std::wstring> only = covered(name);
+                for (auto k : {L"lyrics.glow", L"lyrics.glowRadius", L"lyrics.glowColor"}) only.push_back(k);
+                VizSettingsMenuSection(m, L"Lyrics", L"Glow and Bloom", only, kGen0, &genPicks);
+            }
+        };
         auto place = [&](HMENU m, const wchar_t* name) {
+            pages(m, name);
             if (const wchar_t* slash = wcschr(name, L'/')) {
                 auto it = tops.find(std::wstring(name, slash));
                 if (it != tops.end()) return (void)AppendMenuW(it->second, MF_POPUP, (UINT_PTR)m, slash + 1);
@@ -47463,6 +47452,20 @@ void VizLyricsMenu(POINT pt) {
             AppendMenuW(sub, MF_STRING | (on ? MF_CHECKED : 0), kLook0 + i, p.label);
         }
         if (sub) place(sub, subName);
+        static const std::pair<const wchar_t*, const wchar_t*> kLookPages[] = {{L"Words, colours and pace", L"Look"}, {L"Glass Frame look", L"Glass Frame Look"}};
+        for (const auto& pg : kLookPages) {
+            HMENU m = CreatePopupMenu();
+            if (VizSettingsMenuSection(m, L"Lyrics", pg.second, {}, kGen0, &genPicks)) InsertMenuW(look, 0, MF_BYPOSITION | MF_POPUP, (UINT_PTR)m, pg.first);
+            else DestroyMenu(m);
+        }
+        if (auto it = tops.find(L"Window"); it != tops.end())
+            for (const wchar_t* pgName : {L"Performance", L"Scripts"}) {
+                HMENU m = CreatePopupMenu();
+                if (VizSettingsMenuSection(m, L"Lyrics", pgName, {}, kGen0, &genPicks)) {
+                    AppendMenuW(it->second, MF_SEPARATOR, 0, nullptr);
+                    AppendMenuW(it->second, MF_POPUP, (UINT_PTR)m, pgName);
+                } else DestroyMenu(m);
+            }
         AppendMenuW(look, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(look, MF_STRING, kLookSettings, L"Every look setting...");
         InsertMenuW(menu, GetMenuItemCount(menu) - 1, MF_BYPOSITION | MF_POPUP, (UINT_PTR)look, L"Look");
@@ -47477,6 +47480,7 @@ void VizLyricsMenu(POINT pt) {
         AppendMenuW(tags, MF_STRING | (VizTagOwn(1) ? 0 : MF_GRAYED), kTagHome1, L"Translation tag: back beside the lyrics");
         AppendMenuW(tags, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(tags, MF_STRING, kTagLook, L"How the tags look (colour, font, outline, panel)...");
+        VizSettingsMenuSection(tags, L"Lyrics", L"Tags", {}, kGen0, &genPicks);
         AppendMenuW(menu, MF_POPUP, (UINT_PTR)tags, L"Tags");
     }
     {
@@ -47492,6 +47496,7 @@ void VizLyricsMenu(POINT pt) {
         AppendMenuW(refl, MF_STRING | (g_settings.lyrReflMode == 1 ? MF_CHECKED : 0), kReflBlock, L"Mirror the whole block (not each line)");
         AppendMenuW(refl, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(refl, MF_STRING, kReflLook, L"How the reflections look (strength, reach, colour, ripple)...");
+        VizSettingsMenuSection(refl, L"Lyrics", L"Reflection", {}, kGen0, &genPicks);
         AppendMenuW(menu, MF_POPUP, (UINT_PTR)refl, L"Reflection");
     }
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
@@ -47514,7 +47519,8 @@ void VizLyricsMenu(POINT pt) {
         swprintf_s(b, L"%g", v);
         return std::wstring(b);
     };
-    if (id == kLock) VizWriteSetting(L"lyrics.locked", g_settings.lyricsLocked ? L"0" : L"1");
+    if (VizSettingsMenuPick(id, kGen0, genPicks, pt)) {
+    } else if (id == kLock) VizWriteSetting(L"lyrics.locked", g_settings.lyricsLocked ? L"0" : L"1");
     else if (id == kTagShow) VizWriteSetting(L"lyrics.sourceTag", g_settings.lyrSourceTag ? L"0" : L"1");
     else if (id == kTagLook) VizLyricsSettingsOpen(pt, L"Tags");
     else if (id == kReflLook) VizLyricsSettingsOpen(pt, L"Reflection");
@@ -68931,8 +68937,12 @@ LRESULT CALLBACK QpWndProc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
                 GetWindowRect(w, &wr);
                 bool pressedOutside = !PtInRect(&wr, c) && ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON)) & 0x8000);
                 // While a value is typed only a click outside closes it (the foreground can move for a
-                // moment under it: a recorder's badge, another program's window coming up).
-                if ((s_qpWasActive && !ours && !s_qpEdit) || pressedOutside) {
+                // moment under it: a recorder's badge, another program's window coming up). The foreground
+                // moving closes it only inside Tourne Desktop, whose tiling moves it with the pointer; in
+                // Windhawk the pointer leaving never does, only a click outside (Tourne, 2026-12-09: "the
+                // windhawk builds settings panels shouldnt close when a cursor moves off of them").
+                static const bool inDesktop = GetProcAddress(GetModuleHandleW(nullptr), "TourneTableRefresh") != nullptr;  // (VizInDesktop)
+                if ((inDesktop && s_qpWasActive && !ours && !s_qpEdit) || pressedOutside) {
                     WCHAR cls[64] = {};
                     if (fg) GetClassNameW(fg, cls, ARRAYSIZE(cls));
                     Wh_Log(L"[Quick] panel away: %s", pressedOutside ? L"a click outside" : cls);
@@ -69044,6 +69054,166 @@ bool QpLoadPlace(RECT* out) {
 void VizWriteSetting(const wchar_t* key, const std::wstring& value) {
     for (int i = 0; i < (int)ARRAYSIZE(kSettingsInfo); i++)
         if (!wcscmp(kSettingsInfo[i].key, key)) return QpSet(i, value, true);
+}
+
+// ---- Settings as menus (declared before the lyrics menu) ----
+// A number as a menu shows it: no trailing zeros.
+std::wstring VizMenuNum(float v) {
+    wchar_t b[32];
+    swprintf_s(b, L"%.2f", v);
+    std::wstring t = b;
+    while (!t.empty() && t.back() == L'0') t.pop_back();
+    if (!t.empty() && t.back() == L'.') t.pop_back();
+    return t == L"-0" ? L"0" : t;
+}
+// A row's unit from its name, "Size (%)" -> "%", "Gap (px)" -> " px"; and its name without it.
+std::wstring VizMenuUnit(const std::wstring& name) {
+    const size_t o = name.rfind(L" (");
+    if (o == std::wstring::npos || name.back() != L')') return L"";
+    const std::wstring u = name.substr(o + 2, name.size() - o - 3);
+    return u == L"%" ? u : L" " + u;
+}
+std::wstring VizMenuBare(const std::wstring& name) {
+    const size_t o = name.rfind(L" (");
+    return o != std::wstring::npos && name.back() == L')' ? name.substr(0, o) : name;
+}
+// A number row's choices: its range in steps (rounded to whole, five or ten), else multiples of its default; its
+// default and its value now always among them.
+std::vector<float> VizMenuSteps(int i, float now) {
+    std::vector<float> v;
+    const float def = (float)_wtof(kSettingsInfo[i].def);
+    VizLimits L{};
+    const bool has = VizLimitsOf(kSettingsInfo[i].key, &L);
+    auto nice = [](float x, float range) {
+        const float q = range >= 400.f ? 50.f : range >= 200.f ? 10.f : range >= 50.f ? 5.f : range >= 10.f ? 1.f : range >= 2.f ? 0.25f : 0.05f;
+        return roundf(x / q) * q;
+    };
+    if (has && std::isfinite(L.hi) && L.hi > L.lo && L.hi - L.lo <= 100000.f) {
+        for (int k = 0; k <= 6; k++) v.push_back(nice(L.lo + (L.hi - L.lo) * k / 6.f, L.hi - L.lo));
+    } else {
+        const float base = def != 0.f ? fabsf(def) : now != 0.f ? fabsf(now) : 1.f;
+        for (float m : {0.f, 0.5f, 1.f, 1.5f, 2.f, 3.f, 5.f}) v.push_back(nice(base * m, base * 5.f));
+        if (has) for (auto& x : v) x = std::max(x, L.lo);
+    }
+    v.push_back(def), v.push_back(now);
+    std::sort(v.begin(), v.end());
+    v.erase(std::unique(v.begin(), v.end(), [](float a, float b) { return fabsf(a - b) < 0.001f; }), v.end());
+    return v;
+}
+// One row as a menu item (or a submenu of its values), under its name `shown`.
+void VizSettingsMenuRow(HMENU m, int i, const std::wstring& shown, UINT base, std::vector<VizSetPick>* picks) {
+    const VizSettingInfo& st = kSettingsInfo[i];
+    const std::wstring now = QpValue(i);
+    auto pick = [&](const std::wstring& v, bool keepAlpha = false, bool open = false) {
+        picks->push_back({i, v, keepAlpha, open});
+        return base + (UINT)picks->size() - 1;
+    };
+    if (st.kind == 0) {
+        const bool on = QpOn(now);
+        AppendMenuW(m, MF_STRING | (on ? MF_CHECKED : 0), pick(on ? L"0" : L"1"), shown.c_str());
+    } else if (st.kind == 3) {
+        HMENU sub = CreatePopupMenu();
+        std::wstring nowLabel = now;
+        for (const auto& [v, label] : QpOptions(i)) {
+            AppendMenuW(sub, MF_STRING | (v == now ? MF_CHECKED : 0), pick(v), label.c_str());
+            if (v == now) nowLabel = label;
+        }
+        AppendMenuW(m, MF_POPUP, (UINT_PTR)sub, (shown + L": " + nowLabel).c_str());
+    } else if (st.kind == 1) {
+        const float cur = now.empty() ? (float)_wtof(st.def) : (float)_wtof(now.c_str()), def = (float)_wtof(st.def);
+        const std::wstring unit = VizMenuUnit(st.name);
+        HMENU sub = CreatePopupMenu();
+        for (float v : VizMenuSteps(i, cur)) {
+            std::wstring label = VizMenuNum(v) + unit + (fabsf(v - def) < 0.001f ? L"  (default)" : L"");
+            AppendMenuW(sub, MF_STRING | (fabsf(v - cur) < 0.001f ? MF_CHECKED : 0), pick(VizMenuNum(v)), label.c_str());
+        }
+        AppendMenuW(m, MF_POPUP, (UINT_PTR)sub, (VizMenuBare(shown) + L": " + VizMenuNum(cur) + unit).c_str());
+    } else if (st.kind == 4) {
+        // Yours first (as it is, its opacity too), then none where a row can be empty, then the palette. A palette
+        // colour keeps your colour's opacity (Tourne, 2026-12-09: "why do i have to repick my set colors?", and
+        // "someone should still be able to set white if they want it").
+        static const struct { const wchar_t* name; const wchar_t* hex; uint32_t rgb; } kPalette[] = {
+            {L"Pink", L"#E57474", 0xE57474}, {L"Rose", L"#D86F70", 0xD86F70}, {L"Green", L"#66EA97", 0x66EA97}, {L"Mint", L"#15FFA2", 0x15FFA2},
+            {L"Jade", L"#2EB772", 0x2EB772}, {L"Deep green", L"#1D563C", 0x1D563C}, {L"Ground", L"#121C21", 0x121C21},
+            {L"White", L"#FFFFFF", 0xFFFFFF}, {L"Black", L"#000000", 0x000000},
+        };
+        const uint32_t argb = VizLyricArgb(now, 0x01000000u);
+        const bool set = !now.empty() && argb != 0x01000000u;
+        HMENU sub = CreatePopupMenu();
+        bool inPalette = false;
+        for (const auto& c : kPalette) inPalette = inPalette || (set && (argb & 0xFFFFFFu) == c.rgb);
+        if (set) AppendMenuW(sub, MF_STRING | (inPalette ? 0 : MF_CHECKED), pick(now), (L"Yours: " + now).c_str());
+        if (!*st.def) AppendMenuW(sub, MF_STRING | (now.empty() ? MF_CHECKED : 0), pick(L""), L"None (its own)");
+        AppendMenuW(sub, MF_SEPARATOR, 0, nullptr);
+        for (const auto& c : kPalette)
+            AppendMenuW(sub, MF_STRING | (set && (argb & 0xFFFFFFu) == c.rgb ? MF_CHECKED : 0), pick(c.hex, true),
+                        (std::wstring(c.name) + L"  " + c.hex).c_str());
+        AppendMenuW(m, MF_POPUP, (UINT_PTR)sub, (shown + L": " + (now.empty() ? std::wstring(L"none") : now)).c_str());
+    } else {
+        AppendMenuW(m, MF_STRING, pick(L"", false, true), (shown + L"...").c_str());
+    }
+}
+// Every row of a page that `skip` doesn't hold, after a line when the menu has items already. A long page's rows that
+// share their first words (Source Tag ..., Picture ...) go in a submenu of those words. How many rows it added.
+int VizSettingsMenuSection(HMENU into, const wchar_t* group, const wchar_t* section, const std::vector<std::wstring>& skip, UINT base,
+                           std::vector<VizSetPick>* picks) {
+    std::vector<int> rows;
+    for (int i = 0; i < (int)ARRAYSIZE(kSettingsInfo); i++)
+        if (!wcscmp(kSettingsInfo[i].group, group) && !wcscmp(kSettingsInfo[i].section ? kSettingsInfo[i].section : L"", section) &&
+            std::find(skip.begin(), skip.end(), kSettingsInfo[i].key) == skip.end())
+            rows.push_back(i);
+    if (rows.empty()) return 0;
+    if (GetMenuItemCount(into) > 0) AppendMenuW(into, MF_SEPARATOR, 0, nullptr);
+    auto words = [](const std::wstring& n, int k) {
+        size_t at = 0;
+        for (int w = 0; w < k; w++) {
+            at = n.find(L' ', at + (w ? 1 : 0));
+            if (at == std::wstring::npos) return std::wstring();
+        }
+        return n.substr(0, at);
+    };
+    const bool groupIt = rows.size() > 12;
+    for (size_t j = 0; j < rows.size();) {
+        const std::wstring name = kSettingsInfo[rows[j]].name;
+        bool grouped = false;
+        for (int w = 2; groupIt && w >= 1 && !grouped; w--) {
+            const std::wstring pre = words(name, w);
+            if (pre.empty()) continue;
+            size_t k = j;
+            while (k < rows.size() && !wcsncmp(kSettingsInfo[rows[k]].name, (pre + L" ").c_str(), pre.size() + 1)) k++;
+            if (k - j < 3) continue;
+            HMENU g = CreatePopupMenu();
+            for (size_t r = j; r < k; r++) {
+                std::wstring rest = std::wstring(kSettingsInfo[rows[r]].name).substr(pre.size() + 1);
+                if (!rest.empty()) rest[0] = towupper(rest[0]);
+                VizSettingsMenuRow(g, rows[r], rest, base, picks);
+            }
+            AppendMenuW(into, MF_POPUP, (UINT_PTR)g, pre.c_str());
+            j = k, grouped = true;
+        }
+        if (!grouped) VizSettingsMenuRow(into, rows[j], name, base, picks), j++;
+    }
+    return (int)rows.size();
+}
+bool VizSettingsMenuPick(UINT id, UINT base, const std::vector<VizSetPick>& picks, POINT pt) {
+    if (id < base || id >= base + (UINT)picks.size()) return false;
+    const VizSetPick& p = picks[id - base];
+    if (p.open) {
+        g_qpOpenGroup = kSettingsInfo[p.info].group, g_qpOpenSection = kSettingsInfo[p.info].section ? kSettingsInfo[p.info].section : L"";
+        if (!VizQuickPanelOpen(pt)) g_qpOpenGroup.clear(), g_qpOpenSection.clear();
+        return true;
+    }
+    std::wstring v = p.value;
+    if (p.keepAlpha && v.size() == 7) {
+        const uint32_t a = VizLyricArgb(QpValue(p.info), 0xFF000000u) >> 24;
+        if (a && a != 0xFF) {
+            wchar_t b[16];
+            swprintf_s(b, L"#%02X%s", a, v.c_str() + 1);
+            v = b;
+        }
+    }
+    QpSet(p.info, v, true);
+    return true;
 }
 
 // Opens the panel at a point (screen pixels). Message thread.
@@ -69967,6 +70137,9 @@ std::wstring VizExportFullStyle(const std::wstring& name) {
 namespace {  // (the lyrics editor's, further on)
 std::wstring LeFolder();
 std::wstring LeSafeName(std::wstring const& typed);
+std::wstring LeGet(const std::wstring& text, const wchar_t* key);
+std::wstring LeShareClean(const std::wstring& text, bool* removed);
+std::wstring LeWithoutLook(const std::wstring& text, std::vector<std::pair<std::wstring, std::wstring>>* look);
 }  // namespace
 
 // A full style's inlined lyric animation: written to your animations folder under the style's name, and the lyrics set
@@ -70547,7 +70720,7 @@ void VizStylesServe(SOCKET c) {
     reply("200 OK", "{\"ok\":true,\"asking\":true}", true);
 }
 
-bool VizImportSetup(HWND owner, const std::wstring& given, unsigned boxes, bool fromFile, bool setupStep);
+bool VizImportSetup(HWND owner, const std::wstring& given, unsigned boxes, bool fromFile, bool setupStep = false, bool picked = false);
 
 // The message thread: the prompt, then the full style flow (a backup, the style laid over yours, Set up this style for
 // your screen), or Studio's page with it beside yours.
@@ -70569,7 +70742,9 @@ void VizStyleOffer(const std::wstring& text, bool studio) {
 
 // Imports a setup (a code, a file's text, a community one) into the parts both it and the ticked boxes
 // have, shows it, and keeps it only if asked to; otherwise everything goes back as it was.
-bool VizImportSetup(HWND owner, const std::wstring& given, unsigned boxes, bool fromFile, bool setupStep = false) {
+// picked: a card clicked in the Style Editor's Setups tab, which is the asking (a full backup of yours goes straight on,
+// then Keep or No).
+bool VizImportSetup(HWND owner, const std::wstring& given, unsigned boxes, bool fromFile, bool setupStep, bool picked) {
     VizSetup s = VizParseSetup(VizSetupText(given));
     if (!s.ok) {
         MessageBoxW(owner, L"That isn't a Tourne'Table setup. Copy a TT2: code, or open a .ttstyle file.", L"Tourne'Table",
@@ -70579,12 +70754,16 @@ bool VizImportSetup(HWND owner, const std::wstring& given, unsigned boxes, bool 
     if (s.personal && fromFile) {  // (a full backup of this PC: all of it, whatever boxes are ticked)
         std::wstring ask = L"Put back your full backup" + (s.name.empty() ? std::wstring() : L" \"" + s.name + L"\"") +
                            L"?\n\nIt sets every setting, your placements, lyrics, PC settings and quick menu choices included.";
-        if (MessageBoxW(owner, ask.c_str(), L"Tourne'Table", MB_YESNO | MB_ICONQUESTION) != IDYES) return false;
+        if (!picked && MessageBoxW(owner, ask.c_str(), L"Tourne'Table", MB_YESNO | MB_ICONQUESTION) != IDYES) return false;
         VizBackupWrite(L"Before " + (s.name.empty() ? std::wstring(L"a full backup") : s.name), true);
         const std::wstring before = VizExportPersonal(L"");
         VizApplyPersonal(s);
         ApplySettingsChanged();
-        if (MessageBoxW(owner, L"Keep it? No puts everything back as it was.", L"Tourne'Table", MB_YESNO | MB_ICONQUESTION) == IDYES)
+        const std::wstring keep = picked ? L"Keep \"" + (s.name.empty() ? std::wstring(L"this setup") : s.name) +
+                                               L"\"?\n\nIt's on now: every setting, your placements and quick choices included. No puts "
+                                               L"everything back as it was, and your setup from before is kept in Backups as well."
+                                         : L"Keep it? No puts everything back as it was.";
+        if (MessageBoxW(owner, keep.c_str(), L"Tourne'Table", MB_YESNO | MB_ICONQUESTION) == IDYES)
             return true;
         VizApplyPersonal(VizParseSetup(before));
         ApplySettingsChanged();
@@ -71115,7 +71294,8 @@ struct VizTile {
     float scopeWinMs = 24, scopeGain = 1;
 };
 std::vector<VizTile> s_tilesMine, s_tilesCommunity;
-int s_tilesTab = 0;  // 0 mine, 1 community
+int s_tilesTab = 0;  // 0 mine, 1 community, 2 lyric animations, 3 full setups (2 and 3: the pages' cards only)
+constexpr int kTilesTabs = 4;
 int s_tilesScroll = 0, s_tilesHover = -1, s_tilesTrying = -1;
 std::atomic<int> s_communityState{0};  // 0 not asked, 1 fetching, 2 here, 3 failed
 std::mutex s_communityMutex;
@@ -71403,7 +71583,10 @@ void TileDraw(TileCanvas& cv, VizTile& t, int ox, int oy, int tw, int th, float 
     }
 }
 
-std::vector<VizTile>& TilesNow() { return s_tilesTab ? s_tilesCommunity : s_tilesMine; }
+std::vector<VizTile>& TilesNow() {
+    static std::vector<VizTile> s_noTiles;  // (Lyrics and Setups have no tiles of their own: the pages draw them)
+    return s_tilesTab == 0 ? s_tilesMine : s_tilesTab == 1 ? s_tilesCommunity : (s_noTiles.clear(), s_noTiles);
+}
 
 void TilesLoadMine() {
     s_tilesMine.clear();
@@ -71649,20 +71832,22 @@ void TilesPaint(HWND w, HDC target) {
     // The tab strip last, over a cleared band, so tiles scrolled up go under it rather than through it.
     vizlook::Fill(dc, {0, 0, rc.right, TilesTabH(w)}, vizlook::kGround);
     vizlook::Fill(dc, {0, TilesTabH(w) - 1, rc.right, TilesTabH(w)}, vizlook::kEdge);
-    const wchar_t* tabs[2] = {L"My Styles", L"Community"};
-    for (int k = 0; k < 2; k++) {
-        RECT tr = {k * rc.right / 2, 0, (k + 1) * rc.right / 2, TilesTabH(w)};
+    // (Tourne, 2026-12-09: "can we add lyric styles and full setups to the editor as new tabs")
+    const wchar_t* tabs[kTilesTabs] = {L"My Styles", L"Community", L"Lyrics", L"Setups"};
+    for (int k = 0; k < kTilesTabs; k++) {
+        RECT tr = {k * rc.right / kTilesTabs, 0, (k + 1) * rc.right / kTilesTabs, TilesTabH(w)};
         std::wstring tab = QpCaps(tabs[k]);
         SetTextColor(dc, k == s_tilesTab ? vizlook::kNeon : vizlook::kDim);
         DrawTextW(dc, tab.c_str(), -1, &tr, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
         if (k == s_tilesTab) {
-            RECT ul = {tr.left + TilesPx(w, 20), tr.bottom - std::max(2, s_qpLook.s), tr.right - TilesPx(w, 20), tr.bottom};
+            RECT ul = {tr.left + TilesPx(w, 10), tr.bottom - std::max(2, s_qpLook.s), tr.right - TilesPx(w, 10), tr.bottom};
             vizlook::Fill(dc, ul, vizlook::kNeon);
         }
     }
     std::wstring empty;
     if (v.empty())
-        empty = s_tilesTab == 0 ? L"No styles saved yet: set one up below and press Save."
+        empty = s_tilesTab >= 2 ? (VizCardsOn() ? L"" : L"Lyrics and Setups show the styles page's cards, which need Edge's WebView2.")
+              : s_tilesTab == 0 ? L"No styles saved yet: set one up below and press Save."
               : s_communityState.load() == 1 ? L"Getting the community's styles..."
               : s_communityState.load() == 3 ? L"Couldn't reach the styles page. Try again later." : L"";
     if (!empty.empty()) {
@@ -71776,6 +71961,73 @@ std::wstring MineJson() {
     }
     return j + L"]}";
 }
+// Your lyric animations for the Lyrics tab: each .ttlyrics in your animations folder, by name (the file's own name).
+std::vector<std::pair<std::wstring, std::wstring>> LyricsMine() {  // (name, its file)
+    std::vector<std::pair<std::wstring, std::wstring>> out;
+    const std::wstring folder = LeFolder();
+    WIN32_FIND_DATAW fd;
+    HANDLE h = folder.empty() ? INVALID_HANDLE_VALUE : FindFirstFileW((folder + L"\\*.ttlyrics").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return out;
+    do {
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+        std::wstring n = fd.cFileName;
+        if (n.size() <= 9) continue;
+        out.emplace_back(n.substr(0, n.size() - 9), folder + L"\\" + fd.cFileName);
+    } while (FindNextFileW(h, &fd) && out.size() < 300);
+    FindClose(h);
+    std::sort(out.begin(), out.end(), [](auto const& a, auto const& b) { return _wcsicmp(a.first.c_str(), b.first.c_str()) < 0; });
+    return out;
+}
+std::wstring LyricsMineJson() {
+    std::wstring j = L"{\"lyricsMine\":[";
+    bool first = true;
+    for (auto const& [name, path] : LyricsMine()) {
+        std::wstring text;
+        if (!VizReadTextFile(path, &text, 256 * 1024)) continue;
+        j += (first ? L"" : L",") + std::wstring(L"{\"name\":\"") + Esc(name) + L"\",\"text\":\"" + Esc(text) + L"\"}";
+        first = false;
+    }
+    return j + L"]}";
+}
+// Your saved setups for the Setups tab: the backups folder's, newest first, but for the automatic "Before ..." ones.
+std::vector<VizBackupFile> SetupsMine() {
+    std::vector<VizBackupFile> out;
+    for (auto& b : VizBackupsList())
+        if (b.name.rfind(L"Before ", 0) != 0 && out.size() < 100) out.push_back(std::move(b));
+    return out;
+}
+// A saved setup as the page gets it: only what a full style would carry (its look, motion and extras, the quick choices
+// outside Place, its lyric animation), never its placements, keys, paths, devices or kept values. The setup itself stays
+// here: a click on its card reads the file again.
+std::wstring SetupForPage(const VizSetup& s, const std::wstring& name) {
+    std::wstring t = L"Tourne'Table setup 1\nbuild=" + s.build + L"\nname=" + VizOneLine(name) + L"\nparts=look,motion,extras\nfull=1\n";
+    for (auto const& [key, value] : s.values) {
+        if (key.rfind(L"kept.", 0) == 0) continue;
+        if (key.rfind(L"quick.", 0) == 0) {
+            const unsigned part = VizQuickPartOf(key.substr(6));
+            if (part && !(part & kPartPlace) && !VizNeverShared(key.substr(6), value)) t += key + L"=" + VizOneLine(value) + L"\n";
+            continue;
+        }
+        const VizSetupKey* k = VizSetupKeyOf(key);
+        if (k && k->travels == kTravelStyle && !VizNeverShared(key, value)) t += key + L"=" + VizOneLine(value) + L"\n";
+    }
+    for (auto const& line : s.anim) t += L"anim=" + line + L"\n";
+    return t;
+}
+std::wstring SetupsMineJson() {
+    std::wstring j = L"{\"setupsMine\":[";
+    bool first = true;
+    VizNeverSharedTest();
+    for (auto const& b : s_neverSharedOk ? SetupsMine() : std::vector<VizBackupFile>{}) {
+        std::wstring text;
+        if (!VizReadTextFile(b.path, &text, 1024 * 1024)) continue;
+        const VizSetup s = VizParseSetup(text);
+        if (!s.ok) continue;
+        j += (first ? L"" : L",") + std::wstring(L"{\"name\":\"") + Esc(b.name) + L"\",\"text\":\"" + Esc(SetupForPage(s, b.name)) + L"\"}";
+        first = false;
+    }
+    return j + L"]}";
+}
 // The person's own cursors (Windows' cursor scheme, Control Panel > Cursors), for the page in this editor: its Glass
 // Frame previews draw a pretend pointer and grab the drifting window with a hand, which were the page's and Chromium's
 // own (Tourne, 2026-12-09: "can the hand and cursor in the editor use my cursors look"). Each as a PNG data URL at
@@ -71874,8 +72126,11 @@ void Show(HWND w, bool again = false) {
     if (!view || (shownTab == s_tilesTab && !again)) return;
     shownTab = s_tilesTab;
     // (the minute in it, so a page changed since is read fresh rather than from GitHub's ten-minute cache)
-    view->Navigate((std::wstring(kPage) + (s_tilesTab ? L"?embed=table" : L"?embed=table&mine=1") + L"&m=" +
-                    std::to_wstring((unsigned long long)time(nullptr) / 60)).c_str());
+    // (My Styles and Community: the Styles page; Lyrics: the Lyrics page, your animations then the community's; Setups: the
+    // Styles page's full styles, your saved setups first)
+    const wchar_t* at = s_tilesTab == 0 ? L"?embed=table&mine=1" : s_tilesTab == 2 ? L"lyrics.html?embed=table&mine=1"
+                      : s_tilesTab == 3 ? L"?embed=table&setups=1" : L"?embed=table";
+    view->Navigate((std::wstring(kPage) + at + L"&m=" + std::to_wstring((unsigned long long)time(nullptr) / 60)).c_str());
     (void)w;
 }
 void Stop() {
@@ -71973,14 +72228,18 @@ void Start(HWND w) {
                                                  return S_OK;
                                              }).Get(),
                                          &tok);
-            // What the page says: "mine" (send it My Styles) or "pick\n<mine|community>\n<name>\n<text>". Anything else is
-            // ignored; a picked text is read as any pasted style is, and nothing is put on unless it reads as one.
+            // What the page says: "mine", "lyricsmine" or "setupsmine" (send it yours), or
+            // "pick\n<mine|community|lyricsmine|lyrics|setupmine|setup>\n<name>\n<text>". Anything else is ignored; a
+            // picked text is read as any pasted style or shared animation is, and nothing is put on unless it reads as one.
+            // Yours (mine, lyricsmine, setupmine) are found again here by name: the page's text for them isn't used.
             view->add_WebMessageReceived(Make<ICoreWebView2WebMessageReceivedEventHandler, ICoreWebView2*, ICoreWebView2WebMessageReceivedEventArgs*>(
                                              [host](ICoreWebView2* v, ICoreWebView2WebMessageReceivedEventArgs* a) -> HRESULT {
                                                  LPWSTR said = nullptr;
                                                  std::wstring w;
                                                  if (a && SUCCEEDED(a->TryGetWebMessageAsString(&said)) && said) w = said, CoTaskMemFree(said);
                                                  if (w == L"mine") return v->PostWebMessageAsJson(MineJson().c_str()), S_OK;
+                                                 if (w == L"lyricsmine") return v->PostWebMessageAsJson(LyricsMineJson().c_str()), S_OK;
+                                                 if (w == L"setupsmine") return v->PostWebMessageAsJson(SetupsMineJson().c_str()), S_OK;
                                                  if (w == L"cursors") return v->PostWebMessageAsJson(CursorsJson().c_str()), S_OK;
                                                  if (w == L"tipoff") return PostMessageW(host, kMsgTip, 0, 0), S_OK;
                                                  if (w.rfind(L"tip\n", 0) == 0 && w.size() < 16 * 1024)
@@ -72016,12 +72275,81 @@ void Start(HWND w) {
     if (FAILED(hr)) hr = makeEnv(true, 0, data, opts.Get(), onEnv.Get());
     if (FAILED(hr)) fail(L"its browser", hr);
 }
+// A lyric animation picked in the Lyrics tab: your lyrics play it at once, then Keep or No (No puts everything back as
+// it was). Yours plays from its own file; a community one is cleaned as the Animation editor's Take cleans one, its
+// sharer's Lyrics look left out, and written to your animations folder (kept there only if you keep it).
+void TryLyrics(HWND owner, bool mine, const std::wstring& name, const std::wstring& text) {
+    std::wstring path;
+    bool made = false, removed = false, hadLook = false;
+    if (mine) {
+        for (auto const& [n, p] : LyricsMine())
+            if (n == name) path = p;
+        if (path.empty()) return;
+    } else {
+        std::wstring clean = text;
+        clean.erase(std::remove(clean.begin(), clean.end(), L'\r'), clean.end());
+        if (LeGet(clean, L"unit").empty() && LeGet(clean, L"in.ms").empty() && LeGet(clean, L"glyph").empty()) return;
+        clean = LeShareClean(clean, &removed);
+        std::vector<std::pair<std::wstring, std::wstring>> look;
+        clean = LeWithoutLook(clean, &look);
+        hadLook = !look.empty();
+        const std::wstring folder = LeFolder();
+        std::wstring stem = LeSafeName(name);
+        if (folder.empty() || stem.empty()) return;
+        CreateDirectoryW(folder.c_str(), nullptr);
+        for (int n = 1; n < 50; n++) {  // (one of yours with its name and other words in it stays: this one gets a number)
+            path = folder + L"\\" + stem + (n == 1 ? std::wstring() : L" (" + std::to_wstring(n) + L")") + L".ttlyrics";
+            std::wstring there;
+            if (!VizReadTextFile(path, &there, 256 * 1024)) break;
+            there.erase(std::remove(there.begin(), there.end(), L'\r'), there.end());
+            if (there == clean) break;
+        }
+        made = GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES;
+        if (made) VizWriteTextFile(path, clean);
+    }
+    TilesSnapshot();
+    VizWriteSetting(L"lyrics.animationFile", path);
+    if (!g_setupLayerLoaded) VizSetupLoad();
+    g_setupLayer[L"lyrics.animation"] = L"file";
+    VizSetupSave();
+    ApplySettingsChanged();
+    std::wstring ask = L"Keep the lyric animation \"" + name + L"\"?\n\nYour lyrics play it now. No puts yours back.";
+    if (hadLook) ask += L"\n\nIt came with its sharer's Lyrics look (colours, font, glow...): that stays out, yours stays.";
+    if (removed) ask += L"\n\nLines in it that could run code or go online were left out.";
+    if (made) ask += L"\n\nKept, it's among your animations (the Animation editor's list).";
+    if (MessageBoxW(owner, ask.c_str(), L"Tourne'Table", MB_YESNO | MB_ICONQUESTION) == IDYES) {
+        s_tilesHaveSnapshot = false;  // (what's on now stays)
+        s_tilesTrying = -1;
+    } else {
+        TilesRestore();
+        if (made) DeleteFileW(path.c_str());
+    }
+    if (g_styleEditorWnd) EditorSync(g_styleEditorWnd);
+}
+
 // A card picked on the page: tried as a tile's click was (on now, then Keep or No).
 void Pick(HWND w, std::wstring* said) {
     std::unique_ptr<std::wstring> hold(said);
     const size_t a = said->find(L'\n'), b = a == std::wstring::npos ? a : said->find(L'\n', a + 1);
     if (b == std::wstring::npos) return;
     const std::wstring kind = said->substr(0, a), name = said->substr(a + 1, b - a - 1), text = said->substr(b + 1);
+    const HWND owner = GetAncestor(w, GA_ROOT);
+    if (kind == L"lyricsmine" || kind == L"lyrics") return TryLyrics(owner, kind == L"lyricsmine", name, text);
+    if (kind == L"setupmine") {  // (one of your saved setups: every setting, placements included, as Backups puts one back)
+        for (auto const& b : SetupsMine()) {
+            if (b.name != name) continue;
+            std::wstring file;
+            if (VizReadTextFile(b.path, &file, 1024 * 1024)) VizImportSetup(owner, file, kPartsAll, true, false, true);
+            break;
+        }
+        if (g_styleEditorWnd) EditorSync(g_styleEditorWnd);
+        return;
+    }
+    if (kind == L"setup") {  // (a community full style: a backup of yours first, then Keep or No, or Set up for my screen)
+        if (VizParseSetup(text).ok) VizImportSetup(owner, text, kPartsAll, false);
+        if (g_styleEditorWnd) EditorSync(g_styleEditorWnd);
+        return;
+    }
     VizTile t;
     t.name = name.substr(0, 80);
     if (kind == L"mine") {
@@ -72035,7 +72363,6 @@ void Pick(HWND w, std::wstring* said) {
         s_tilesTab = 1, s_tilesCommunity.assign(1, t);
     }
     TilesKeep(0);
-    (void)w;
 }
 }  // namespace vizcards
 bool VizCardsOn() { return vizcards::On(); }
@@ -72125,7 +72452,7 @@ LRESULT CALLBACK TilesProc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
             if (p.y < TilesTabH(w)) {
                 RECT rc;
                 GetClientRect(w, &rc);
-                int tab = p.x < rc.right / 2 ? 0 : 1;
+                int tab = std::clamp((int)(p.x * kTilesTabs / std::max(1L, rc.right)), 0, kTilesTabs - 1);
                 if (tab != s_tilesTab) {
                     TilesRestore();
                     s_tilesTab = tab;
