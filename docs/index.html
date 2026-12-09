@@ -339,6 +339,29 @@ const CURVES = {
   knee: x => x <= 0.7 ? x : 0.7 + 0.3 * Math.tanh((x - 0.7) / 0.3),
 };
 
+// A text's box (Now Playing, the Readout): its fill, padding, corners and border.
+function textBox(V, k, num) {
+  return { fill: rgba(V[k + 'Color'], [0, 0, 0, 0]), pad: num(V[k + 'Padding'], 6), radius: Math.max(0, num(V[k + 'CornerRadius'], 6)),
+    border: Math.max(0, num(V[k + 'BorderSize'], 0)), borderC: rgba(V[k + 'BorderColor'], [255, 255, 255, 0x40 / 255]) };
+}
+function mediaOf(V, pick, num, clamp) {
+  const quad = (v, d) => { const r = String(v ?? d).split(/[\s,]+/).filter(Boolean).map(x => num(x, d)); return r.length >= 4 ? r.slice(0, 4) : [r[0] ?? d, r[0] ?? d, r[0] ?? d, r[0] ?? d]; };
+  return {
+    on: pick('mediaControls', 'media_controls.enabled') === '1', layout: V['media_controls.layout'] === 'card' ? 'card' : 'strip',
+    icon: rgba(V['media_controls.iconColor'], [255, 255, 255, 1]), iconSize: clamp(num(V['media_controls.iconSize'], 32), 8, 128), spacing: Math.max(0, num(V['media_controls.iconSpacing'], 14)),
+    plate: rgba(V['media_controls.plateColor'], [0, 0, 0, 0]), platePad: Math.max(0, num(V['media_controls.platePadding'], 0)), plateRadius: Math.max(0, num(V['media_controls.plateCornerRadius'], 8)),
+    plateBorder: Math.max(0, num(V['media_controls.plateBorderSize'], 0)), plateBorderC: rgba(V['media_controls.plateBorderColor'], [255, 255, 255, 0x40 / 255]),
+    segments: V['media_controls.taskbarFrame'] === '1', backdrop: V['media_controls.backdrop'] || 'solid',
+    anchor: V['media_controls.anchor'] || 'screen', ax: num(V['media_controls.anchorOffsetX'], 8), ay: num(V['media_controls.anchorOffsetY'], 8),
+    hx: clamp(num(V['media_controls.horizontalPosition'], 50), 0, 100) / 100, vy: clamp(num(V['media_controls.verticalPosition'], 95), 0, 100) / 100,
+    cardBg: rgba(V['media_controls.cardBackground'], [10, 10, 13, 0x9E / 255]), cardBorderC: rgba(V['media_controls.cardBorderColor'], [255, 255, 255, 0]),
+    cardBorder: Math.max(0, num(V['media_controls.cardBorderSize'], 0)), cardRadius: quad(V['media_controls.cardCornerRadius'], 12).map(v => Math.max(0, v)),
+    artRadius: num(V['media_controls.cardArtCornerRadius'], -1), artSize: Math.max(0, num(V['media_controls.cardArtSize'], 0)), artHeight: Math.max(0, num(V['media_controls.cardArtHeight'], 0)),
+    artPad: num(V['media_controls.cardArtPadding'], -1), artGap: num(V['media_controls.cardArtGap'], -1), shows: V['media_controls.cardArtShows'] || 'art',
+    accent: V['media_controls.cardAccent'] || 'icon', accentC: rgba(V['media_controls.cardAccentColor'], [255, 255, 255, 1]), title: V['media_controls.cardTitle'] || 'both',
+  };
+}
+
 // Everything the preview needs from a style, with Tourne'Table's own defaults.
 function look(s) {
   const V = s.values, q = k => V['quick.' + k], num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
@@ -464,6 +487,45 @@ function look(s) {
         return A;
       })(),
     },
+    // Heat (Colour Mode): each bar hot as it hits, cooling as it falls back from its peak over Heat Cooling.
+    heatCooling: clamp(num(V['appearance.heatCooling'], 30), 5, 100) / 100,
+    // Tracked Peaks: marks on the loudest bars now, in the Peak Hold colour, joined loudest to next.
+    marks: { n: Math.round(clamp(num(V['appearance.peakMarks'], 0), 0, 8)), style: V['appearance.peakMarkStyle'] || 'brackets',
+      size: clamp(num(V['appearance.peakMarkSize'], 8), 2, 60), line: clamp(num(V['appearance.peakMarkLine'], 1), 0.5, 6), links: V['appearance.peakLinks'] || 'none' },
+    // Change Trails: a fading after-image of the whole visualizer.
+    trails: { s: clamp(num(V['appearance.changeTrails'], 0), 0, 5), strength: clamp(num(V['appearance.changeTrailsStrength'], 60), 1, 100) / 100,
+      width: clamp(num(V['appearance.changeTrailsWidth'], 100), 5, 100) / 100, own: V['appearance.changeTrailsTrueColour'] === '1',
+      colourOn: V['appearance.changeTrailsColorOn'] === '1', colour: rgba(V['appearance.changeTrailsColor'], [76, 227, 141, 1]),
+      blend: Math.max(0, FRAME_BLENDS.indexOf(V['appearance.changeTrailsBlend'])) },
+    // Now Playing: the song's name above the bars or in the panel's padding, in its font, colours and box.
+    np: (() => {
+      const N = {
+        on: pick('nowPlaying', 'appearance.nowPlayingEnabled') === '1', colour: rgba(V['appearance.nowPlayingColor'], [255, 255, 255, 1]),
+        artist: rgba(V['appearance.nowPlayingArtistColor'], [255, 255, 255, 0xB3 / 255]), font: V['appearance.nowPlayingFont'] || 'Segoe UI',
+        size: Math.max(6, num(V['appearance.nowPlayingFontSize'], 16)), seconds: num(V['appearance.nowPlayingDisplaySeconds'], 6),
+        dx: num(V['appearance.nowPlayingOffsetX'], 0), dy: num(V['appearance.nowPlayingOffsetY'], 0),
+        box: textBox(V, 'appearance.nowPlayingBg', num), backdrop: V['appearance.nowPlayingBackdrop'] || 'solid', segments: V['appearance.nowPlayingTaskbarFrame'] === '1',
+        two: V['appearance.nowPlayingLayout'] === 'two_lines', place: V['appearance.nowPlayingPlacement'] || 'above',
+        align: V['appearance.nowPlayingAlign'] || 'center', next: V['appearance.nowPlayingNextUp'] === '1', pixel: pick('pixelText', 'appearance.textRendering') === 'pixel' || pick('pixelText', 'appearance.textRendering') === '1',
+      };
+      return N;
+    })(),
+    // The Readout: the loudest pitch (or the loudness) in a corner of the bars, in Now Playing's font and colour.
+    pf: { on: pick('readout', 'appearance.peakFreqEnabled') === '1', h: V['appearance.peakFreqAlignH'] || 'right', v: V['appearance.peakFreqAlignV'] || 'top',
+      dx: num(V['appearance.peakFreqOffsetX'], 0), dy: num(V['appearance.peakFreqOffsetY'], 0), box: textBox(V, 'appearance.peakFreqBg', num),
+      shows: V['analysis.readout'] || 'frequency', reset: V['analysis.loudnessResetOnTrack'] },
+    // Track Progress: a thin bar near the visualizer (on the bars; attached to Tourne's bar it's not by the visualizer).
+    progress: { on: pick('progress', 'progress.enabled') === '1', place: V['progress.placement'] || 'below', h: Math.max(0.5, num(V['progress.height'], 2)),
+      gap: num(V['progress.gap'], 6), colour: rgba(V['progress.color'], [255, 255, 255, 1]), track: rgba(V['progress.trackColor'], [255, 255, 255, 0x40 / 255]),
+      attach: V['progress.attachTo'] || 'bars' },
+    // The Terminal shape's grid.
+    term: { style: pick('termStyle', 'terminal.style') || 'columns', font: V['terminal.font'] || 'Consolas', size: Math.max(4, num(V['terminal.fontSize'], 14)),
+      rows: clamp(Math.round(num(V['terminal.rows'], 16)), 2, 128), meterCols: clamp(Math.round(num(V['terminal.meterColumns'], 40)), 20, 200),
+      hot: clamp(num(V['terminal.hotThreshold'], 75), 1, 100) / 100, glyph: (V['terminal.columnGlyph'] || '#')[0], peak: (V['terminal.peakGlyph'] || '-')[0],
+      ramp: V['terminal.ramp'] ?? ' .:-=+*#%@', rate: clamp(num(V['terminal.scrollRate'], 20), 1, 120),
+      pal: [rgba(V['terminal.dimColor'], [30, 107, 52, 1]), rgba(V['terminal.lowColor'], [51, 255, 102, 1]), rgba(V['terminal.highColor'], [255, 59, 59, 1]), rgba(V['terminal.labelColor'], [184, 255, 184, 1])] },
+    // The media strip or card (Media Controls).
+    media: mediaOf(V, pick, num, clamp),
     // Settings from Tourne'Table 2.3 (older versions skip them on import).
     needs: Object.keys(V).some(k => /^(glass|bass|bassLine|depth)\./.test(k) || /^media_controls\.(cardTitle|cardTitleScroll|cardClickOpens|backdrop|cardArtHeight|cardArtShows)$/.test(k) || /^quick\.(glass|bassLine|depth)/.test(k)) ? '2.3' : '',
   };
@@ -506,14 +568,15 @@ function swatchesOf(L) {
 }
 
 // A colour per bar, the way Tourne'Table's StyleBarColor does it: fac is the bar's level (0..1).
-function barColour(L, i, n, fac, t) {
+function barColour(L, i, n, fac, t, pk = fac) {
   const x = n > 1 ? i / (n - 1) : 0;
   let c = L.c1;
   switch (L.mode) {
     case 'gradient': case 'tourne': c = lerp(L.g1, L.g2, x); break;
     case 'reactive_gradient': c = lerp(L.g1, L.g2, fac); break;
     case 'dynamic_album': c = lerp(L.g1, L.g2, Math.min(1, x * 0.6 + fac * 0.4)); break;
-    case 'album': c = lerp(L.g1, L.g2, x); break;
+    case 'album': case 'album_art': c = lerp(L.g1, L.g2, x); break;
+    case 'heat': { const h = Math.max(0, Math.min(1, 1 - Math.max(0, pk - fac) / Math.max(0.02, L.heatCooling))); c = lerp(L.g1, L.g2, h * h * (3 - 2 * h)); break; }
     case 'rainbow': c = hsv(((t * L.rainbowSpeed) % 360 + x * 360) % 360, 0.85, 1, L.c1[3]); break;
     case 'acrylic': c = [L.c1[0], L.c1[1], L.c1[2], Math.min(180, 180 * fac) / 255]; break;
   }
@@ -1668,6 +1731,181 @@ function drawScope(ctx, L, S, t, left, top, w, h, k, under = ctx) {
   if (!xy && P.chans === 'both') stroke(S.sd2, col2);
 }
 
+// ---- Text and players by the visualizer: Now Playing, the Readout, the Terminal, the media strip and card ----
+// (the test track's name, as a player would give it)
+const SONG = { title: 'Test Beat', artist: "Tourne'Table", next: 'Next up: Test Beat (the drop)' };
+const fontOf = (px, family, fallback = 'sans-serif') => `${Math.max(1, px).toFixed(2)}px "${String(family).replace(/"/g, '')}", ${fallback}`;
+// A text box as the Table's DrawOverlayText draws one: the box hugs the text with its padding, corners and border.
+function textPanel(ctx, B, x0, y0, x1, y1, k, backdrop = 'solid', segments = false) {
+  const p = B.pad * k, r = B.radius * k, bx = x0 - p, by = y0 - p, bw = x1 - x0 + 2 * p, bh = y1 - y0 + 2 * p;
+  // (a blurred or glass backdrop frosts what's behind, a card's plain dark here: its tint shows)
+  const fill = backdrop === 'clear' ? null : B.fill[3] > 0 ? B.fill : backdrop !== 'solid' ? [255, 255, 255, 0.06] : null;
+  if (fill) { ctx.fillStyle = css(fill); barPath(ctx, bx, by, bw, bh, r); ctx.fill(); }
+  if (segments) {
+    ctx.save(); ctx.shadowColor = 'rgba(100,170,137,0.43)'; ctx.shadowBlur = 4 * k * BLUR; ctx.strokeStyle = 'rgba(100,170,137,0.9)'; ctx.lineWidth = Math.max(1, k);
+    barPath(ctx, bx + 0.5, by + 0.5, bw - 1, bh - 1, r); ctx.stroke(); ctx.restore();
+  } else if (B.border > 0 && B.borderC[3] > 0) {
+    const w = B.border * k; ctx.strokeStyle = css(B.borderC); ctx.lineWidth = w; barPath(ctx, bx + w / 2, by + w / 2, bw - w, bh - w, Math.max(0, r - w / 2)); ctx.stroke();
+  }
+}
+// Now Playing: "Artist - Title" on one line (the artist in its colour) or the title over the artist, and Next up under
+// them, aligned in its room (rect: left, top, right, bottom when it grows up from there, else 0), in its box.
+function drawNowPlaying(ctx, L, k, rect, npH, dpr) {
+  const NP = L.np, px = NP.size * k, lines = NP.two ? [[SONG.title, NP.colour], [SONG.artist, NP.artist]] : [[SONG.artist + ' - ', NP.artist, SONG.title, NP.colour]];
+  if (NP.next) lines.push([SONG.next, NP.artist]);
+  ctx.save(); ctx.font = fontOf(px, NP.font); ctx.textBaseline = 'top';
+  const lh = px * 1.3, widths = lines.map(l => l.reduce((w, v, j) => j % 2 ? w : w + ctx.measureText(v).width, 0)), tw = Math.max(...widths), th = lines.length * lh;
+  const dx = NP.dx * k, dy = NP.dy * k;
+  const top = (rect[3] ? rect[3] - th - (npH * k - th) / 2 : rect[1]) + dy;
+  const x = (NP.align === 'left' ? rect[0] : NP.align === 'right' ? rect[2] - tw : (rect[0] + rect[2] - tw) / 2) + dx;
+  textPanel(ctx, NP.box, x, top, x + tw, top + th, k, NP.backdrop, NP.segments);
+  lines.forEach((l, j) => {
+    let lx = NP.align === 'left' ? x : NP.align === 'right' ? x + tw - widths[j] : x + (tw - widths[j]) / 2;
+    for (let q = 0; q < l.length; q += 2) {
+      ctx.fillStyle = css(l[q + 1]);
+      // (Text Rendering Pixel: on whole pixels, as the Table snaps a pixel font)
+      ctx.fillText(l[q], NP.pixel ? Math.round(lx * dpr) / dpr : lx, NP.pixel ? Math.round((top + j * lh) * dpr) / dpr : top + j * lh);
+      lx += ctx.measureText(l[q]).width;
+    }
+  });
+  ctx.restore();
+}
+// The Readout: the loudest pitch now (as the Table shows it, Hz or kHz), or the loudness in LUFS (momentary, short-term,
+// integrated), in a corner of the bars or outside them.
+function drawReadout(ctx, L, S, k, blk, pfH) {
+  const PF = L.pf, NP = L.np;
+  let best = 0; for (let i = 1; i < S.b.length; i++) if (S.b[i] > S.b[best]) best = i;
+  const hz = S.bands[best] ? S.bands[best].fc : 0, freq = hz >= 1000 ? (hz / 1000).toFixed(1) + ' kHz' : Math.round(hz) + ' Hz';
+  S.lufs = S.lufs || [-20, -20, -20];
+  const m = S.peakDb - 9; S.lufs[0] += (m - S.lufs[0]) * 0.2; S.lufs[1] += (m - S.lufs[1]) * 0.03; S.lufs[2] += (m - S.lufs[2]) * 0.004;
+  const lufs = `M ${S.lufs[0].toFixed(1)} S ${S.lufs[1].toFixed(1)} I ${S.lufs[2].toFixed(1)} LUFS`;
+  const text = PF.shows === 'frequency' ? freq : PF.shows === 'both' ? freq + ' ' + lufs : PF.shows === 'loudness_full' ? lufs + ` TP ${(S.peakDb + 1).toFixed(1)} dBTP` : lufs;
+  ctx.save(); ctx.font = fontOf(NP.size * k, NP.font); ctx.textBaseline = 'top';
+  const tw = ctx.measureText(text).width, h = pfH * k, wide = PF.shows !== 'frequency', w = wide ? Math.max(tw, blk[2] - blk[0]) : Math.min(Math.max(tw, 1), 120 * k, blk[2] - blk[0]);
+  let x = PF.h === 'left' ? blk[0] : PF.h === 'center' ? (blk[0] + blk[2] - w) / 2 : blk[2] - w;
+  const mg = 4 * k;
+  let y = PF.v === 'above' ? blk[1] - h - mg : PF.v === 'middle' ? (blk[1] + blk[3] - h) / 2 : PF.v === 'bottom' ? blk[3] - h - mg : PF.v === 'below' ? blk[3] + mg : blk[1] + mg;
+  x += PF.dx * k; y += PF.dy * k;
+  const tx = PF.h === 'left' ? x : PF.h === 'center' ? x + (w - tw) / 2 : x + w - tw, ty = y + (h - NP.size * k) / 2;
+  textPanel(ctx, PF.box, tx, ty, tx + tw, ty + NP.size * k * 1.15, k);
+  ctx.fillStyle = css(NP.colour); ctx.fillText(text, tx, ty);
+  ctx.restore();
+}
+// The Terminal's grid: its size in the style's px (cells measured in its font), cached on the card.
+function termGrid(card, L) {
+  const T = L.term;
+  if (!card.tg) {
+    const c = document.createElement('canvas').getContext('2d'); c.font = fontOf(T.size, T.font, 'Consolas, monospace');
+    card.tg = { cw: Math.max(1, Math.ceil(c.measureText('M').width - 0.01)), ch: Math.max(1, Math.ceil(T.size * 1.17)) };
+  }
+  let cols = T.style === 'meters' ? T.meterCols : L.bars, rows = T.style === 'meters' ? 4 : T.rows;
+  while (cols * rows > 65536 && rows > 2) rows--;
+  return { ...card.tg, cols, rows };
+}
+// As the Table's VizBuildTermGridCells: Columns (each bar a column of its glyph, a dot for a half, the peak glyph),
+// Waterfall (each moment a line of the Ramp's characters scrolling down at Scroll Rate) or Meters (bass, mid, treble and
+// volume as bars), in the Terminal's colours (dim, main, hot past Hot Threshold, labels, the peak hold colour).
+function drawTerm(ctx, L, S, g, x0, y0, k, t) {
+  const T = L.term, pal = [...T.pal, L.peakColour], cells = new Map(), set = (c, r, ch, col) => cells.set(r * g.cols + c, [ch, col]);
+  if (T.style === 'meters') {
+    const z = [0, 0, 0], zc = [0, 0, 0]; let mx = 0;
+    S.b.forEach((v, i) => { z[S.bands[i].zone] += v; zc[S.bands[i].zone]++; mx = Math.max(mx, v); });
+    const lv = [z[0] / Math.max(1, zc[0]), z[1] / Math.max(1, zc[1]), z[2] / Math.max(1, zc[2]), mx], labelW = 9, barN = Math.max(1, g.cols - labelW - 6);
+    ['Bass:', 'Mid:', 'Treble:', 'Volume:'].forEach((lab, r) => {
+      [...lab].forEach((ch, c) => set(c, r, ch, 3));
+      let c = labelW; set(c++, r, '[', 1);
+      const filled = Math.round(lv[r] * barN);
+      for (let j = 0; j < barN; j++, c++) if (j < filled) set(c, r, T.glyph, j + 1 > T.hot * barN ? 2 : 1);
+      for (const ch of String(Math.round(lv[r] * 100)).padStart(3) + '%') if (c < g.cols - 1) set(c++, r, ch, 1);
+      if (c < g.cols) set(c, r, ']', 1);
+    });
+  } else if (T.style === 'waterfall') {
+    const need = g.cols * g.rows;
+    if (!S.th || S.th.length !== need) { S.th = new Float32Array(need); S.tacc = 0; }
+    const dt = Math.min(0.25, Math.max(0, t - (S.tt ?? t))); S.tt = t;
+    S.tacc += dt * T.rate; const steps = Math.min(Math.floor(S.tacc), g.rows); S.tacc -= Math.floor(S.tacc);
+    if (steps > 0) { S.th.copyWithin(steps * g.cols, 0, (g.rows - steps) * g.cols); for (let r = 1; r < steps; r++) for (let c = 0; c < g.cols; c++) S.th[r * g.cols + c] = S.th[c]; }
+    for (let c = 0; c < g.cols; c++) S.th[c] = Math.max(0, S.y[c] || 0);
+    const nr = T.ramp.length;
+    for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) {
+      const v = S.th[r * g.cols + c]; if (!nr || v < 0.02) continue;
+      const idx = Math.max(0, Math.min(nr - 1, Math.floor(v * (nr - 1) + 0.5))), ch = T.ramp[idx];
+      if (ch !== ' ') set(c, r, ch, v > T.hot ? 2 : idx === 0 ? 0 : 1);
+    }
+  } else {
+    for (let c = 0; c < g.cols; c++) {
+      const v = Math.max(0, S.y[c] || 0) * g.rows, full = Math.min(g.rows, Math.floor(v));
+      for (let q = 0; q < full; q++) set(c, g.rows - 1 - q, T.glyph, (q + 1) / g.rows > T.hot ? 2 : 1);
+      if (full < g.rows && v - full >= 0.5) set(c, g.rows - 1 - full, '.', (full + 1) / g.rows > T.hot ? 2 : 1);
+      if (L.peak) { const pr = Math.round(S.pk[c] * g.rows); if (pr > full && pr >= 1 && pr <= g.rows) set(c, g.rows - pr, T.peak, 4); }
+    }
+  }
+  ctx.save(); ctx.font = fontOf(T.size * k, T.font, 'Consolas, monospace'); ctx.textBaseline = 'top';
+  for (const [i, [ch, col]] of cells) { ctx.fillStyle = css(pal[col]); ctx.fillText(ch, x0 + (i % g.cols) * g.cw * k, y0 + Math.floor(i / g.cols) * g.ch * k); }
+  ctx.restore();
+}
+// The media player (Media Controls): the strip (previous, pause, next on its plate) or the card (art or what's in its
+// place, the title, a seek bar, the buttons). Pinned in a corner of the panel, or where it sits on the screen, the card
+// taken as the screen.
+function drawMedia(ctx, L, S, k, W, H, panel, t) {
+  const M = L.media, is = M.iconSize * k, sp = M.spacing * k, icon = M.icon;
+  const buttons = (x, y, s, col) => {
+    ctx.fillStyle = css(col);
+    const tri = (cx, dir) => { ctx.beginPath(); ctx.moveTo(cx - dir * s * 0.18, y + s * 0.3); ctx.lineTo(cx + dir * s * 0.18, y + s * 0.5); ctx.lineTo(cx - dir * s * 0.18, y + s * 0.7); ctx.fill(); };
+    const step = s + sp * (s / is);
+    tri(x + s * 0.55, -1); ctx.fillRect(x + s * 0.28, y + s * 0.3, s * 0.07, s * 0.4);
+    ctx.fillRect(x + step + s * 0.36, y + s * 0.28, s * 0.1, s * 0.44); ctx.fillRect(x + step + s * 0.54, y + s * 0.28, s * 0.1, s * 0.44);
+    tri(x + 2 * step + s * 0.45, 1); ctx.fillRect(x + 2 * step + s * 0.65, y + s * 0.3, s * 0.07, s * 0.4);
+  };
+  let w, h, draw;
+  if (M.layout === 'strip') {
+    const p = M.platePad * k; w = 3 * is + 2 * sp + 2 * p; h = is + 2 * p;
+    draw = (x, y) => {
+      if (M.plate[3] > 0 || M.segments) textPanel(ctx, { fill: M.plate, pad: 0, radius: M.plateRadius, border: M.plateBorder, borderC: M.plateBorderC }, x, y, x + w, y + h, k, M.backdrop, M.segments);
+      buttons(x + p, y + p, is, icon);
+    };
+  } else {
+    const pad = 10 * k, artW = (M.artSize > 0 ? M.artSize * k : 3 * is + 2 * sp), ap = M.artPad >= 0 ? M.artPad * k : pad, gap = M.artGap >= 0 ? M.artGap * k : 8 * k;
+    const artH = M.shows === 'buttons' ? 0 : M.artHeight > 0 ? M.artHeight * k : artW, fs = 12 * k, titleH = M.title === 'off' ? 0 : M.title === 'both' ? fs * 2.6 : fs * 1.4;
+    w = artW + 2 * ap; h = ap + artH + (artH ? gap : 0) + titleH + 10 * k + is * 0.8 + pad;
+    const accent = M.accent === 'custom' ? M.accentC : M.accent === 'album' ? L.g1 : M.accent === 'windows' ? [0, 120, 212, 1] : icon;
+    draw = (x, y) => {
+      const rad = M.cardRadius.map(v => v * k);
+      if (M.backdrop !== 'clear') { ctx.fillStyle = css(M.backdrop === 'solid' ? M.cardBg : [M.cardBg[0], M.cardBg[1], M.cardBg[2], Math.max(0.35, M.cardBg[3] * 0.7)]); barPath(ctx, x, y, w, h, rad); ctx.fill(); }
+      if (M.cardBorder > 0 && M.cardBorderC[3] > 0) { const b = M.cardBorder * k; ctx.strokeStyle = css(M.cardBorderC); ctx.lineWidth = b; barPath(ctx, x + b / 2, y + b / 2, w - b, h - b, rad); ctx.stroke(); }
+      let cy = y + ap;
+      if (artH) {
+        const ax = x + ap, ar = (M.artRadius >= 0 ? M.artRadius * k : Math.max(0, rad[0] - ap / 2));
+        ctx.save(); barPath(ctx, ax, cy, artW, artH, ar); ctx.clip();
+        // (what the card's top shows: the art (the style's own colours stand in for a cover), the bars, the title big,
+        // the colours, a big play button or the time)
+        const gr = ctx.createLinearGradient(ax, cy, ax + artW, cy + artH); gr.addColorStop(0, css(L.g1)); gr.addColorStop(1, css(L.g2));
+        ctx.fillStyle = M.shows === 'art' || M.shows === 'colours' ? gr : 'rgba(255,255,255,0.05)'; ctx.fillRect(ax, cy, artW, artH);
+        if (M.shows === 'visualizer') { const nb = 12; for (let i = 0; i < nb; i++) { const v = S.y[Math.floor(i * S.y.length / nb)] || 0; ctx.fillStyle = css(lerp(L.g1, L.g2, i / nb)); ctx.fillRect(ax + i * artW / nb + 1, cy + artH * (1 - v), artW / nb - 2, artH * v); } }
+        else if (M.shows === 'colours') { [L.c1, L.g1, L.g2, L.peakColour].forEach((c, i) => { ctx.fillStyle = css(c); ctx.fillRect(ax + i * artW / 4, cy + artH * 0.7, artW / 4, artH * 0.3); }); }
+        else if (M.shows === 'bigtype' || M.shows === 'clock') { ctx.fillStyle = css(icon); ctx.font = fontOf(artH * 0.28, L.np.font); ctx.textBaseline = 'middle'; ctx.fillText(M.shows === 'clock' ? '12:00' : SONG.title, ax + artW * 0.06, cy + artH / 2, artW * 0.88); }
+        else if (M.shows === 'player') buttons(ax + (artW - (3 * is + 2 * sp)) / 2, cy + (artH - is) / 2, is, icon);
+        ctx.restore();
+        cy += artH + gap;
+      }
+      ctx.textBaseline = 'top';
+      if (M.title !== 'off') { ctx.font = fontOf(fs, L.np.font); ctx.fillStyle = css(icon); ctx.fillText(SONG.title, x + ap, cy, artW); if (M.title === 'both') { ctx.fillStyle = css([icon[0], icon[1], icon[2], icon[3] * 0.65]); ctx.font = fontOf(fs * 0.85, L.np.font); ctx.fillText(SONG.artist, x + ap, cy + fs * 1.3, artW); } cy += titleH; }
+      const played = ((t % PHRASE) + PHRASE) % PHRASE / PHRASE;
+      ctx.fillStyle = css([accent[0], accent[1], accent[2], accent[3] * 0.3]); ctx.fillRect(x + ap, cy + 3 * k, artW, Math.max(1, 2 * k));
+      ctx.fillStyle = css(accent); ctx.fillRect(x + ap, cy + 3 * k, artW * played, Math.max(1, 2 * k));
+      cy += 10 * k;
+      if (M.shows !== 'player') buttons(x + ap + (artW - (3 * is + 2 * sp) * 0.8) / 2, cy, is * 0.8, icon);
+    };
+  }
+  // Pinned inside the panel's corner, or where it sits on the screen (the card standing in for the screen).
+  let x, y;
+  if (M.anchor.startsWith('panel_')) {
+    x = M.anchor.endsWith('left') ? panel[0] + M.ax * k : panel[2] - M.ax * k - w;
+    y = M.anchor.includes('top') ? panel[1] + M.ay * k : panel[3] - M.ay * k - h;
+  } else { x = Math.max(2, Math.min(W - w - 2, M.hx * W - w / 2)); y = Math.max(2, Math.min(H - h - 2, M.vy * H - h / 2)); }
+  ctx.save(); draw(x, y); ctx.restore();
+}
+
 // (settings that never show in a picture: how it's moved and clicked, how hard the PC works)
 const NOT_A_LOOK = new Set(['Interaction', 'Performance', 'Hardware']);
 const cards = [];
@@ -1703,11 +1941,18 @@ function draw(card, t) {
   // The style's real proportions (bar width, gap, height in pixels), scaled to fit the card: the bars' block (Radial a
   // square twice the bar size across), the panel's padding round it, the lane beside it, the reflection under it (over
   // the panel's bottom padding).
-  const fullW = n * L.barW + (n - 1) * L.gap;
-  const boxW = shape === 'radial' ? 2 * L.maxSize : turned ? L.maxSize : fullW, boxH = shape === 'radial' ? 2 * L.maxSize : turned ? fullW : L.maxSize;
+  // (the Terminal's grid: its characters' cells in its font, the grid its columns (or the meters' width) by its rows)
+  const T = L.term, tg = shape === 'terminal' ? termGrid(card, L) : null;
+  const fullW = tg ? tg.cols * tg.cw : n * L.barW + (n - 1) * L.gap;
+  const boxW = shape === 'radial' ? 2 * L.maxSize : turned ? L.maxSize : fullW, boxH = shape === 'radial' ? 2 * L.maxSize : tg ? tg.rows * tg.ch : turned ? fullW : L.maxSize;
   const framed = G.on || G.segments, [pL, pR, pT, pB] = framed ? G.pad.map(v => Math.max(v, -boxW)) : [0, 0, 0, 0];
-  const above = Math.max(0, pT) + (BL && BL.place === 'above' ? laneOut : 0);
-  const below = Math.max(Math.max(0, pB), refl ? L.maxSize * L.reflect : 0) + (BL && BL.place === 'below' ? laneOut : 0);
+  // (Now Playing above the panel, the progress bar above or below it, the Readout outside it: room kept for each)
+  const NP = L.np, PG = L.progress, PF = L.pf, pgOn = PG.on && PG.attach === 'bars';
+  const npH = NP.size * (NP.two ? 2.7 : 1.6) + (NP.next ? NP.size * 1.1 : 0), pfH = NP.size * 1.4;
+  const above = Math.max(0, pT) + (BL && BL.place === 'above' ? laneOut : 0) + (NP.on && NP.place === 'above' ? npH + 8 : 0)
+    + (pgOn && PG.place === 'above' ? PG.h + PG.gap : 0) + (PF.on && PF.v === 'above' ? pfH + 4 : 0);
+  const below = Math.max(Math.max(0, pB), refl ? L.maxSize * L.reflect : 0) + (BL && BL.place === 'below' ? laneOut : 0)
+    + (pgOn && PG.place === 'below' ? PG.h + PG.gap : 0) + (PF.on && PF.v === 'below' ? pfH + 4 : 0);
   const k = Math.min((W - 2 * pad) / Math.max(1, boxW + Math.max(0, pL) + Math.max(0, pR)), fitH / (above + boxH + below), 2);
   const areaH = fitH - (above + below) * k;
   // (Glass styles are often a screen-wide row of short bars, which at true proportions is a sliver in a
@@ -1716,7 +1961,7 @@ function draw(card, t) {
   // at true size a card showed a flat line. Its height gets at least 70% of the card, so the wave's shape shows.)
   const kh = shape === 'oscilloscope' ? Math.max(k, areaH * 0.7 / L.maxSize)
     : L.glass && !turned ? Math.max(k, Math.min(areaH * 0.5 / L.maxSize, 2)) : k;
-  const bw = L.barW * k, gp = L.gap * k, mh = L.maxSize * kh, ow = F.lineW * k;
+  const bw = L.barW * k, gp = L.gap * k, mh = (tg ? boxH : L.maxSize) * kh, ow = F.lineW * k;
   // The block on the card, the whole of it (panel, lane, reflection) in the card's middle.
   const blkW = shape === 'radial' ? boxW * k : turned ? mh : fullW * k, blkH = shape === 'radial' ? boxH * k : turned ? fullW * k : mh;
   const bx = (W - blkW + (Math.max(0, pL) - Math.max(0, pR)) * k) / 2, by = pad + (fitH - (above + below) * k - blkH) / 2 + above * k;
@@ -1742,7 +1987,7 @@ function draw(card, t) {
       ctx.fillStyle = css(G.borderC); ctx.fill(ring, 'evenodd');
     }
   }
-  const colAt = (i, fac) => flash(L, barColour(L, i, n, fac, t), S.pulse), colOf = i => colAt(i, S.y[i]);
+  const colAt = (i, fac) => flash(L, barColour(L, i, n, fac, t, S.pk[i]), S.pulse), colOf = i => colAt(i, S.y[i]);
   const sizeOf = i => (L.idle + S.y[i] * Math.max(0, L.maxSize - L.idle)) * kh;
   // Where the lane goes: below or above the bars (in the room kept for it), along their bottom, or over all of them.
   const lane = () => {
@@ -1757,7 +2002,7 @@ function draw(card, t) {
   if (scene) ctx = scene;
   if (BL && BL.behind) lane();  // Layer: Behind the bars
   const lit = (F.glow > 0 || F.shadow > 0) && !['line', 'bloom', 'goniometer', 'terminal', 'spectrogram', 'vu'].includes(shape);
-  const shapes = lit || refl ? layerOf(card, 1, cv, dpr) : null;
+  const TR = L.trails, shapes = lit || refl || TR.s > 0 ? layerOf(card, 1, cv, dpr) : null;
   const under = ctx;
   if (shapes) ctx = shapes;
   // (a bar's rect with its Outline)
@@ -1802,11 +2047,7 @@ function draw(card, t) {
       if (sizeOf(i) >= 0.5) capsule(ctx, cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, Math.max(1, bw), colOf(i), F, ow);
     }
   } else if (shape === 'terminal') {
-    const step = Math.max(3, bw + gp * 0.5);
-    for (let i = 0; i < n; i++) {
-      ctx.fillStyle = css(colOf(i)); const on = Math.max(1, Math.floor(sizeOf(i) / step));
-      for (let r = 0; r < on; r++) { const y = base - (r + 0.5) * step; ctx.fillRect(left + xAt(i), y - step * 0.35, bw, step * 0.7); }
-    }
+    drawTerm(ctx, L, S, tg, left, base - tg.rows * tg.ch * k, k, t);
   } else if (shape === 'dots') {
     // Dots, as the Table's DotPrim: a column of dots a bar wide, one every bar pitch up the bar's size (at least one),
     // shaped by the bars' corners; from the middle both ways with Middle.
@@ -1868,6 +2109,31 @@ function draw(card, t) {
       }
     }
     ctx.restore();
+    // Tracked Peaks: a mark on each of the loudest bars' tops (brackets, a box or a crosshair, Size its half width),
+    // joined loudest to next by straight or curved lines.
+    const MK = L.marks;
+    if (MK.n > 0) {
+      frame();
+      const top = [...S.y.keys()].sort((a, b) => S.y[b] - S.y[a]).slice(0, Math.min(MK.n, n)), hs = MK.size * k, lw2 = Math.max(0.5, MK.line * k);
+      const pts = top.map(i => { const [y0] = spanOf((L.idle + S.y[i] * range) * kh); return [xAt(i) + bw / 2, y0]; });
+      ctx.strokeStyle = css(L.peakColour); ctx.lineWidth = lw2;
+      for (const [x, y] of pts) {
+        ctx.beginPath();
+        if (MK.style === 'box') ctx.rect(x - hs, y - hs, hs * 2, hs * 2);
+        else if (MK.style === 'crosshair') { ctx.moveTo(x - hs, y); ctx.lineTo(x + hs, y); ctx.moveTo(x, y - hs); ctx.lineTo(x, y + hs); }
+        else { const q = hs * 0.45; ctx.moveTo(x - hs + q, y - hs); ctx.lineTo(x - hs, y - hs); ctx.lineTo(x - hs, y + hs); ctx.lineTo(x - hs + q, y + hs); ctx.moveTo(x + hs - q, y - hs); ctx.lineTo(x + hs, y - hs); ctx.lineTo(x + hs, y + hs); ctx.lineTo(x + hs - q, y + hs); }
+        ctx.stroke();
+      }
+      if (MK.links !== 'none' && pts.length > 1) {
+        ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let j = 1; j < pts.length; j++) {
+          if (MK.links === 'curved') { const [x0, y0] = pts[j - 1], [x1, y1] = pts[j]; ctx.quadraticCurveTo((x0 + x1) / 2, Math.min(y0, y1) - Math.abs(x1 - x0) * 0.25, x1, y1); }
+          else ctx.lineTo(pts[j][0], pts[j][1]);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
   if (shapes) {
     ctx = under;
@@ -1880,10 +2146,43 @@ function draw(card, t) {
       r.fillStyle = g; r.fillRect(0, base, W, H - base); r.clearRect(0, 0, W, base); r.globalCompositeOperation = 'source-over';
       if (lit) fxUnder(ctx, r.canvas, F, k, dpr); else { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(r.canvas, 0, 0); ctx.restore(); }
     }
+    // Change Trails: the picture laid over the last one faded (to nothing over Change Trails seconds), kept for the
+    // next frame and drawn under this one; its own colour, or each trail's, through its blend.
+    if (TR.s > 0) {
+      const tc = card.trail || (card.trail = document.createElement('canvas')), tx = tc.getContext('2d');
+      if (tc.width !== cv.width || tc.height !== cv.height) { tc.width = cv.width; tc.height = cv.height; }
+      const dt = Math.min(0.1, Math.max(0, t - (card.trailAt ?? t))); card.trailAt = t;
+      tx.globalCompositeOperation = 'destination-in'; tx.fillStyle = `rgba(0,0,0,${Math.pow(0.01, dt / TR.s).toFixed(4)})`; tx.fillRect(0, 0, tc.width, tc.height);
+      tx.globalCompositeOperation = ['source-over', 'lighter', 'difference', 'exclusion', 'color-dodge', 'darken', 'lighten', 'multiply', 'screen', 'darken', 'lighten'][TR.blend];
+      tx.globalAlpha = TR.strength * (TR.colourOn ? TR.colour[3] : 1);
+      if (TR.colourOn) {
+        const tmp = layerOf(card, 3, cv, 1); tmp.setTransform(1, 0, 0, 1, 0, 0); tmp.drawImage(shapes.canvas, 0, 0);
+        tmp.globalCompositeOperation = 'source-in'; tmp.fillStyle = css([TR.colour[0], TR.colour[1], TR.colour[2], 1]); tmp.fillRect(0, 0, tc.width, tc.height); tmp.globalCompositeOperation = 'source-over';
+        tx.drawImage(tmp.canvas, 0, 0);
+      } else tx.drawImage(shapes.canvas, 0, 0);
+      tx.globalAlpha = 1; tx.globalCompositeOperation = 'source-over';
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(tc, 0, 0); ctx.restore();
+    }
     if (lit) fxUnder(ctx, shapes.canvas, F, k, dpr); else { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(shapes.canvas, 0, 0); ctx.restore(); }
   }
   if (BL && !BL.behind) lane();  // Layer: In front of the bars
   if (scene) { ctx = main; fxBloom(ctx, scene.canvas, F, k, dpr); }
+  ctx = main;
+  // Over it all, on the Table's text surface: the progress bar, Now Playing, the Readout, then the media player.
+  const panel = framed ? [bx - pL * k, by - pT * k, bx + blkW + pR * k, by + blkH + pB * k] : [bx, by, bx + blkW, by + blkH];
+  let npBottom = by - (framed ? Math.max(0, pT) * k : 0) - 8 * k;
+  if (pgOn) {
+    // (the played share: where the test track is in its 8 bars)
+    const h = PG.h * k, g = PG.gap * k, played = (((t * (shape === 'oscilloscope' ? SCOPE_PACE : 1)) % PHRASE) + PHRASE) % PHRASE / PHRASE;
+    const y = PG.place === 'above' ? panel[1] - g - h : PG.place === 'panel_bottom' ? base + Math.max(0, (Math.max(0, pB) * k - h) / 2) : panel[3] + g;
+    ctx.fillStyle = css(PG.track); ctx.fillRect(panel[0], y, panel[2] - panel[0], h);
+    ctx.fillStyle = css(PG.colour); ctx.fillRect(panel[0], y, Math.round((panel[2] - panel[0]) * played), h);
+    if (PG.place === 'above') npBottom = Math.min(npBottom, y - 8 * k);
+  }
+  if (NP.on) drawNowPlaying(main, L, k, NP.place === 'above' ? [bx, npBottom - npH * k, bx + blkW, npBottom]
+    : NP.place === 'panel_top' ? [bx, by - Math.max(0, pT) * k + Math.max(0, (Math.max(0, pT) - npH) * k / 2), bx + blkW, 0] : [bx, base + Math.max(0, (Math.max(0, pB) - npH) * k / 2), bx + blkW, 0], npH, dpr);
+  if (PF.on) drawReadout(main, L, S, k, [bx, by, bx + blkW, base], pfH);
+  if (L.media.on) drawMedia(main, L, S, k, W, H, panel, t);
 }
 
 function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1600); }
