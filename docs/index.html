@@ -7,6 +7,7 @@
 <meta name="description" content="Community styles for Tourne'Table, the Windows desktop audio visualizer. Copy a code, paste it in the Style Editor, keep it or not.">
 <link rel="stylesheet" href="tourne.css?v=8">
 <script src="tourne.js?v=7"></script>
+<style>canvas.framestage { height: 240px; }</style>
 </head>
 <body>
 <header>
@@ -35,7 +36,7 @@
 </header>
 <main>
   <div class="grid" id="grid"></div>
-  <p class="note">Previews follow Tourne'Table's own rules: each style's colour mode, bar sizes, LED segments, beat flash, peak hold and rise and fall, played with a test beat (120 BPM). Album and accent colours stand in for your own, and the media card isn't shown. Glass styles play over a made-up wallpaper; on your PC the glass bends your own. A Bass Line follows the same test beat. A style tagged "needs 2.3" uses Tourne'Table 2.3 settings (glass bars, Bass Line, Depth); an older version applies the rest and skips those. Tourne'Table's own Community button opens this page.</p>
+  <p class="note">Previews follow Tourne'Table's own rules: each style's colour mode, bar sizes, LED segments, beat flash, peak hold and rise and fall, played with a test beat (120 BPM). Album and accent colours stand in for your own, and the media card isn't shown. Glass styles play over a made-up wallpaper; on your PC the glass bends your own. A Glass Frame shows a piece of a 1920 x 1080 screen at its real proportions, drawn the way the Table draws it: a window drifts into the glass and back out and a pointer wanders near it, so you can see the glass make way. Point at the card to move the pointer yourself, drag the window, and double-click to let it drift again. A Bass Line follows the same test beat. A style tagged "needs 2.3" uses Tourne'Table 2.3 settings (glass bars, Bass Line, Depth); an older version applies the rest and skips those. Tourne'Table's own Community button opens this page.</p>
 </main>
 <footer><span class="blk">&#9635;</span> Part of <a id="repo" href="#">Tourne'Style</a>. Styles are shared by their authors; the bot keeps only the settings Tourne'Table itself shares. <a href="https://discord.gg/5JsHEMBxvY">Discord</a> Type: <a href="fonts/OFL.txt">Departure Mono</a> by Helena Zhang (SIL OFL 1.1).</footer>
 <div class="toast" id="toast">Copied. Paste it in the Style Editor.</div>
@@ -354,8 +355,453 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); ctx.fill();
 }
 
+// ---- Glass Frame (Shape = Glass Frame): drawn by a port of Tourne'Table's own frame shader ----
+// The card is a piece of a 1920 x 1080 screen (the side the glass moves on, or a corner when it goes all the way
+// round), scaled down as a whole, so the band, the rise, the bend and the necks keep their real sizes next to each
+// other. A window drifts toward the glass and away, and the pointer (yours over the card, else one that wanders) comes
+// near it, so the glass makes way for them the way it does on a desktop. Drag the window to try it.
+const SCR_W = 1920, SCR_H = 1080, VIEW_W = 1100;
+const FRAME_BLENDS = ['normal', 'add', 'subtract', 'exclusion', 'divide', 'darken', 'lighten', 'multiply', 'screen', 'darker', 'lighter'];
+const FRAME_PROFILES = { stereo: 0, particles: 0, mountain: 1, line: 1, mirror: 2, stereo_field: 2, wave: 3, breathe: 4, dots: 5, oscilloscope: 6 };
+function frameLook(E) {
+  const n = (k, d) => { const v = parseFloat(E[k]); return isFinite(v) ? v : d; }, on = k => E[k] === '1';
+  const col = (k, d) => { const c = rgba(E[k], rgba(d)); return [c[0] / 255, c[1] / 255, c[2] / 255, c[3]]; };
+  const edge = n('frame.edgeLight', 60) / 100, light = (k) => { const c = col(k, '#FFFFFFFF'); return [c[0], c[1], c[2], c[3] * edge]; };
+  const side = { bottom: 1, top: 2, left: 3, right: 4 }[E['frame.sides']] || 0;
+  const tint = col('frame.tintColor', '#FFFFFFFF'), ang = n('frame.lightAngle', 335) * Math.PI / 180;
+  return {
+    side, profile: FRAME_PROFILES[E['frame.lineStyle']] ?? 0, columns: Math.max(4, Math.min(256, Math.round(n('frame.columns', 48)))),
+    radius: n('frame.cornerRadius', 12), thick: n('frame.thickness', 6), height: n('frame.height', 120), blend: n('frame.blend', 100) / 100,
+    inset: n('frame.inset', 0), bend: n('frame.bend', 28), band: n('frame.edgeBand', 22), frost: n('frame.frost', 0) / 100 * 6,
+    opacity: n('frame.opacity', 0) / 100, tint: [tint[0], tint[1], tint[2], n('frame.tint', 10) / 100 * tint[3]],
+    glow: light('frame.glowColor'), hi: light('frame.highlightColor'), line: light('frame.lineColor'),
+    lineW: n('frame.lineWidth', 1.25), fringe: n('frame.fringe', 12) / 100, light: [Math.sin(ang), -Math.cos(ang)],
+    smooth: n('frame.smoothness', 40), riseEase: n('frame.riseEase', 30), dynamics: n('frame.dynamics', 70) / 100,
+    beat: n('frame.beatFlash', 60) / 100, beatCol: col('frame.beatColor', '#FFFFFFFF'), beatFill: n('frame.beatFill', 30) / 100,
+    bassGlow: n('frame.bassGlow', 50) / 100, bassCol: col('frame.bassColor', '#FF66EA97'),
+    colorMode: n('frame.colorMode', 0) / 100, shadow: n('frame.shadow', 0),
+    necks: on('frame.necks'), neckWindows: on('frame.neckWindows'), neckCursor: n('frame.neckCursor', 56), neckGap: n('frame.neckGap', 8),
+    neckSwell: n('frame.neckSwell', 12), swellAuto: on('frame.neckSwellAuto'), neckSoft: n('frame.neckSoftness', 18), neckSpeed: n('frame.neckSpeed', 180),
+    swellFade: n('frame.swellFade', 50) / 100, swellBlend: Math.max(0, FRAME_BLENDS.indexOf(E['frame.swellBlend'])),
+    tuckFade: n('frame.tuckFade', 16), tuckStrength: n('frame.tuckStrength', 100) / 100,
+  };
+}
+
+const FRAME_FS = `precision highp float;
+uniform sampler2D uWall, uData;
+uniform vec2 uOrigin, uView, uCanvas;
+uniform vec4 fFrameRect, fFrame, fFrame2, fFrame3, fFrame4, fFrameTint, fFrameGlow, fFrameHi, fFrameLine, fFrameBeat, fFrameBass, fFrameFx, fFrameFx2, fFrameFx3, fNeck, fTuck2;
+uniform float uBars;
+uniform vec4 fNeckBox[16], fNeckW[16];
+float sat(float x) { return clamp(x, 0.0, 1.0); }
+float FrameR() { return clamp(fFrame.x, 0.0, 0.5 * min(fFrameRect.z - fFrameRect.x, fFrameRect.w - fFrameRect.y)); }
+void FrameLens(out float sw, out float sh, out float a) { float r = FrameR(); sw = max(fFrameRect.z - fFrameRect.x - 2.0 * r, 0.0); sh = max(fFrameRect.w - fFrameRect.y - 2.0 * r, 0.0); a = 1.5707963 * r; }
+void FrameSpan(out float s0, out float s1) {
+  float sw, sh, a; FrameLens(sw, sh, a); float side = fFrame2.y;
+  if (side == 1.0) { s0 = 0.0; s1 = sw; } else if (side == 4.0) { s0 = sw + a; s1 = sw + a + sh; }
+  else if (side == 2.0) { s0 = sw + 2.0 * a + sh; s1 = 2.0 * sw + 2.0 * a + sh; }
+  else if (side == 3.0) { s0 = 2.0 * sw + 3.0 * a + sh; s1 = 2.0 * sw + 3.0 * a + 2.0 * sh; }
+  else { s0 = 0.0; s1 = 2.0 * (sw + sh) + 4.0 * a; }
+}
+float row(float i, float r) { vec4 t = texture2D(uData, vec2((i + 0.5) / 256.0, (r + 0.5) / 4.0)); return t.r + t.g / 255.0; }
+float FrameBar(float i) { float n = max(uBars, 1.0); float k = fFrame2.y == 0.0 ? mod(mod(i, n) + n, n) : clamp(i, 0.0, n - 1.0); return sat(row(k, 0.0)); }
+float FrameWave(float x) { float k = sat(x) * 255.0, i = floor(k); return mix(row(clamp(i, 0.0, 255.0), 2.0), row(clamp(i + 1.0, 0.0, 255.0), 2.0), fract(k)) * 2.0 - 1.0; }
+float FrameLevel(float t) {
+  float prof = fFrame2.x, blend = fFrame.w;
+  if (prof == 6.0) { float e = fFrame2.y == 0.0 ? 0.1 : 0.0; float xw = t * (1.0 - e); float w = FrameWave(xw); if (xw < e) w = mix(FrameWave(xw + 1.0 - e), w, xw / e); return sat(0.5 + 0.5 * w); }
+  float n = max(uBars, 1.0);
+  if (prof == 4.0) { float m = 0.0; float st = max(1.0, floor(n / 16.0)); for (int k = 0; k < 256; k++) { float kk = float(k) * st; if (kk >= n) break; m = max(m, FrameBar(kk)); } return m * (0.85 + 0.15 * sin(6.2831853 * (t * 2.0) - fFrame2.z * 1.3)); }
+  if (prof == 2.0) t = 1.0 - abs(2.0 * t - 1.0);
+  float x = t * n, i = min(floor(x), n - 1.0), f = x - floor(x);
+  float xs = x - 0.5, j = floor(xs), g = xs - floor(xs);
+  float p0 = FrameBar(j - 1.0), p1 = FrameBar(j), p2 = FrameBar(j + 1.0), p3 = FrameBar(j + 2.0);
+  float smooth = max(p1 + 0.5 * g * (p2 - p0 + g * (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3 + g * (3.0 * (p1 - p2) + p3 - p0))), 0.0);
+  if (smooth > 0.95) { float z = (smooth - 0.95) / 0.05; smooth = 0.95 + 0.05 * (1.0 - 2.0 / (exp(2.0 * z) + 1.0)); }
+  float lv = FrameBar(i), stepped;
+  if (prof == 5.0) stepped = lv * sqrt(sat(1.0 - (2.0 * f - 1.0) * (2.0 * f - 1.0)));
+  else stepped = lv * sat((0.41 - abs(f - 0.5)) * 14.0 + 0.5);
+  float k = (prof == 1.0 || prof == 3.0) ? 1.0 : blend;
+  float level = mix(stepped, smooth, k);
+  if (prof == 3.0) level = level * (0.55 + 0.45 * sin(6.2831853 * t * 3.0 - fFrame2.z * 3.5));
+  return level;
+}
+float FrameDepth(float u) {
+  float s0, s1, sw, sh, a; FrameSpan(s0, s1); FrameLens(sw, sh, a);
+  float level = 0.0;
+  if (fFrame2.y == 0.0) level = FrameLevel(fract((u - sw * 0.5) / max(s1, 1.0) + 1.0));
+  else if (u >= s0 && u <= s1 && s1 > s0) level = FrameLevel((u - s0) / (s1 - s0));
+  return fFrame.y + fFrame.z * level;
+}
+void FrameCorner(vec2 p, vec2 c, vec2 sgn, float thStart, float base, float r, float reach, inout float g, inout float inward) {
+  vec2 v = p - c;
+  bool inQuad = v.x * sgn.x >= 0.0 && v.y * sgn.y >= 0.0, across = v.x * sgn.x <= 0.0 && v.y * sgn.y <= 0.0;
+  if (!inQuad && !across) return;
+  float len = length(v), t = inQuad ? r - len : r + len;
+  if (inQuad) inward = t;
+  if (t > reach) return;
+  vec2 dir = inQuad ? v : -v; if (dot(dir, dir) < 1e-8) dir = sgn;
+  float th = atan(dir.y, dir.x);
+  if (thStart < -1.0 && th > 0.0) th -= 6.2831853;
+  if (thStart > 3.0 && th < 0.0) th += 6.2831853;
+  th = clamp(th, thStart - 1.5707963, thStart);
+  g = min(g, t - FrameDepth(base + (thStart - th) * r));
+}
+float FrameBase(vec2 p, out float inward) {
+  float L = fFrameRect.x, T = fFrameRect.y, R = fFrameRect.z, B = fFrameRect.w, r = FrameR(), sw, sh, a; FrameLens(sw, sh, a);
+  float b1 = sw, b2 = sw + a, b3 = b2 + sh, b4 = b3 + a, b5 = b4 + sw, b6 = b5 + a, b7 = b6 + sh;
+  vec2 lo = vec2(L + r, T + r), hi = vec2(R - r, B - r);
+  float dB = B - p.y, dR = R - p.x, dT = p.y - T, dL = p.x - L, reach = fFrame.y + fFrame.z + 2.0, g = 1e5;
+  float pastX = max(lo.x - p.x, 0.0) + max(p.x - hi.x, 0.0), pastY = max(lo.y - p.y, 0.0) + max(p.y - hi.y, 0.0);
+  float side = fFrame2.y, offLoop = min(min(min(dB, dR), min(dT, dL)), 0.0);
+  if (side == 1.0) { inward = dB + offLoop * 1e3; return dB + pastX - FrameDepth(clamp(p.x - lo.x, 0.0, sw)); }
+  if (side == 2.0) { inward = dT + offLoop * 1e3; return dT + pastX - FrameDepth(b4 + clamp(hi.x - p.x, 0.0, sw)); }
+  if (side == 4.0) { inward = dR + offLoop * 1e3; return dR + pastY - FrameDepth(b2 + clamp(hi.y - p.y, 0.0, sh)); }
+  if (side == 3.0) { inward = dL + offLoop * 1e3; return dL + pastY - FrameDepth(b6 + clamp(p.y - lo.y, 0.0, sh)); }
+  inward = min(min(dB, dR), min(dT, dL));
+  if (dB < reach) g = min(g, dB + pastX - FrameDepth(clamp(p.x - lo.x, 0.0, sw)));
+  if (dT < reach) g = min(g, dT + pastX - FrameDepth(b4 + clamp(hi.x - p.x, 0.0, sw)));
+  if (dR < reach) g = min(g, dR + pastY - FrameDepth(b2 + clamp(hi.y - p.y, 0.0, sh)));
+  if (dL < reach) g = min(g, dL + pastY - FrameDepth(b6 + clamp(p.y - lo.y, 0.0, sh)));
+  FrameCorner(p, hi, vec2(1.0, 1.0), 1.5707963, b1, r, reach, g, inward);
+  FrameCorner(p, vec2(hi.x, lo.y), vec2(1.0, -1.0), 0.0, b3, r, reach, g, inward);
+  FrameCorner(p, lo, vec2(-1.0, -1.0), -1.5707963, b5, r, reach, g, inward);
+  FrameCorner(p, vec2(lo.x, hi.y), vec2(-1.0, 1.0), 3.1415927, b7, r, reach, g, inward);
+  return g < 1e4 ? g : inward - fFrame.y - fFrame.z;
+}
+float FramePeakBase(vec2 p, out float rise) {
+  float L = fFrameRect.x, T = fFrameRect.y, R = fFrameRect.z, B = fFrameRect.w, r = FrameR(), sw, sh, a; FrameLens(sw, sh, a);
+  float b2 = sw + a, b3 = b2 + sh, b4 = b3 + a, b6 = b4 + sw + a;
+  vec2 lo = vec2(L + r, T + r), hi = vec2(R - r, B - r);
+  float dB = B - p.y, dR = R - p.x, dT = p.y - T, dL = p.x - L, m = min(min(dB, dR), min(dT, dL)), side = fFrame2.y;
+  if (side == 1.0) m = dB; else if (side == 2.0) m = dT; else if (side == 4.0) m = dR; else if (side == 3.0) m = dL;
+  bool inCorner = (p.x < lo.x || p.x > hi.x) && (p.y < lo.y || p.y > hi.y);
+  float u = m == dB ? clamp(p.x - lo.x, 0.0, sw) : m == dR ? b2 + clamp(hi.y - p.y, 0.0, sh) : m == dT ? b4 + clamp(hi.x - p.x, 0.0, sw) : b6 + clamp(p.y - lo.y, 0.0, sh);
+  float d = FrameDepth(u);
+  rise = inCorner ? 0.0 : max(d - fFrame.y, 0.0);
+  return m - d;
+}
+float FrameSMin(float a, float b, float k) { float h = sat(0.5 + 0.5 * (b - a) / k); return mix(b, a, h) - k * h * (1.0 - h); }
+float FrameNeckDist(vec2 p, float inward, float gBase, out float shell, out float boxIn, out float shellNear, out float swNear) {
+  float d = 1e5; shell = 1e5; boxIn = 1e5; shellNear = 1e5; swNear = 0.0;
+  for (int k = 0; k < 16; k++) {
+    if (float(k) >= fNeck.x) break;
+    float w = fNeckW[k].x; if (w <= 0.001) continue;
+    vec4 b = fNeckBox[k]; vec2 c = (b.xy + b.zw) * 0.5, h = max((b.zw - b.xy) * 0.5, 0.0);
+    bool tuck = fNeckW[k].z < -0.5, wrap = fNeckW[k].z > 1.5, circle = fNeckW[k].z - (wrap ? 2.0 : 0.0) > 0.5;
+    float sw = tuck ? 0.0 : fNeckW[k].w * w, di;
+    if (circle) di = length(p - c) - h.x * w - fNeck.y * w;
+    else {
+      float rr = min(fNeckW[k].y, min(h.x, h.y)); vec2 q = abs(p - c) - h + rr;
+      di = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rr - fNeck.y;
+      di += (1.0 - w) * (min(h.x, h.y) + fNeck.y + fNeckW[k].w + fNeck.w);
+    }
+    if (!tuck) d = min(d, di);
+    if (!circle) {
+      vec4 R = fFrameRect; float lim = min(min(b.x - R.x, R.z - b.z), min(b.y - R.y, R.w - b.w)) - fNeck.y;
+      if (lim > fFrame.y + 16.0) { float depth = inward - gBase; if (depth > lim) { float f = sat(di / max(max(fNeck.w, 1.0) + depth - lim, 1.0)); f = f * f * (3.0 - 2.0 * f); boxIn = min(boxIn, mix(lim, depth, f)); } }
+    }
+    if (sw > 0.0) { float sh = max(di - sw, -di); if (!wrap || fFrame2.y != 0.0) { shellNear = min(shellNear, sh); swNear = max(swNear, sw); } else shell = min(shell, sh); }
+  }
+  return d;
+}
+float sNeckF;
+float FrameBodyC(vec2 p, out float inward, out float plain) {
+  float g = FrameBase(p, inward); plain = g; sNeckF = 1.0;
+  if (fNeck.x < 0.5) return g;
+  float shell, boxIn, shellNear, swNear;
+  float d = FrameNeckDist(p, inward, g, shell, boxIn, shellNear, swNear);
+  float depth = inward - g;
+  if (boxIn < depth) { sNeckF = sat(1.0 - (depth - boxIn) / max(depth - fFrame.y, 1.0)); g += depth - boxIn; }
+  if (shellNear < 1e4) shell = min(shell, max(shellNear, g - 2.0 * swNear));
+  float k = max(fNeck.w, 0.5);
+  if (shell < 1e4) g = FrameSMin(g, shell, k);
+  return -FrameSMin(-g, d, k);
+}
+float FrameBody(vec2 p, out float inward) { float plain; return FrameBodyC(p, inward, plain); }
+float Lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+vec3 FrameBlend(vec3 b, vec3 t, float mode) {
+  if (mode < 0.5) return t; if (mode < 1.5) return min(b + t, 1.0); if (mode < 2.5) return max(b - t, 0.0);
+  if (mode < 3.5) return b + t - 2.0 * b * t; if (mode < 4.5) return clamp(b / max(t, 0.004), 0.0, 1.0);
+  if (mode < 5.5) return min(b, t); if (mode < 6.5) return max(b, t); if (mode < 7.5) return b * t;
+  if (mode < 8.5) return 1.0 - (1.0 - b) * (1.0 - t); if (mode < 9.5) return Lum(b) < Lum(t) ? b : t; return Lum(b) > Lum(t) ? b : t;
+}
+vec3 GlassAt(vec2 p) { return texture2D(uWall, clamp(p / vec2(${SCR_W}.0, ${SCR_H}.0), 0.0, 1.0)).rgb; }
+vec3 FrameWall(vec2 p) {
+  vec3 c = GlassAt(p);
+  if (fFrame3.w > 0.0) { float r = fFrame3.w; c = (c * 2.0 + GlassAt(p + vec2(r, 0.0)) + GlassAt(p - vec2(r, 0.0)) + GlassAt(p + vec2(0.0, r)) + GlassAt(p - vec2(0.0, r))) / 6.0; }
+  return c;
+}
+float TuckBox(vec2 p, vec4 b) {
+  vec2 c = (b.xy + b.zw) * 0.5, h = max((b.zw - b.xy) * 0.5, 0.0), q = abs(p - c) - h;
+  float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+  if (d <= 0.0) return 0.0;
+  float t = sat(d / max(fTuck2.x, 1.0)); return mix(1.0 - fTuck2.y, 1.0, t * t * (3.0 - 2.0 * t));
+}
+float TuckFade(vec2 p) {
+  float a = 1.0;
+  for (int k = 0; k < 16; k++) { if (float(k) >= fNeck.x) break; if (fNeckW[k].z < -0.5 && fNeckW[k].x > 0.001) a *= mix(1.0, TuckBox(p, fNeckBox[k]), fNeckW[k].x); }
+  return a;
+}
+vec4 FrameShade(vec2 p) {
+  float inward, plain;
+  float g = FrameBodyC(p, inward, plain);
+  float neckF = sNeckF;
+  if (g > 512.0 || inward < -0.5) return vec4(0.0);
+  float i1, i2;
+  float gx = FrameBody(p + vec2(1.0, 0.0), i1) - g, gy = FrameBody(p + vec2(0.0, 1.0), i2) - g;
+  vec4 extra = vec4(0.0);
+  if (fFrameFx3.w > 0.0) {  // the shadow on the desktop
+    float slope0 = max(length(vec2(gx, gy)), 1.0), dist = g / slope0, riseNow;
+    float sideDist = FramePeakBase(p, riseNow) / slope0, moving = sat(riseNow * 0.5);
+    float shDist = inward < fFrame.y + fFrame.z + 2.0 ? dist : sideDist;
+    if (shDist > 0.0 && moving > 0.0) { float sh = 1.0 - sat(shDist / fFrameFx3.w); float sa = sh * sh * 0.6 * 0.35 * moving; extra = vec4(0.0, 0.0, 0.0, sa); }
+  }
+  float slope = max(length(vec2(gx, gy)), 1.0);
+  float a = sat(0.5 - g / slope) * sat(inward + 0.5);
+  if (a <= 0.0) return extra;
+  float collar = sat(plain / max(fNeck.w, 1.0));
+  vec2 n = vec2(gx, gy); n = dot(n, n) > 1e-8 ? normalize(n) : vec2(0.0);
+  float bev = max(fFrame3.y, 1.0), bend = fFrame3.x;
+  float rim = 1.0 - sat(-g / bev), rimOut = 1.0 - sat(inward / max(fFrame3.y, 1.0));
+  vec2 off = n * (rim * rim) * bend;
+  vec2 nIn = vec2(i1 - inward, i2 - inward); nIn = dot(nIn, nIn) > 1e-8 ? normalize(nIn) : vec2(0.0);
+  off += nIn * (rimOut * rimOut) * fFrame3.x * 0.6;
+  vec2 split = n * (rim * rim) * bend * fFrame4.y;
+  vec3 col = vec3(FrameWall(p + off + split).r, FrameWall(p + off).g, FrameWall(p + off - split).b);
+  float rimAll = max(rim, rimOut);
+  float wa = a * max(fFrame2.w, 0.9 * rimAll * rimAll * rimAll);
+  vec4 o = vec4(col * wa, wa);
+  vec3 tintCol = fFrameTint.xyz; float tintAmt = fFrameTint.w;
+  if (fFrameFx3.y > 0.0) {
+    vec2 c = (fFrameRect.xy + fFrameRect.zw) * 0.5;
+    float t = fract(atan(-(p.x - c.x), p.y - c.y) / 6.2831853 + 1.0);
+    vec3 bc = texture2D(uData, vec2((min(floor(t * uBars), uBars - 1.0) + 0.5) / 256.0, 1.5 / 4.0)).rgb;
+    tintCol = mix(tintCol, bc, fFrameFx3.y); tintAmt = max(tintAmt, fFrameFx3.y * 0.45);
+  }
+  float ta = tintAmt * a;
+  o = vec4(tintCol * ta, ta) + o * (1.0 - ta);
+  float facing = dot(-n, fFrame4.zw), lw = max(fFrame4.x, 0.25);
+  vec3 lit = fFrameGlow.xyz * (fFrameGlow.w * 0.45 * pow(rimAll, 3.0));
+  lit += fFrameHi.xyz * (fFrameHi.w * 0.8 * pow(sat(facing), 4.0) * pow(rim, 1.5));
+  lit += fFrameLine.xyz * (fFrameLine.w * (0.35 * sat(1.0 + g / lw) + 0.25 * sat(1.0 - inward / lw)));
+  lit += fFrameBeat.xyz * (fFrameFx.z * fFrameBeat.w * mix(rimAll, 1.0, fFrameFx2.x));
+  lit += fFrameBass.xyz * (fFrameFx.y * fFrameBass.w * (0.2 + 0.8 * rimAll * rimAll));
+  o.xyz = min(o.xyz + lit * a, 1.0);
+  if (collar > 0.0) {
+    float fade = mix(1.0, sat(-g / max(fNeck.w, 1.0)), fFrameFx2.y);
+    if (fFrameFx2.z > 0.5) {
+      float ca = a * fade;
+      vec3 top = clamp(mix(col, fFrameTint.xyz, fFrameTint.w) + lit, 0.0, 1.0);
+      vec4 mixed = vec4(FrameBlend(GlassAt(p), top, fFrameFx2.z) * ca, ca);
+      o = mix(o, mixed, collar);
+    } else o *= mix(1.0, fade, collar);
+  }
+  return o + extra * (1.0 - o.w);
+}
+void main() {
+  vec2 q = vec2(gl_FragCoord.x, uCanvas.y - gl_FragCoord.y) / uCanvas;
+  vec2 p = uOrigin + q * uView;
+  vec4 o = FrameShade(p) * TuckFade(p);
+  gl_FragColor = vec4(GlassAt(p) * (1.0 - o.a) + o.rgb, 1.0);
+}`;
+
+// One WebGL canvas draws every frame card in turn (browsers allow only a few at once); each card copies its picture.
+const FG = { gl: null, prog: null, loc: {}, wall: null, data: null, bytes: new Uint8Array(256 * 4 * 4), failed: false };
+function frameGL() {
+  if (FG.gl || FG.failed) return FG.gl;
+  const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { premultipliedAlpha: false, preserveDrawingBuffer: true });
+  if (!gl) { FG.failed = true; return null; }
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  try {
+    const p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}'));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FRAME_FS));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    gl.useProgram(p); FG.prog = p;
+  } catch (e) { console.warn('Glass Frame preview:', e.message); FG.failed = true; return null; }
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const al = gl.getAttribLocation(FG.prog, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
+  const tex = (unit) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); return t; };
+  FG.wall = tex(0);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, wallpaper(SCR_W / 2, SCR_H / 2, 1));
+  FG.data = tex(1);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  for (const n of ['uWall', 'uData', 'uOrigin', 'uView', 'uCanvas', 'fFrameRect', 'fFrame', 'fFrame2', 'fFrame3', 'fFrame4', 'fFrameTint', 'fFrameGlow', 'fFrameHi',
+    'fFrameLine', 'fFrameBeat', 'fFrameBass', 'fFrameFx', 'fFrameFx2', 'fFrameFx3', 'fNeck', 'fTuck2', 'uBars', 'fNeckBox', 'fNeckW']) FG.loc[n] = gl.getUniformLocation(FG.prog, n);
+  gl.uniform1i(FG.loc.uWall, 0); gl.uniform1i(FG.loc.uData, 1);
+  FG.gl = gl;
+  return gl;
+}
+
+// The part of the screen the card shows (screen px): the side the glass moves on, or the bottom left corner.
+function frameView(F, aspect) {
+  const w = VIEW_W, h = w / aspect;
+  if (F.side === 2) return [(SCR_W - w) / 2, 0, w, h];
+  if (F.side === 3) return [0, (SCR_H - h) / 2, w, h];
+  if (F.side === 4) return [SCR_W - w, (SCR_H - h) / 2, w, h];
+  if (F.side === 1) return [(SCR_W - w) / 2, SCR_H - h, w, h];
+  return [0, SCR_H - h, w, h];
+}
+// Toward the glass from inside (unit) and where its edge is, for the window and the wandering pointer.
+function frameEdge(F) { return F.side === 2 ? [0, -1] : F.side === 3 ? [-1, 0] : F.side === 4 ? [1, 0] : [0, 1]; }
+
+function frameStep(c, t) {
+  const F = c.F, dt = c.ft < 0 ? 1 / 60 : Math.min(0.25, Math.max(0.0005, t - c.ft)); c.ft = t;
+  // The music: the test track through the style's own analysis, one column each, then Dynamics, Smoothness and Rise
+  // Easing as the Table's CsFrameSmooth glides them.
+  stepSim(c.Lf, c.sim, t);
+  const n = F.columns, y = c.sim.y;
+  let sum = 0, mx = 0; for (let i = 0; i < n; i++) { sum += Math.min(1, y[i]); mx = Math.max(mx, Math.min(1, y[i])); }
+  const fz = 1 - Math.exp(-dt / 0.6);
+  c.avg += (sum / n - c.avg) * fz; c.pk = Math.max(mx, c.pk + (mx - c.pk) * fz);
+  const tau = F.smooth / 100 * 0.15, fx = tau > 0 ? 1 - Math.exp(-dt / tau) : 1;
+  const riseTau = F.riseEase > 0 ? F.riseEase / 2000 : tau * 0.1, fy = riseTau > 0 ? 1 - Math.exp(-dt / riseTau) : 1;
+  const lo = c.avg * F.dynamics, hi = Math.max(Math.max(c.pk, 0.25), lo + 0.1);
+  for (let i = 0; i < n; i++) {
+    const x = (Math.min(1, y[i]) - lo) / (hi - lo);
+    const to = x <= 0.75 ? Math.max(0, Math.min(1, x)) : 0.75 + 0.25 * Math.tanh((x - 0.75) / 0.25);
+    let cur = c.lv[i];
+    if (F.riseEase > 0) {
+      let mid = c.mid[i];
+      if (to > cur) { mid = Math.max(mid, cur) + (to - Math.max(mid, cur)) * fy; cur += (mid - cur) * fy; } else { cur += (to - cur) * fx; mid = cur; }
+      c.mid[i] = mid; c.lv[i] = cur;
+    } else c.lv[i] = cur + (to - cur) * (to > cur ? fy : fx);
+  }
+  // The flash: the beat pulse (lit on each beat, gone in about 0.2 s); the bass glow: the low end, quick up, slow down.
+  c.pulse = Math.max(0, 1 - (t % 0.5) / 0.208);
+  const b = bassAt(t)[0];
+  c.bass = b > c.bass ? b : c.bass + (b - c.bass) * (1 - Math.exp(-dt / 0.1));
+  // The window: drifting into the glass and back out (or where it was dragged), and the pointer.
+  const [vx, vy, vw, vh] = c.view, [ex, ey] = frameEdge(F);
+  if (!c.dragging && !c.placed) {
+    const reach = 0.5 + 0.5 * Math.sin(t * 0.55);           // 0 well clear, 1 into the band
+    const gap = -60 + (1 - reach) * (F.height + 260);       // how far its near side is from the screen's edge
+    const W = 460, H = 280;
+    if (ey) { const x0 = vx + vw * 0.52; c.win = ey > 0 ? [x0, SCR_H - gap - H, x0 + W, SCR_H - gap] : [x0, gap, x0 + W, gap + H]; }
+    else { const y0 = vy + vh * 0.3; c.win = ex > 0 ? [SCR_W - gap - W, y0, SCR_W - gap, y0 + H] : [gap, y0, gap + W, y0 + H]; }
+  }
+  if (!c.hover) {
+    const along = 0.08 + 0.36 * (0.5 + 0.5 * Math.sin(t * 0.31)), d = 6 + (F.height + 60) * (0.5 + 0.5 * Math.sin(t * 1.3));
+    c.mouse = ey ? [vx + vw * along, ey > 0 ? SCR_H - d : d] : [ex > 0 ? SCR_W - d : d, vy + vh * along];
+  }
+  // Necks, as VizNeckUpdate eases them: the window (square: the glass thins and passes behind it) once it reaches
+  // the zone round the band, and the pointer (round, with its collar) once it's near enough to meet the glass.
+  const zone = F.inset + F.thick + F.height + F.neckGap + 2 * F.neckSwell + F.neckSoft;
+  const k = 1 - Math.exp(-dt / Math.max(0.001, F.neckSpeed / 1000 / 3)), kMouse = 1 - Math.exp(-dt / Math.max(0.0004, F.neckSpeed / 1000 / 3 * 0.4));
+  const targets = [];
+  if (F.necks && F.neckWindows) {
+    const w = [Math.max(0, c.win[0]), Math.max(0, c.win[1]), Math.min(SCR_W, c.win[2]), Math.min(SCR_H, c.win[3])];
+    const inMiddle = w[0] >= zone && w[2] <= SCR_W - zone && w[1] >= zone && w[3] <= SCR_H - zone;
+    if (w[2] - w[0] >= 12 && w[3] - w[1] >= 12 && !inMiddle) targets.push({ id: 'win', box: w, a: k, circle: false, tuck: true });
+  }
+  const [mx2, my2] = c.mouse, rad = F.neckCursor;
+  if (F.necks && rad > 0 && Math.min(mx2, SCR_W - mx2, my2, SCR_H - my2) <= zone + rad)
+    targets.push({ id: 'mouse', box: [mx2 - rad, my2 - rad, mx2 + rad, my2 + rad], a: kMouse, circle: true, tuck: false });
+  for (const nk of c.necks) nk.seen = false;
+  for (const tg of targets) {
+    let nk = c.necks.find(x => x.id === tg.id);
+    if (!nk) c.necks.push(nk = { id: tg.id, box: tg.box.slice(), w: 0, circle: tg.circle });
+    else for (let i = 0; i < 4; i++) nk.box[i] += (tg.box[i] - nk.box[i]) * tg.a;
+    nk.seen = true; nk.tuck = tg.tuck;
+  }
+  for (const nk of c.necks) nk.w += ((nk.seen ? 1 : 0) - nk.w) * k;
+  c.necks = c.necks.filter(nk => nk.seen || nk.w >= 0.01);
+}
+
+function frameDraw(card, t) {
+  const { cv } = card, gl = frameGL();
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const ctx = cv.getContext('2d');
+  if (!gl) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0c1417'; ctx.fillRect(0, 0, cv.width, cv.height); return; }
+  const F = card.F;
+  card.view = frameView(F, W / H);
+  frameStep(card, t);
+  const [vx, vy, vw, vh] = card.view;
+  // The data: the levels, the bars' colours round the loop (Colour Mode), the oscilloscope trace.
+  const B = FG.bytes, n = F.columns;
+  const put = (i, r, v) => { const q = Math.max(0, Math.min(65535, Math.round(Math.max(0, Math.min(1, v)) * 65535))), o = (r * 256 + i) * 4; B[o] = q >> 8; B[o + 1] = q & 255; };
+  for (let i = 0; i < 256; i++) {
+    put(i, 0, i < n ? card.lv[i] : 0);
+    const bc = barColour(card.L, Math.min(i, n - 1), n, card.lv[Math.min(i, n - 1)] || 0, t), o = (256 + i) * 4;
+    B[o] = bc[0]; B[o + 1] = bc[1]; B[o + 2] = bc[2]; B[o + 3] = 255;
+    const e = card.sim.y.reduce((a, v) => a + v, 0) / n;
+    put(i, 2, 0.5 + 0.5 * Math.sin(i * 0.31 + t * 6) * Math.sin(i * 0.05 + t) * Math.min(1, e * 1.6));
+  }
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, FG.data);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, B);
+  const glc = gl.canvas;
+  if (glc.width !== cv.width || glc.height !== cv.height) { glc.width = cv.width; glc.height = cv.height; }
+  gl.viewport(0, 0, glc.width, glc.height);
+  const U = FG.loc, u4 = (k, a) => gl.uniform4f(U[k], a[0], a[1], a[2], a[3]);
+  gl.uniform2f(U.uOrigin, vx, vy); gl.uniform2f(U.uView, vw, vh); gl.uniform2f(U.uCanvas, glc.width, glc.height);
+  const r = [F.inset, F.inset, SCR_W - F.inset, SCR_H - F.inset];
+  u4('fFrameRect', r);
+  u4('fFrame', [F.radius / 100 * 0.5 * Math.min(r[2] - r[0], r[3] - r[1]), F.thick, F.height, F.blend]);
+  u4('fFrame2', [F.profile, F.side, F.profile === 3 || F.profile === 4 ? t : 0, F.opacity]);
+  u4('fFrame3', [F.bend, F.band, 0, F.frost]);
+  u4('fFrame4', [F.lineW, F.fringe, F.light[0], F.light[1]]);
+  u4('fFrameTint', F.tint); u4('fFrameGlow', F.glow); u4('fFrameHi', F.hi); u4('fFrameLine', F.line);
+  u4('fFrameBeat', F.beatCol); u4('fFrameBass', F.bassCol);
+  u4('fFrameFx', [F.beat, card.bass * card.bass * F.bassGlow, card.pulse * F.beat, 1]);
+  u4('fFrameFx2', [F.beatFill, F.swellFade, F.swellBlend, 0]);
+  u4('fFrameFx3', [0, F.colorMode, 0, F.shadow]);
+  u4('fTuck2', [F.tuckFade, F.tuckStrength, 0, 0]);
+  gl.uniform1f(U.uBars, n);
+  const boxes = new Float32Array(64), ws = new Float32Array(64), necks = card.necks.slice(0, 16);
+  const band = Math.max(1, F.thick);
+  necks.forEach((nk, i) => {
+    boxes.set(nk.box, i * 4);
+    const bw = nk.box[2] - nk.box[0], bh = nk.box[3] - nk.box[1];
+    const sw = F.swellAuto ? (nk.circle ? band : Math.max(band, Math.min(48, 0.1 * Math.min(bw, bh)))) : F.neckSwell;
+    ws.set([nk.w, 8, nk.tuck ? -1 : (nk.circle ? 1 : 0) + (F.swellAuto && !nk.circle ? 2 : 0), sw], i * 4);
+  });
+  gl.uniform4fv(U.fNeckBox, boxes); gl.uniform4fv(U.fNeckW, ws);
+  u4('fNeck', [necks.length, F.neckGap, F.neckSwell, F.neckSoft]);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(glc, 0, 0);
+  // Over the glass: the window (it passes behind it), and the wandering pointer.
+  const s = cv.width / vw, X = x => (x - vx) * s, Y = y => (y - vy) * s, [a, b2, c2, d] = card.win;
+  ctx.fillStyle = '#1e2e36'; ctx.fillRect(X(a), Y(b2), (c2 - a) * s, (d - b2) * s);
+  ctx.fillStyle = '#10171d'; ctx.fillRect(X(a), Y(b2), (c2 - a) * s, 30 * s);
+  ctx.strokeStyle = 'rgba(100,170,137,.55)'; ctx.lineWidth = Math.max(1, s); ctx.strokeRect(X(a) + 0.5, Y(b2) + 0.5, (c2 - a) * s - 1, (d - b2) * s - 1);
+  ctx.fillStyle = '#64aa89'; for (let i = 0; i < 4; i++) ctx.fillRect(X(a + 24), Y(b2 + 62 + i * 34), (c2 - a - 48 - i * 60) * s, 10 * s);
+  if (!card.hover) {
+    const [mx, my] = card.mouse, k = Math.max(0.6, s * 1.4) * dpr;
+    ctx.save(); ctx.translate(X(mx), Y(my)); ctx.scale(k, k);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 16); ctx.lineTo(4, 12); ctx.lineTo(7, 18); ctx.lineTo(9, 17); ctx.lineTo(6, 11); ctx.lineTo(11, 11); ctx.closePath();
+    ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.restore();
+  }
+}
+// A Glass Frame card: its state, and the pointer and window dragging over it.
+function frameCard(c, E) {
+  c.F = frameLook(E);
+  c.Lf = { ...c.L, bars: c.F.columns };
+  Object.assign(c, { sim: makeSim(c.Lf), lv: new Float32Array(c.F.columns), mid: new Float32Array(c.F.columns), avg: 0, pk: 0, bass: 0, pulse: 0,
+    ft: -1, necks: [], win: [0, 0, 0, 0], mouse: [0, 0], hover: false, dragging: null });
+  const cv = c.cv;
+  cv.classList.add('framestage');
+  const at = e => { const r = cv.getBoundingClientRect(), [vx, vy, vw] = c.view || frameView(c.F, r.width / r.height), s = r.width / vw;
+    return [vx + (e.clientX - r.left) / s, vy + (e.clientY - r.top) / s]; };
+  const onWin = p => p[0] >= c.win[0] && p[0] <= c.win[2] && p[1] >= c.win[1] && p[1] <= c.win[3];
+  cv.addEventListener('pointermove', e => {
+    c.hover = true; c.mouse = at(e);
+    if (c.dragging) { const [dx, dy] = c.dragging, w = c.win[2] - c.win[0], h = c.win[3] - c.win[1]; c.win = [c.mouse[0] - dx, c.mouse[1] - dy, c.mouse[0] - dx + w, c.mouse[1] - dy + h]; }
+    cv.style.cursor = c.dragging ? 'grabbing' : onWin(c.mouse) ? 'grab' : '';
+  });
+  cv.addEventListener('pointerleave', () => { if (!c.dragging) c.hover = false; });
+  cv.addEventListener('pointerdown', e => { const p = at(e); if (onWin(p)) { c.dragging = [p[0] - c.win[0], p[1] - c.win[1]]; c.placed = true; cv.setPointerCapture(e.pointerId); } });
+  cv.addEventListener('pointerup', () => { c.dragging = null; });
+  cv.addEventListener('dblclick', () => { c.dragging = null; c.placed = false; });  // (double-click: the window drifts again)
+}
+
 const cards = [];
 function draw(card, t) {
+  if (card.F) return frameDraw(card, t);
   const { cv, L } = card, ctx = cv.getContext('2d');
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
@@ -483,7 +929,9 @@ function card(entry, text) {
   const src = document.createElement('a'); src.className = 'btn'; src.textContent = 'View'; src.href = `https://github.com/${REPO}/blob/main/community/setups/${entry.file}`;
   actions.append(copy, dl, src);
   el.appendChild(body);
-  cards.push({ el, cv, L });
+  const c = { el, cv, L };
+  if (L.shape === 'glass') frameCard(c, X.E);
+  cards.push(c);
   return el;
 }
 
