@@ -264,6 +264,15 @@ function look(s) {
     beatIntensity: num(V['appearance.beatFlashIntensity'], 80) / 100,
     rainbowSpeed: num(V['appearance.rainbowSpeed'], 40),
     reflect: num(pick('reflection', 'appearance.reflection'), 0) / 100,
+    // Where the bars stand (Vertical Anchor) and which way they grow (Orientation: Vertical lays them down the side).
+    anchor: V['appearance.verticalAnchor'] || 'bottom', vertical: V['appearance.orientation'] === 'vertical',
+    // The bar modifiers (2.1), with the Table's limits: hollow, dashed, tilted, the mirror's gap, the afterimage.
+    mods: {
+      hollow: V['appearance.barHollow'] === '1', hollowW: clamp(num(V['appearance.barHollowWidth'], 1.5), 0.25, 16),
+      dash: clamp(num(V['appearance.barDash'], 0), 0, 200), dashGap: clamp(num(V['appearance.barDashGap'], 2), 0, 200),
+      tilt: clamp(num(V['appearance.barTilt'], 0), -60, 60), mirrorGap: clamp(num(V['appearance.barMirrorGap'], 0), 0, 400),
+      ghost: clamp(num(V['appearance.afterimage'], 0), 0, 100) / 100, ghostLen: clamp(num(V['appearance.afterimageLength'], 1.2), 0.1, 10),
+    },
     // Glow, Bloom, Outline and Shadow, with the Table's own limits (sizes in the style's px, scaled with the bars).
     fx: {
       glow: clamp(num(pick('fxGlow', 'appearance.fxGlow'), 0), 0, 100) / 100, glowR: clamp(num(pick('fxGlowRadius', 'appearance.fxGlowRadius'), 6), 0.5, 32),
@@ -276,18 +285,19 @@ function look(s) {
     },
     panel: panelOn ? rgba(V['background.color'], null) : null,
     edge: panelOn && V['background.borderSize'] !== '0' ? rgba(V['background.borderColor'], null) : null,
-    // Glass Bars (2.3): each bar shows the wallpaper behind it, bent, frosted, tinted with its colour, edge-lit.
-    glass: pick('glass', 'glass.enabled') === '1' ? {
+    // Glass Bars (2.3): each bar shows the wallpaper behind it, bent, frosted, tinted with its colour, edge-lit. (Its
+    // rows are read when it's off too: they change nothing then, as in the Table.)
+    glass: (g => pick('glass', 'glass.enabled') === '1' ? g : null)({
       bend: num(V['glass.bend'], 8), style: V['glass.bendStyle'] || 'lens', band: num(V['glass.bendBand'], 10),
       edge: num(V['glass.edge'], 55) / 100, tint: num(V['glass.tint'], 30) / 100, frost: num(V['glass.frost'], 0) / 100,
-    } : null,
+    }),
     // Bass Line (2.3): a small lane that follows only the bass, kicks and snares popping in their own colours.
-    bassLine: pick('bassLine', 'bassLine.enabled') === '1' ? {
+    bassLine: (g => pick('bassLine', 'bassLine.enabled') === '1' ? g : null)({
       style: V['bassLine.style'] || 'line', place: V['bassLine.placement'] || 'below', behind: V['bassLine.layer'] === 'behind',
       height: Math.max(6, num(V['bassLine.height'], 28)), gap: num(V['bassLine.gap'], 6), thick: Math.max(0.5, num(V['bassLine.thickness'], 1.5)),
       body: rgba(V['bassLine.bodyColor'], [255, 255, 255, 1]), kick: rgba(V['bassLine.kickColor'], [255, 59, 59, 1]),
       snare: rgba(V['bassLine.snareColor'], [255, 210, 59, 1]), window: Math.max(0.25, num(V['bassLine.window'], 2)),
-    } : null,
+    }),
     // The Oscilloscope's rows, read as Tourne'Table reads them (2.6.0 adds the lab-scope ones).
     scope: {
       mode: V['appearance.oscilloscopeMode'] || 'time', chans: V['appearance.oscilloscopeChannels'] || 'mix',
@@ -405,7 +415,8 @@ const bump = (x, c, w) => Math.exp(-Math.pow((x - c) / w, 2));
 // Each band's target level from the beat, which then goes through the style's own ballistics and peak hold.
 function makeSim(L) {
   const n = L.bars;
-  return { y: new Float32Array(n), pk: new Float32Array(n), pt: new Float32Array(n), pv: new Float32Array(n), pulse: 0, last: -1, beatAt: -1 };
+  return { b: new Float32Array(n), y: new Float32Array(n), pk: new Float32Array(n), pt: new Float32Array(n), pv: new Float32Array(n), g: new Float32Array(n),
+    env: 0, pulse: 0, last: -1, beatAt: -1 };
 }
 function target(i, n, t) {
   const x = i / Math.max(1, n - 1), g = groove(t), kickF = 50 + 100 * Math.exp(-g.since * 30);
@@ -420,13 +431,42 @@ function target(i, n, t) {
   v += 0.12 * (1 - x * 0.5) * (0.8 + 0.2 * Math.sin(t * 1.3 + i));  // (a soft bed under it all)
   return Math.min(1, v);
 }
+// (Breathe's per-bar rates and phases: the Table's seeds, made the same way)
+const SEEDS = (() => { let st = 0x12345678; return Array.from({ length: 256 }, () => { st = (Math.imul(st, 1664525) + 1013904223) >>> 0; return 0.25 + (st >>> 8) / (1 << 24) * 1.2; }); })();
+// Each bar's level from the bands (after their ballistics), the Shape's own way, as the Table's UpdatePrecisionTargets
+// maps them: Stereo and the rest the spectrum left to right; Mountain the bass in the middle, tapering out; Mirror the
+// bass at both ends; Wave the spectrum swayed by a wave running along it; Breathe each bar slowly in and out with the
+// loudness. They are all bars.
+function shapeLevels(L, S, t, dt) {
+  const n = L.bars, B = S.b, c = (n - 1) / 2;
+  let master = 0; for (let i = 0; i < n; i++) master = Math.max(master, B[i]);
+  S.env += (master - S.env) * (1 - Math.exp(-dt / (master > S.env ? 0.408 : 1.103)));
+  const sample = x => { const p = Math.max(0, Math.min(1, x)) * (n - 1), lo = Math.floor(p), hi = Math.min(lo + 1, n - 1), f = p - lo; return B[lo] * (1 - f) + B[hi] * f; };
+  for (let i = 0; i < n; i++) {
+    const freqT = n > 1 ? i / (n - 1) : 0.5, dist = Math.abs(i - c) / Math.max(1, c);
+    let v;
+    switch (L.shape) {
+      case 'mountain': v = (sample(dist) + master * (0.2 - dist * 0.12)) * (1.6 - dist * 0.9); break;
+      case 'mirror': { const m = 1 - dist; v = (sample(m) + master * (0.1 + m * 0.12)) * 1.3; break; }
+      case 'wave': v = sample(freqT) * (0.55 + 0.45 * Math.sin(t * 3.5 - i * 2 * Math.PI / n)) + master * 0.15; break;
+      case 'breathe': { const sd = SEEDS[i % 256]; v = (0.5 + 0.5 * Math.sin(t * (0.55 + sd * 0.18) + sd * 1.2)) * (0.12 + S.env * 0.88); break; }
+      default: v = B[i];
+    }
+    S.y[i] = Math.max(0, Math.min(1, v));
+  }
+}
 function stepSim(L, S, t, bt = t) {  // (bt: the track's time, at half pace for a scope)
   const dt = S.last < 0 ? 1 / 60 : Math.min(0.1, Math.max(0, t - S.last)); S.last = t;
   const b = L.ballistics, att = 1 - Math.exp(-dt * 1000 / Math.max(0.1, b.a));
   const rel = b.db ? 0 : 1 - Math.exp(-dt * 1000 / Math.max(0.1, b.r)), fall = b.db ? b.db * dt / L.range : 0;
   for (let i = 0; i < L.bars; i++) {
-    const x = target(i, L.bars, t), y = S.y[i];
-    S.y[i] = x > y ? y + (x - y) * att : b.db ? Math.max(x, y - fall) : y + (x - y) * rel;
+    const x = target(i, L.bars, t), y = S.b[i];
+    S.b[i] = x > y ? y + (x - y) * att : b.db ? Math.max(x, y - fall) : y + (x - y) * rel;
+  }
+  shapeLevels(L, S, t, dt);
+  for (let i = 0; i < L.bars; i++) {
+    // Afterimage: each bar's trail, falling the whole height over Afterimage Length, never under the bar.
+    S.g[i] = Math.max(S.y[i], S.g[i] - dt / L.mods.ghostLen);
     // Peak hold: hang for holdMs, then fall with gravity (2 per s²) or linearly (0.72 per s), as the mod does.
     if (S.y[i] >= S.pk[i]) { S.pk[i] = S.y[i]; S.pt[i] = 0; S.pv[i] = 0; }
     else { S.pt[i] += dt; if (S.pt[i] * 1000 >= L.holdMs) { if (L.gravity) { S.pv[i] += 2 * dt; S.pk[i] -= S.pv[i] * dt; } else S.pk[i] -= 0.72 * dt; } if (S.pk[i] < S.y[i]) { S.pk[i] = S.y[i]; S.pv[i] = 0; } }
@@ -1205,7 +1245,7 @@ let BLUR = 1;
 function draw(card, t) {
   if (card.F) return frameDraw(card, t);
   const { cv, L } = card, main = cv.getContext('2d');
-  let ctx = main;  // (or a layer, for the glow, shadow and bloom)
+  let ctx = main;  // (or a layer, for the glow, shadow, reflection and bloom)
   const cw = cv.clientWidth, sc = EMBED && cw ? cw / CARD_W : 1;
   const dpr = (window.devicePixelRatio || 1) * sc, W = cw / sc, H = cv.clientHeight / sc;
   BLUR = sc;
@@ -1214,25 +1254,38 @@ function draw(card, t) {
   ctx.clearRect(0, 0, W, H);
   if (!card.sim) card.sim = makeSim(L);
   const S = card.sim; stepSim(L, S, t, L.shape === 'oscilloscope' ? t * SCOPE_PACE : t);
+  const shape = L.shape, n = L.bars, M = L.mods, F = L.fx, A = L.anchor;
+  // Bars: the shapes the Table draws as plain bars (the Shape only changes their levels), with their modifiers and
+  // afterimage. Dots and LED Meter turn with them too.
+  const isBars = ['stereo', 'mountain', 'mirror', 'wave', 'breathe', 'particles'].includes(shape);
+  const turned = L.vertical && (isBars || shape === 'dots' || shape === 'led');
+  // Reflection: only under bars standing on the bottom, across, as the Table's VizReflectionActive has it.
+  const refl = L.reflect > 0 && !L.vertical && A === 'bottom' && (isBars || ['dots', 'led', 'line'].includes(shape));
   // A Bass Line below or above the bars gets its own height and gap in the fit, at the same scale as the bars.
   const BL = L.bassLine, laneOut = BL && (BL.place === 'below' || BL.place === 'above') ? BL.height + BL.gap : 0;
-  const pad = 14, n = L.bars, fitH = (L.reflect > 0 ? H * 0.68 : H - pad) - pad;
+  const pad = 14, fitH = H - 2 * pad;
   const wall = L.glass ? wallpaper(W, H, dpr) : null;
   if (wall) ctx.drawImage(wall, 0, 0, W, H);
-  // The style's real proportions (bar width, gap, height in pixels), scaled to fit the card.
+  // The style's real proportions (bar width, gap, height in pixels), scaled to fit the card: the bars' block (Radial a
+  // square twice the bar size across), the lane beside it, the reflection's depth under it.
   const fullW = n * L.barW + (n - 1) * L.gap;
-  const k = Math.min((W - 2 * pad) / fullW, fitH / (L.maxSize + laneOut), 2);
-  const laneRoom = laneOut * k, areaH = fitH - laneRoom, top = pad + (BL && BL.place === 'above' ? laneRoom : 0);
+  const boxW = shape === 'radial' ? 2 * L.maxSize : turned ? L.maxSize : fullW, boxH = shape === 'radial' ? 2 * L.maxSize : turned ? fullW : L.maxSize;
+  const k = Math.min((W - 2 * pad) / boxW, fitH / (boxH + laneOut + (refl ? L.maxSize * L.reflect : 0)), 2);
+  const laneRoom = laneOut * k, areaH = fitH - laneRoom - (refl ? L.maxSize * L.reflect * k : 0), top = pad + (BL && BL.place === 'above' ? laneRoom : 0);
   // (Glass styles are often a screen-wide row of short bars, which at true proportions is a sliver in a
   // card: their heights get at least half the card so the glass shows.)
   // (An Oscilloscope the same way, more so: its line is drawn in the bars' height, often a thin strip under 20 px, so
   // at true size a card showed a flat line. Its height gets at least 70% of the card, so the wave's shape shows.)
-  const kh = L.shape === 'oscilloscope' ? Math.max(k, areaH * 0.7 / L.maxSize)
-    : L.glass ? Math.max(k, Math.min(areaH * 0.5 / L.maxSize, 2)) : k;
-  const bw = L.barW * k, gp = L.gap * k, mh = L.maxSize * kh, left = (W - fullW * k) / 2, base = top + areaH;
-  if (L.panel) { ctx.fillStyle = css(L.panel); ctx.fillRect(left - 8, base - mh - 8, fullW * k + 16, mh + 16); }
-  if (L.edge) { ctx.strokeStyle = css(L.edge); ctx.lineWidth = 1; ctx.strokeRect(left - 7.5, base - mh - 7.5, fullW * k + 15, mh + 15); }
-  const colOf = i => flash(L, barColour(L, i, n, S.y[i], t), S.pulse);
+  const kh = shape === 'oscilloscope' ? Math.max(k, areaH * 0.7 / L.maxSize)
+    : L.glass && !turned ? Math.max(k, Math.min(areaH * 0.5 / L.maxSize, 2)) : k;
+  const bw = L.barW * k, gp = L.gap * k, mh = L.maxSize * kh, ow = F.lineW * k;
+  // The block on the card (screen): across, its bottom on the area's; turned, in the middle of it.
+  const blkW = shape === 'radial' ? boxW * k : turned ? mh : fullW * k, blkH = shape === 'radial' ? boxH * k : turned ? fullW * k : mh;
+  const bx = (W - blkW) / 2, by = turned || shape === 'radial' ? top + (areaH - blkH) / 2 : top + areaH - blkH;
+  const left = turned ? bx : (W - fullW * k) / 2, base = turned ? by + blkH : top + areaH;
+  if (L.panel) { ctx.fillStyle = css(L.panel); ctx.fillRect(bx - 8, by - 8, blkW + 16, blkH + 16); }
+  if (L.edge) { ctx.strokeStyle = css(L.edge); ctx.lineWidth = 1; ctx.strokeRect(bx - 7.5, by - 7.5, blkW + 15, blkH + 15); }
+  const colAt = (i, fac) => flash(L, barColour(L, i, n, fac, t), S.pulse), colOf = i => colAt(i, S.y[i]);
   const sizeOf = i => (L.idle + S.y[i] * Math.max(0, L.maxSize - L.idle)) * kh;
   // Where the lane goes: below or above the bars (in the room kept for it), along their bottom, or over all of them.
   const lane = () => {
@@ -1241,32 +1294,40 @@ function draw(card, t) {
     bassLane(ctx, BL, t, left, ly, lw, lh, Math.max(1, BL.thick * k));
   };
   // Bloom takes everything past the panel; Glow and Shadow the shapes the Table gives them (bars, caps, dots, LED
-  // segments, radial spokes, the oscilloscope's line: its rects and capsules), each drawn into a layer first.
-  const F = L.fx, shape = L.shape, xOf = i => left + i * (bw + gp), ow = F.lineW * k;
+  // segments, radial spokes, the oscilloscope's line: its rects and capsules), each drawn into a layer first. The
+  // reflection is made from that layer too.
   const scene = F.bloom > 0 ? layerOf(card, 0, cv, dpr) : null;
   if (scene) ctx = scene;
   if (BL && BL.behind) lane();  // Layer: Behind the bars
-  const shapes = (F.glow > 0 || F.shadow > 0) && !['line', 'bloom', 'goniometer', 'terminal', 'spectrogram', 'vu'].includes(shape) ? layerOf(card, 1, cv, dpr) : null;
+  const lit = (F.glow > 0 || F.shadow > 0) && !['line', 'bloom', 'goniometer', 'terminal', 'spectrogram', 'vu'].includes(shape);
+  const shapes = lit || refl ? layerOf(card, 1, cv, dpr) : null;
   const under = ctx;
   if (shapes) ctx = shapes;
   // (a bar's rect with its Outline)
   const bar = (x, y, w, h, r, c) => { ctx.fillStyle = css(c); roundRect(ctx, x, y, w, h, r); outlineIn(ctx, F, ow, c[3], () => barPath(ctx, x, y, w, h, r)); };
+  // The block's own frame for the shapes that turn: bars across from its top left, growing up from the bottom (Bottom
+  // anchor); a Vertical style is that frame turned a quarter, so Bottom grows to the right and Top to the left.
+  const frame = () => { ctx.save(); if (turned) ctx.transform(0, 1, -1, 0, bx + mh, by); else ctx.translate(left, base - mh); };
+  const spanOf = size => A === 'top' ? [0, size] : A === 'middle' ? [(mh - size) / 2, (mh + size) / 2] : [mh - size, mh];
+  const pivot = A === 'top' ? 0 : A === 'middle' ? mh / 2 : mh, xAt = i => i * (bw + gp);
   if (shape === 'led') {
     // LED Meter: segments half a bar wide; lit ones in the bar colour, the rest at 10%.
     // Solid mode uses the meter's own green, amber and red.
+    frame();
     const segH = Math.max(2, Math.round(L.barW * 0.5)), step = segH + 1.5, segs = Math.max(1, Math.floor((L.maxSize + step - segH) / step));
     for (let i = 0; i < n; i++) {
-      const lit = S.y[i] * L.maxSize / step, hold = L.peak ? Math.min(segs - 1, Math.floor(S.pk[i] * L.maxSize / step)) : -1;
+      const on1 = S.y[i] * L.maxSize / step, hold = L.peak ? Math.min(segs - 1, Math.floor(S.pk[i] * L.maxSize / step)) : -1;
       for (let sg = 0; sg < segs; sg++) {
-        const tt = (sg + 0.5) / segs, on = sg + 0.5 <= lit || sg === hold;
+        const tt = (sg + 0.5) / segs, on = sg + 0.5 <= on1 || sg === hold;
         const c = L.mode === 'solid' ? (tt >= 0.85 ? [255, 59, 48, 1] : tt >= 0.6 ? [255, 176, 0, 1] : [56, 227, 107, 1]) : colOf(i);
-        bar(xOf(i), base - (sg * step + segH) * k, bw, segH * k, 0, [c[0], c[1], c[2], c[3] * (on ? 1 : 0.1)]);
+        bar(xAt(i), mh - (sg * step + segH) * k, bw, segH * k, 0, [c[0], c[1], c[2], c[3] * (on ? 1 : 0.1)]);
       }
     }
+    ctx.restore();
   } else if (shape === 'oscilloscope') {
     drawScope(ctx, L, S, t, left, base - mh, fullW * k, mh, k);
-  } else if (['wave', 'line', 'goniometer', 'mountain', 'bloom'].includes(shape)) {
-    const scope = shape === 'oscilloscope' || shape === 'goniometer', mid = base - mh / 2, energy = S.y.reduce((a, v) => a + v, 0) / n;
+  } else if (['line', 'goniometer', 'bloom'].includes(shape)) {
+    const scope = shape === 'goniometer', mid = base - mh / 2, energy = S.y.reduce((a, v) => a + v, 0) / n;
     const pts = [];
     for (let i = 0; i <= 160; i++) {
       const x = left + fullW * k * i / 160, bi = Math.min(n - 1, Math.floor(i * n / 161));
@@ -1276,40 +1337,96 @@ function draw(card, t) {
     ctx.lineWidth = Math.max(1.5, bw * 0.5);
     for (let j = 1; j < pts.length; j++) { ctx.strokeStyle = css(colOf(pts[j][2])); ctx.beginPath(); ctx.moveTo(pts[j - 1][0], pts[j - 1][1]); ctx.lineTo(pts[j][0], pts[j][1]); ctx.stroke(); }
   } else if (shape === 'radial') {
-    const cx = W / 2, cy = (pad + base) / 2, r0 = areaH * 0.2;
+    // Radial: spokes round the middle of its square, from 0.15 of the bar size out by each bar's size, a bar wide with
+    // round ends.
+    const cx = bx + blkW / 2, cy = by + blkH / 2, r0 = L.maxSize * 0.15 * k;
     for (let i = 0; i < n; i++) {
-      const a = i / n * Math.PI * 2 - Math.PI / 2, r1 = r0 + S.y[i] * areaH * 0.3;
-      capsule(ctx, cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, Math.max(1, bw), colOf(i), F, ow, 'butt');
+      const a = i / n * Math.PI * 2 - Math.PI / 2, r1 = r0 + sizeOf(i);
+      if (sizeOf(i) >= 0.5) capsule(ctx, cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, Math.max(1, bw), colOf(i), F, ow);
     }
-  } else if (shape === 'terminal' || shape === 'dots') {
+  } else if (shape === 'terminal') {
     const step = Math.max(3, bw + gp * 0.5);
     for (let i = 0; i < n; i++) {
-      ctx.fillStyle = css(colOf(i)); const lit = Math.max(1, Math.floor(sizeOf(i) / step));
-      for (let r = 0; r < lit; r++) {
-        const y = base - (r + 0.5) * step;
-        if (shape === 'dots') { const c = colOf(i), dot = () => { ctx.beginPath(); ctx.arc(xOf(i) + bw / 2, y, Math.max(1, bw / 2), 0, 7); }; dot(); ctx.fill(); outlineIn(ctx, F, ow, c[3], dot); }
-        else ctx.fillRect(xOf(i), y - step * 0.35, bw, step * 0.7);
+      ctx.fillStyle = css(colOf(i)); const on = Math.max(1, Math.floor(sizeOf(i) / step));
+      for (let r = 0; r < on; r++) { const y = base - (r + 0.5) * step; ctx.fillRect(left + xAt(i), y - step * 0.35, bw, step * 0.7); }
+    }
+  } else if (shape === 'dots') {
+    // Dots, as the Table's DotPrim: a column of dots a bar wide, one every bar pitch up the bar's size (at least one),
+    // shaped by the bars' corners; from the middle both ways with Middle.
+    frame();
+    const step = bw + gp, r = bw / 2, radii = L.radii.map(v => v * k);
+    for (let i = 0; i < n; i++) {
+      const size = sizeOf(i); if (size < 0.5) continue;
+      const dots = step > 0.5 ? Math.max(1, Math.floor(size / step)) : 1, c = colOf(i), cx = xAt(i) + r;
+      const one = cy => { if (cy + r < 0 || cy - r > mh) return; bar(cx - r, cy - r, 2 * r, 2 * r, radii, c); };
+      for (let d = 0; d < dots; d++) {
+        if (A === 'top') one(d * step + r);
+        else if (A === 'middle') { one(mh / 2 - d * step); if (d) one(mh / 2 + d * step); }
+        else one(mh - d * step - r);
       }
     }
+    ctx.restore();
+  } else if (shape === 'stereo_field') {
+    // Stereo Field: left above the line, right below.
+    for (let i = 0; i < n; i++) { const h = sizeOf(i) / 2; bar(left + xAt(i), base - mh / 2 - h, bw, h * 2, L.radii.map(v => v * k), colOf(i)); }
   } else {
-    const mirror = shape === 'mirror' || shape === 'stereo_field' || shape === 'breathe', mid = mirror ? base - mh / 2 : base;
-    for (let i = 0; i < n; i++) {
-      const h = mirror ? sizeOf(i) / 2 : sizeOf(i);
-      const radii = L.radii.map(r => r * k);
-      if (wall) glassBar(ctx, wall, dpr, L.glass, xOf(i), mid - h, bw, mirror ? h * 2 : h, radii, colOf(i));
-      else bar(xOf(i), mid - h, bw, mirror ? h * 2 : h, radii, colOf(i));
-      if (L.peak) { const ph = (L.idle + S.pk[i] * (L.maxSize - L.idle)) * kh * (mirror ? 0.5 : 1); bar(xOf(i), mid - ph - 3, bw, 2, 0, L.peakColour); }
+    // Bars, as the Table's BarPrim lays them: Idle Size plus the level times the rest, at the Vertical Anchor. Then the
+    // modifiers: Hollow (only a band inside the edge), Dashed (dashes and gaps from the anchor out, still as the bar
+    // grows), Mirror Gap (Middle: the two halves pulled apart), Tilt (each bar slanted about the anchor line), the
+    // Afterimage (the bar again at its falling trail, see-through, behind it) and the peak caps, tilted with them.
+    frame();
+    if (M.tilt) { const tk = Math.tan(M.tilt * Math.PI / 180); ctx.transform(1, 0, -tk, 1, tk * pivot, 0); }
+    const radii = L.radii.map(v => v * k), range = Math.max(0, L.maxSize - L.idle);
+    const P = M.dash > 0 ? Math.max(M.dash + M.dashGap, 1) * k : 0, D = M.dash * k, g0 = A === 'middle' && M.mirrorGap > 0 ? M.mirrorGap * k / 2 : 0;
+    const one = (i, fac, alpha) => {
+      const size = (L.idle + fac * range) * kh; if (size <= 0) return;
+      const [y0, y1] = spanOf(size), x = xAt(i), h = y1 - y0, c0 = colAt(i, fac), c = [c0[0], c0[1], c0[2], c0[3] * alpha];
+      const cut = P > 0 || g0 > 0;
+      if (cut) {
+        // (what's kept, as bands of distance from the anchor line on each side of it)
+        ctx.save(); ctx.beginPath();
+        const far = Math.max(Math.abs(y0 - pivot), Math.abs(y1 - pivot)) + 1;
+        for (const dir of [-1, 1]) for (let s = 0; s <= far; s += P || far + 1) {
+          const a = Math.max(s, g0), b = P ? Math.min(s + D, far) : far;
+          if (b > a) ctx.rect(x - bw - 64, dir < 0 ? pivot - b : pivot + a, bw * 3 + 128, b - a);
+        }
+        ctx.clip();
+      }
+      if (wall) glassBar(ctx, wall, dpr, L.glass, x, y0, bw, h, radii, c);
+      else if (M.hollow) {
+        const hw = Math.max(0.25, M.hollowW) * k, path = () => barPath(ctx, x, y0, bw, h, radii);
+        ctx.save(); path(); ctx.clip(); path(); ctx.lineWidth = hw * 2; ctx.strokeStyle = css(c); ctx.stroke(); ctx.restore();
+        outlineIn(ctx, F, ow, c[3], path);
+      } else bar(x, y0, bw, h, radii, c);
+      if (cut) ctx.restore();
+    };
+    if (M.ghost > 0) for (let i = 0; i < n; i++) one(i, S.g[i], M.ghost);
+    for (let i = 0; i < n; i++) one(i, S.y[i], 1);
+    if (L.peak) {
+      const ct = Math.max(1, 2 * k);
+      for (let i = 0; i < n; i++) {
+        const hold = (L.idle + S.pk[i] * range) * kh; if (hold <= 0.5) continue;
+        const cy = A === 'top' ? hold : A === 'middle' ? (mh - hold) / 2 : mh - hold;
+        bar(xAt(i), cy - ct / 2, bw, ct, 0, L.peakColour);
+      }
     }
+    ctx.restore();
   }
-  if (shapes) { ctx = under; fxUnder(ctx, shapes.canvas, F, k, dpr); }
+  if (shapes) {
+    ctx = under;
+    // Reflection: the bars mirrored under their bottom at 40%, fading out over Reflection's share of the bar size.
+    if (refl) {
+      const r = layerOf(card, 2, cv, dpr), depth = L.maxSize * L.reflect * kh;
+      r.setTransform(1, 0, 0, 1, 0, 0); r.translate(0, 2 * base * dpr); r.scale(1, -1); r.drawImage(shapes.canvas, 0, 0);
+      r.setTransform(dpr, 0, 0, dpr, 0, 0); r.globalCompositeOperation = 'destination-in';
+      const g = r.createLinearGradient(0, base, 0, base + Math.max(1, depth)); g.addColorStop(0, 'rgba(0,0,0,0.4)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      r.fillStyle = g; r.fillRect(0, base, W, H - base); r.clearRect(0, 0, W, base); r.globalCompositeOperation = 'source-over';
+      if (lit) fxUnder(ctx, r.canvas, F, k, dpr); else { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(r.canvas, 0, 0); ctx.restore(); }
+    }
+    if (lit) fxUnder(ctx, shapes.canvas, F, k, dpr); else { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(shapes.canvas, 0, 0); ctx.restore(); }
+  }
   if (BL && !BL.behind) lane();  // Layer: In front of the bars
   if (scene) { ctx = main; fxBloom(ctx, scene.canvas, F, k, dpr); }
-  if (L.reflect > 0) {
-    ctx.save(); ctx.globalAlpha = L.reflect * 0.45; ctx.translate(0, base * 2); ctx.scale(1, -1);
-    ctx.drawImage(cv, 0, 0, cv.width, base * dpr, 0, 0, W, base); ctx.restore();
-    const fade = ctx.createLinearGradient(0, base, 0, H); fade.addColorStop(0, 'rgba(12,20,23,0)'); fade.addColorStop(1, 'rgba(12,20,23,1)');
-    ctx.fillStyle = fade; ctx.fillRect(0, base, W, H - base);
-  }
 }
 
 function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1600); }
