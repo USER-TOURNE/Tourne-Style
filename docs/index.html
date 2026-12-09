@@ -227,6 +227,118 @@ const BALLISTICS = {
   vu: { a: 65, r: 65 }, ppm_ebu: { a: 10, db: 24 / 2.8 }, ppm_din: { a: 5, db: 20 / 1.5 },
 };
 
+// ---- Sensitivity and Analysis: how the bars move, as Tourne'Table's Precision engine works it out ----
+// The test track is a spectrum: each pitch's level in dB, the way the Table measures it with its own defaults
+// (Precision, 1/3-octave reference, Z weighting, 1.5 dB an octave tilt, Hann, 2048 points with bass detail, RMS), so a
+// style at the defaults shows it as it was tuned. A style's own settings then change what the Table would change: which
+// pitch each bar measures (Band Layout, Frequency Scale, Min and Max, A4) and how wide, the dB added at each (Weighting,
+// Tilt, EQ Preset, Bass Gain, Input Gain, Level Reference, Detector, Channel, Source Shaping, the Tune by ear curve),
+// how finely the low end is split (FFT Size, Window, Bass Detail), then the display range, Sensitivity, Auto Gain and
+// the curve, and the ballistics (Motion Smoothing, Bass Attack and Release). Classic runs the 1.4 engine's way.
+const FREQ_SCALES = {
+  linear: [f => f, u => u], mel: [f => 2595 * Math.log10(1 + f / 700), u => 700 * (Math.pow(10, u / 2595) - 1)],
+  bark: [f => 26.81 * f / (1960 + f) - 0.53, u => 1960 * (u + 0.53) / (26.28 - u)],
+  erb: [f => 21.4 * Math.log10(1 + 0.00437 * f), u => (Math.pow(10, u / 21.4) - 1) / 0.00437],
+  log: [f => Math.log(Math.max(f, 1e-3)), u => Math.exp(u)],
+};
+function bandsOf(A, n) {
+  const fmax = Math.min(A.fmax, 24000 * 0.98), fmin = Math.max(1, Math.min(A.fmin, fmax * 0.5)), out = [];
+  if (A.layout === 'iec' && n == null) {
+    const b = A.fraction, G = Math.pow(10, 0.3), tol = Math.pow(G, 1 / (4 * b));
+    for (let x = -10 * b; x <= 10 * b; x++) {
+      const fm = b % 2 ? 1000 * Math.pow(G, x / b) : 1000 * Math.pow(G, (2 * x + 1) / (2 * b));
+      if (fm >= fmin / tol && fm <= fmax * tol) out.push({ fc: fm, f1: fm * Math.pow(G, -1 / (2 * b)), f2: fm * Math.pow(G, 1 / (2 * b)) });
+    }
+  } else if (A.layout === 'musical' && n == null) {
+    const steps = A.fraction >= 24 ? 24 : 12, half = Math.pow(2, 0.5 / steps);
+    for (let k = Math.floor(steps * Math.log2(fmin / A.a4)) - 1; k <= Math.ceil(steps * Math.log2(fmax / A.a4)) + 1; k++) {
+      const fm = A.a4 * Math.pow(2, k / steps);
+      if (fm >= fmin * 0.9999 && fm <= fmax * 1.0001) out.push({ fc: fm, f1: fm / half, f2: fm * half });
+    }
+  }
+  if (!out.length) {
+    const [fwd, inv] = FREQ_SCALES[A.layout === 'scale' || n != null ? A.scale : 'log'] || FREQ_SCALES.log, u0 = fwd(fmin), u1 = fwd(fmax), m = Math.max(1, n ?? A.bars);
+    for (let i = 0; i < m; i++) { const a = u0 + (u1 - u0) * i / m, c = u0 + (u1 - u0) * (i + 1) / m; out.push({ fc: inv((a + c) / 2), f1: inv(a), f2: inv(c) }); }
+  }
+  return out.slice(0, 2048);
+}
+const weightA = f => { const f2 = f * f; return 20 * Math.log10(Math.max(1e-30, 12194 ** 2 * f2 * f2 / ((f2 + 20.6 ** 2) * Math.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2)))) + 2; };
+const weightC = f => { const f2 = f * f; return 20 * Math.log10(Math.max(1e-30, 12194 ** 2 * f2 / ((f2 + 20.6 ** 2) * (f2 + 12194 ** 2)))) + 0.06; };
+const bassShape = (fc, lo, hi) => { if (fc <= 0 || hi <= lo) return 0; let t = fc < lo ? 1 + Math.log2(fc / lo) / 0.5 : fc > hi ? 1 - Math.log2(fc / hi) / 0.5 : 1; t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+// A filter's gain in dB at hz (peak, low shelf, high shelf), the Table's tune::Coeffs and ResponseDb.
+function biquadDb(type, hz, db, q, f, rate = 48000) {
+  const A = Math.pow(10, db / 40), w = 2 * Math.PI * Math.min(Math.max(hz, 10), rate * 0.49) / rate, cw = Math.cos(w), sw = Math.sin(w), al = sw / (2 * Math.max(0.05, q));
+  let B0, B1, B2, A0, A1, A2;
+  if (type === 0) { B0 = 1 + al * A; B1 = -2 * cw; B2 = 1 - al * A; A0 = 1 + al / A; A1 = -2 * cw; A2 = 1 - al / A; }
+  else {
+    const sa = 2 * Math.sqrt(A) * al;
+    if (type === 1) { B0 = A * ((A + 1) - (A - 1) * cw + sa); B1 = 2 * A * ((A - 1) - (A + 1) * cw); B2 = A * ((A + 1) - (A - 1) * cw - sa); A0 = (A + 1) + (A - 1) * cw + sa; A1 = -2 * ((A - 1) + (A + 1) * cw); A2 = (A + 1) + (A - 1) * cw - sa; }
+    else { B0 = A * ((A + 1) + (A - 1) * cw + sa); B1 = -2 * A * ((A - 1) + (A + 1) * cw); B2 = A * ((A + 1) + (A - 1) * cw - sa); A0 = (A + 1) - (A - 1) * cw + sa; A1 = 2 * ((A - 1) - (A + 1) * cw); A2 = (A + 1) - (A - 1) * cw - sa; }
+  }
+  const W = 2 * Math.PI * f / rate, c1 = Math.cos(W), s1 = Math.sin(W), c2 = Math.cos(2 * W), s2 = Math.sin(2 * W);
+  const nr = B0 + B1 * c1 + B2 * c2, ni = -(B1 * s1 + B2 * s2), dr = A0 + A1 * c1 + A2 * c2, di = -(A1 * s1 + A2 * s2);
+  return 10 * Math.log10(Math.max(1e-18, (nr * nr + ni * ni) / Math.max(1e-18, dr * dr + di * di)));
+}
+const EQ_PRESETS = { bass: [2, 0.6, 0.4], rock: [1.3, 1.5, 1.2], pop: [0.8, 1.2, 1.8], jazz: [1.1, 0.8, 0.6], electronic: [1.7, 0.6, 1.7] };
+function analysisOf(V, pick, num, clamp, floor, ceil) {
+  const A = {
+    engine: pick('engine', 'analysis.engine') === 'classic' ? 'classic' : 'precision',
+    layout: pick('bandLayout', 'analysis.bandLayout') || 'scale', fraction: Math.max(1, parseInt(V['analysis.octaveFraction'] || '6', 10) || 6),
+    fmin: clamp(num(V['analysis.minFrequency'], 20), 10, 1000), fmax: clamp(num(V['analysis.maxFrequency'], 20000), 1000, 24000), a4: clamp(num(V['analysis.tuningA4'], 440), 400, 480),
+    scale: V['appearance.freqScale'] || 'log', weighting: pick('weighting', 'analysis.weighting') || 'z', tilt: num(V['analysis.tilt'], 1.5),
+    detector: V['analysis.detector'] || 'rms', ref: V['analysis.levelReference'] || 'third_octave', window: V['analysis.window'] || 'hann',
+    detail: clamp(parseInt(V['analysis.bassDetail'] ?? '2', 10) || 0, 0, 2), fft: clamp(parseInt(V['appearance.fftSize'] || '2048', 10) || 2048, 256, 8192),
+    channel: V['analysis.channel'] || 'mix', eq: EQ_PRESETS[V['appearance.eqPreset']] || [1, 1, 1],
+    inputDb: clamp(num(V['appearance.inputGain'], 0), -24, 24), sensDb: (clamp(num(V['appearance.sensitivity'], 150), 0, 300) - 150) * 0.2,
+    sens: clamp(num(V['appearance.sensitivity'], 150), 0, 300), curve: V['appearance.sensitivityCurve'] || 'knee',
+    autoGain: V['appearance.autoGain'] === '1', agcMax: clamp(num(V['appearance.autoGainMaxBoost'], 12), 0, 24),
+    slow: 1 + clamp(num(V['appearance.smoothing'], 0), 0, 100) / 20, smoothing: clamp(num(V['appearance.smoothing'], 0), 0, 100), floor, ceil,
+    bassLo: num(V['bass.lowHz'], 20), bassHi: num(V['bass.highHz'], 150), bassDb: clamp(num(V['bass.gainDb'], 0), -12, 12),
+    bassAtk: num(V['bass.attackPct'], 100) / 100, bassRel: num(V['bass.releasePct'], 100) / 100,
+    hitThresh: 0.02 + 0.2 * (100 - clamp(num(V['bass.hitSensitivity'], 50), 0, 100)) / 100, hitWin: clamp(num(V['bass.hitWindowMs'], 60), 20, 300) / 1000,
+    zoneLow: num(V['bass.lowZoneHz'], 300),
+    // Source Shaping: hiss and rumble as the Table's shelves, then quiet, medium and loud by the source's level.
+    hissHz: clamp(num(V['audio.shapeHissHz'], 8000), 2000, 20000), rumbleHz: clamp(num(V['audio.shapeRumbleHz'], 60), 20, 300),
+    hiss: clamp(num(V['audio.shapeHiss'], 0), -24, 24), rumble: clamp(num(V['audio.shapeRumble'], 0), -24, 24),
+    quietDb: clamp(num(V['audio.shapeQuietDb'], -45), -80, -10), loudDb: clamp(num(V['audio.shapeLoudDb'], -15), -40, 0),
+    levels: [clamp(num(V['audio.shapeQuiet'], 0), -24, 24), clamp(num(V['audio.shapeMedium'], 0), -24, 24), clamp(num(V['audio.shapeLoud'], 0), -24, 24)],
+    // Tune by ear's bands, on the bars when Bars See the Curve is on (its test tone's level, fade and glide only sound).
+    tune: ((b, on) => on ? b : '')(String(V['audio.tuneBands'] || ''), V['audio.tuneToBars'] === '1').split(';').map(x => x.trim().split(/\s+/)).filter(p => p.length >= 3 && parseFloat(p[1]) > 0)
+      .slice(0, 8).map(p => ({ type: /^LS$/i.test(p[0]) ? 1 : /^HS$/i.test(p[0]) ? 2 : 0, hz: clamp(parseFloat(p[1]), 10, 22000), db: clamp(num(p[2], 0), -24, 24), q: clamp(num(p[3], 1.41), 0.1, 20), on: p[4] !== '0' }))
+      .filter(b => b.on && Math.abs(b.db) >= 0.01),
+    tone: [V['audio.tuneToneDb'], V['audio.tuneFadeMs'], V['audio.tuneGlideMs']],
+    bars: clamp(parseInt(V['appearance.barCount'] || '32', 10) || 32, 1, 2048),
+  };
+  A.count = A.engine === 'precision' && A.layout !== 'scale' ? bandsOf(A).length : A.bars;
+  return A;
+}
+// Each band's own dB on top of the track's (weighting, tilt, EQ, bass gain, input gain, the reference, the detector,
+// the channel, the shaping and the tune curve, each against the defaults), how far either side of it the measurement
+// reaches (the FFT's resolution where that band is measured), and whether it's a bass band.
+function bandSetup(A, n) {
+  const bands = A.engine === 'precision' && A.layout !== 'scale' && n === A.count ? bandsOf(A) : bandsOf({ ...A, layout: 'scale' }, n);
+  const lobe = A.window === 'blackman_harris' ? 4 : A.window === 'flat_top' ? 5 : 2;
+  return bands.map(b => {
+    const bw = Math.max(b.f2 - b.f1, 1e-6), bw13 = b.fc * (Math.pow(2, 1 / 6) - Math.pow(2, -1 / 6));
+    let tier = 0;
+    for (let t = 0; t <= A.detail; t++) { const fs = 48000 / Math.pow(4, t); if (b.f2 > 0.4 * fs) break; tier = t; if (2 * lobe * fs / A.fft <= bw) break; }
+    const df = 48000 / Math.pow(4, tier) / A.fft;
+    let off = (A.weighting === 'a' ? weightA(b.fc) : A.weighting === 'c' ? weightC(b.fc) : 0) + (A.tilt - 1.5) * Math.log2(b.fc / 1000);
+    off += 20 * Math.log10(Math.max(0.01, A.eq[b.fc < A.zoneLow ? 0 : b.fc < 2500 ? 1 : 2])) + A.bassDb * bassShape(b.fc, A.bassLo, A.bassHi) + A.inputDb;
+    if (A.ref === 'band') off += 10 * Math.log10(bw / bw13);
+    if (A.detector === 'peak') off -= 5 * Math.log10(Math.max(1, bw / df));
+    if (A.channel === 'side') off -= 18;  // (the test track is mostly in the middle, as music is)
+    if (Math.abs(A.hiss) > 0.05) off += biquadDb(2, A.hissHz, A.hiss, 0.707, b.fc);
+    if (Math.abs(A.rumble) > 0.05) off += biquadDb(1, A.rumbleHz, A.rumble, 0.707, b.fc);
+    for (const t of A.tune) off += biquadDb(t.type, t.hz, t.db, t.q, b.fc);
+    return { fc: b.fc, off, reach: Math.max(bw / 2, lobe * df), bass: b.fc >= A.bassLo && b.fc <= A.bassHi, zone: b.fc < A.zoneLow ? 0 : b.fc < 2500 ? 1 : 2 };
+  });
+}
+const CURVES = {
+  exponential: x => Math.min(1, (1 - Math.exp(-2 * x)) / (1 - Math.exp(-2))), power: x => Math.min(1, Math.pow(x, 0.6)),
+  knee: x => x <= 0.7 ? x : 0.7 + 0.3 * Math.tanh((x - 0.7) / 0.3),
+};
+
 // Everything the preview needs from a style, with Tourne'Table's own defaults.
 function look(s) {
   const V = s.values, q = k => V['quick.' + k], num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
@@ -239,15 +351,16 @@ function look(s) {
   let g2 = rgba(pick('grad2', 'appearance.gradientColor2'), [0, 180, 255, 1]);
   if (mode === 'tourne') { g1 = [95, 153, 147, 1]; g2 = [229, 116, 116, 1]; }     // the Tourne palette's ends
   if (mode === 'accent') c1 = [0, 120, 212, c1[3]];                                // Windows' default accent
-  const preset = V['analysis.ballistics'] || 'snappy';
-  const b = preset === 'custom'
-    ? { a: num(V['analysis.attackMs'], 10), db: num(V['analysis.releaseDbPerSecond'], 20) }
-    : BALLISTICS[preset] || BALLISTICS.snappy;
-  const floor = num(V['analysis.dbFloor'], -72), ceil = num(V['analysis.dbCeiling'], -12);
+  // (Custom's attack and release are read whatever the preset; they change nothing unless it's Custom)
+  const preset = pick('ballistics', 'analysis.ballistics') || 'snappy', custom = { a: clamp(num(V['analysis.attackMs'], 10), 1, 500), db: clamp(num(V['analysis.releaseDbPerSecond'], 20), 1, 200) };
+  const b = preset === 'custom' ? custom : BALLISTICS[preset] || BALLISTICS.snappy;
+  const floor = clamp(num(V['analysis.dbFloor'], -72), -120, -20), ceil = Math.max(floor + 10, clamp(num(V['analysis.dbCeiling'], -12), -60, 0));
+  const an = analysisOf(V, pick, num, clamp, floor, ceil);
   const panelOn = V['background.enabled'] === '1';
   return {
     shape: pick('shape', 'appearance.shape') || 'stereo', mode, c1, g1, g2,
-    bars: Math.max(4, Math.min(128, parseInt(V['appearance.barCount'] || '32', 10) || 32)),
+    // (the bars: Bar Count, or with the IEC and Musical layouts one per band across Min to Max Frequency)
+    bars: an.count, an,
     barW: Math.max(1, num(pick('barWidth', 'appearance.barWidth'), 6)),
     gap: Math.max(0, num(pick('barGap', 'appearance.barGap'), 4)),
     maxSize: Math.max(8, num(pick('barMaxSize', 'appearance.barMaxSize'), 140)),
@@ -258,7 +371,7 @@ function look(s) {
     ballistics: b, range: Math.max(10, ceil - floor),
     peak: pick('peakHold', 'appearance.peakHoldEnabled') === '1',
     peakColour: rgba(V['appearance.peakHoldColor'], [0, 180, 255, 1]),
-    holdMs: num(V['analysis.peakHoldMs'], 500), gravity: V['analysis.peakFall'] !== 'linear',
+    holdMs: clamp(num(V['analysis.peakHoldMs'], 500), 0, 5000), gravity: V['analysis.peakFall'] !== 'linear',
     beat: pick('beatFlash', 'appearance.beatFlashEnabled') === '1',
     beatColour: rgba(V['appearance.beatFlashColor'], [255, 255, 255, 1]),
     beatIntensity: num(V['appearance.beatFlashIntensity'], 80) / 100,
@@ -424,12 +537,13 @@ const fx = f => Math.log(f / 20) / Math.log(1000);  // (where a pitch sits acros
 const bump = (x, c, w) => Math.exp(-Math.pow((x - c) / w, 2));
 // Each band's target level from the beat, which then goes through the style's own ballistics and peak hold.
 function makeSim(L) {
-  const n = L.bars;
-  return { b: new Float32Array(n), y: new Float32Array(n), pk: new Float32Array(n), pt: new Float32Array(n), pv: new Float32Array(n), g: new Float32Array(n),
-    env: 0, pulse: 0, last: -1, beatAt: -1 };
+  const n = L.bars, f = () => new Float32Array(n);
+  return { bands: bandSetup(L.an, n), db: f(), b: f(), y: f(), tg: f(), pk: f(), pt: f(), pv: f(), g: f(),
+    env: 0, agc: 0, loud: -300, src: -60, bassSlow: 0, prevBass: 0, pulse: 0, last: -1 };
 }
-function target(i, n, t) {
-  const x = i / Math.max(1, n - 1), g = groove(t), kickF = 50 + 100 * Math.exp(-g.since * 30);
+// The test track's level at a pitch (0..1 as the Table's default display shows it), at this moment of the beat.
+function trackAt(f, g, t, kickF) {
+  const x = fx(f);
   let v = 0.95 * g.kickEnv * (bump(x, fx(kickF), 0.09) + 0.25 * bump(x, fx(3500), 0.12));
   v += 0.75 * g.clap * bump(x, fx(1800), 0.22) + 0.6 * g.roll * bump(x, fx(2500), 0.2);
   v += 0.55 * g.openHat * Math.max(0, x - 0.72) / 0.28 + 0.3 * g.closedHat * Math.max(0, x - 0.8) / 0.2;
@@ -438,16 +552,18 @@ function target(i, n, t) {
   v += 0.6 * g.leadEnv * (bump(x, fx(g.leadF), 0.04) + 0.35 * bump(x, fx(g.leadF * 2), 0.04));
   v += 0.45 * g.arpEnv * bump(x, fx(g.arpF), 0.045);
   v += 0.4 * g.rise * bump(x, 0.3 + 0.6 * g.rise, 0.1);
-  v += 0.12 * (1 - x * 0.5) * (0.8 + 0.2 * Math.sin(t * 1.3 + i));  // (a soft bed under it all)
-  return Math.min(1, v);
+  v += 0.12 * Math.max(0, 1 - x * 0.5) * (0.8 + 0.2 * Math.sin(t * 1.3 + x * 31));  // (a soft bed under it all)
+  return Math.max(0, Math.min(1, v));
 }
+// (as dBFS: the default display's floor to ceiling, -72 to -12; under its floor it keeps falling)
+const trackDb = v => v > 0.05 ? -72 + 60 * v : -72 - (0.05 - v) * 600;
 // (Breathe's per-bar rates and phases: the Table's seeds, made the same way)
 const SEEDS = (() => { let st = 0x12345678; return Array.from({ length: 256 }, () => { st = (Math.imul(st, 1664525) + 1013904223) >>> 0; return 0.25 + (st >>> 8) / (1 << 24) * 1.2; }); })();
 // Each bar's level from the bands (after their ballistics), the Shape's own way, as the Table's UpdatePrecisionTargets
 // maps them: Stereo and the rest the spectrum left to right; Mountain the bass in the middle, tapering out; Mirror the
 // bass at both ends; Wave the spectrum swayed by a wave running along it; Breathe each bar slowly in and out with the
 // loudness. They are all bars.
-function shapeLevels(L, S, t, dt) {
+function shapeLevels(L, S, t, dt, out = S.y) {
   const n = L.bars, B = S.b, c = (n - 1) / 2;
   let master = 0; for (let i = 0; i < n; i++) master = Math.max(master, B[i]);
   S.env += (master - S.env) * (1 - Math.exp(-dt / (master > S.env ? 0.408 : 1.103)));
@@ -462,27 +578,79 @@ function shapeLevels(L, S, t, dt) {
       case 'breathe': { const sd = SEEDS[i % 256]; v = (0.5 + 0.5 * Math.sin(t * (0.55 + sd * 0.18) + sd * 1.2)) * (0.12 + S.env * 0.88); break; }
       default: v = B[i];
     }
-    S.y[i] = Math.max(0, Math.min(1, v));
+    out[i] = Math.max(0, Math.min(1, v));
   }
 }
+// The classic (1.4) engine's seven bands, and its Sensitivity's gain.
+const CLASSIC_HZ = [40, 100, 250, 600, 1500, 4000, 10000], CLASSIC_ZONE = [0, 0, 1, 1, 1, 2, 2];
+const classicGain = s => { const t = s / 100; return t <= 1 ? 0.25 + t * t * 2.75 : 3 + (t - 1) * 4; };
 function stepSim(L, S, t, bt = t) {  // (bt: the track's time, at half pace for a scope)
   const dt = S.last < 0 ? 1 / 60 : Math.min(0.1, Math.max(0, t - S.last)); S.last = t;
-  const b = L.ballistics, att = 1 - Math.exp(-dt * 1000 / Math.max(0.1, b.a));
-  const rel = b.db ? 0 : 1 - Math.exp(-dt * 1000 / Math.max(0.1, b.r)), fall = b.db ? b.db * dt / L.range : 0;
-  for (let i = 0; i < L.bars; i++) {
-    const x = target(i, L.bars, t), y = S.b[i];
-    S.b[i] = x > y ? y + (x - y) * att : b.db ? Math.max(x, y - fall) : y + (x - y) * rel;
+  const A = L.an, n = L.bars, g = groove(bt), kickF = 50 + 100 * Math.exp(-g.since * 30), range = Math.max(1, A.ceil - A.floor), curve = CURVES[A.curve] || CURVES.knee;
+  // The track at each band, spread over as much of it as the band's measurement takes in.
+  let rawMax = -300;
+  for (let i = 0; i < n; i++) {
+    const B = S.bands[i];
+    let v;
+    if (B.reach > B.fc * 0.08) { v = 0; for (let j = -2; j <= 2; j++) v += trackAt(Math.max(1, B.fc + B.reach * j / 2), g, bt, kickF); v /= 5; }
+    else v = trackAt(B.fc, g, bt, kickF);
+    S.db[i] = trackDb(v) + B.off; rawMax = Math.max(rawMax, S.db[i]);
   }
-  shapeLevels(L, S, t, dt);
-  for (let i = 0; i < L.bars; i++) {
+  // Source Shaping's quiet, medium and loud, by the source's level (its peaks: quick up, slow down), 3 dB either side.
+  const src = rawMax + 6; S.src += (src - S.src) * (1 - Math.exp(-dt / (src > S.src ? 0.01 : 0.3)));
+  const ramp = (x, e) => Math.max(0, Math.min(1, (x - (e - 3)) / 6)), lv = A.levels;
+  const zoneDb = lv[0] + (lv[1] - lv[0]) * ramp(S.src, A.quietDb) + (lv[2] - lv[1]) * ramp(S.src, Math.max(A.loudDb, A.quietDb + 1));
+  let bass = 0;
+  if (A.engine === 'classic') {
+    // 1.4: seven bands (Sensitivity a gain, the EQ Preset a multiplier, Auto Gain toward 85%), each bar between them,
+    // the Shape's own mapping, then each bar eases toward its target at the Shape's rate, slowed by Motion Smoothing.
+    const sg = classicGain(A.sens) / classicGain(150), z = Math.pow(10, zoneDb / 20);
+    const raw = CLASSIC_HZ.map((f, b) => (trackDb(trackAt(f, g, bt, kickF)) + 72) / 60 * sg * A.eq[CLASSIC_ZONE[b]] * z);
+    const peak = Math.max(...raw);
+    if (A.autoGain && peak >= 0.01) { S.loud += (peak - Math.max(0, S.loud)) * (peak > S.loud ? 0.35 : 0.012); const want = Math.max(1, Math.min(Math.pow(10, A.agcMax / 20), 0.85 / Math.max(1e-6, S.loud))); S.agc += (want - (S.agc || 1)) * 0.04; }
+    const k7 = raw.map(r => Math.max(0, Math.min(1, curve(r * (A.autoGain ? S.agc || 1 : 1)))));
+    for (let i = 0; i < n; i++) { const p = (n > 1 ? i / (n - 1) : 0.5) * 6, lo = Math.floor(p), hi = Math.min(6, lo + 1); S.b[i] = k7[lo] + (k7[hi] - k7[lo]) * (p - lo); }
+    shapeLevels(L, S, t, dt, S.tg);
+    const sm = 1 - A.smoothing / 100 * 0.9, [at0, de0] = { stereo: [0.72, 0.22], mirror: [0.52, 0.2], wave: [0.34, 0.17], breathe: [0.2, 0.11] }[L.shape] || [0.55, 0.18];
+    const ease = k => 1 - Math.pow(1 - k * sm, dt * 60);
+    for (let i = 0; i < n; i++) { const tg = S.tg[i], cur = S.y[i]; S.y[i] = cur + (tg - cur) * ease(tg > cur ? at0 : de0); }
+    bass = k7[0];
+    if (bass - S.prevBass > A.hitThresh) S.pulse = 1; else S.pulse = Math.max(0, S.pulse - 4.8 * dt);
+    S.prevBass = bass;
+  } else {
+    // Precision: each band onto the display (Display Floor to Ceiling, plus Sensitivity and Auto Gain, through the
+    // Sensitivity Curve), then its ballistics, in display units, slowed by Motion Smoothing; bass bands at their own
+    // Bass Attack and Release.
+    const gain = A.sensDb + S.agc + zoneDb, b = L.ballistics;
+    for (let i = 0; i < n; i++) {
+      const B = S.bands[i], x = Math.max(0, Math.min(1, curve((S.db[i] + gain - A.floor) / range))), y = S.b[i];
+      const att = 1 - Math.exp(-dt * 1000 / Math.max(0.1, b.a * A.slow * (B.bass ? A.bassAtk : 1)));
+      if (x > y) S.b[i] = y + (x - y) * att;
+      else if (b.db) S.b[i] = Math.max(x, y - b.db / A.slow / (B.bass ? Math.max(0.01, A.bassRel) : 1) * dt / range);
+      else S.b[i] = y + (x - y) * (1 - Math.exp(-dt * 1000 / Math.max(0.1, b.r * A.slow * (B.bass ? A.bassRel : 1))));
+      if (B.bass) bass = Math.max(bass, x);
+    }
+    // Auto Gain: lifts the loudest band toward 85% of the range, boost only, about 0.4 s to settle.
+    if (A.autoGain) {
+      const loud = rawMax + A.sensDb + zoneDb;
+      S.loud = S.loud < -150 ? loud : S.loud + (loud - S.loud) * (1 - Math.exp(-dt / (loud > S.loud ? 0.03 : 2)));
+      S.agc += (Math.max(0, Math.min(A.agcMax, A.floor + 0.85 * range - S.loud)) - S.agc) * (1 - Math.exp(-dt / 0.4));
+    } else S.agc = 0;
+    shapeLevels(L, S, t, dt);
+    // The beat (Beat Flash): the bass pulling ahead of its own average over the Bass Hit Window by more than Bass Hit
+    // Sensitivity allows.
+    S.bassSlow += (bass - S.bassSlow) * (1 - Math.exp(-dt / Math.max(0.005, A.hitWin)));
+    if (bass - S.bassSlow > A.hitThresh) S.pulse = 1; else S.pulse = Math.max(0, S.pulse - 4.8 * dt);
+  }
+  for (let i = 0; i < n; i++) {
     // Afterimage: each bar's trail, falling the whole height over Afterimage Length, never under the bar.
     S.g[i] = Math.max(S.y[i], S.g[i] - dt / L.mods.ghostLen);
-    // Peak hold: hang for holdMs, then fall with gravity (2 per s²) or linearly (0.72 per s), as the mod does.
+    // Peak hold: hang for holdMs, then fall with gravity (2 per s²) or linearly (0.72 per s), as the mod does (the
+    // classic engine: straight down at 0.72 per s).
     if (S.y[i] >= S.pk[i]) { S.pk[i] = S.y[i]; S.pt[i] = 0; S.pv[i] = 0; }
+    else if (A.engine === 'classic') S.pk[i] = Math.max(S.y[i], S.pk[i] - 0.72 * dt);
     else { S.pt[i] += dt; if (S.pt[i] * 1000 >= L.holdMs) { if (L.gravity) { S.pv[i] += 2 * dt; S.pk[i] -= S.pv[i] * dt; } else S.pk[i] -= 0.72 * dt; } if (S.pk[i] < S.y[i]) { S.pk[i] = S.y[i]; S.pv[i] = 0; } }
   }
-  const g = groove(bt);  // (the beat flash on every kick)
-  if (g.beatIndex !== S.beatAt) { S.beatAt = g.beatIndex; if (g.kick) S.pulse = 1; } else S.pulse = Math.max(0, S.pulse - 4.8 * dt);
 }
 
 // The test beat's low end at any moment, on its own range as the mod's lane auto-ranges: a kick on every
@@ -1212,8 +1380,10 @@ function drawScope(ctx, L, S, t, left, top, w, h, k) {
   let col2 = P.second;
   if (PHOSPHOR[P.phosphor]) { col = [...PHOSPHOR[P.phosphor][0], col[3]]; col2 = [...PHOSPHOR[P.phosphor][1], 1]; }
   if (P.multiband) {
-    const n = S.y.length, z = [0, 0, 0];
-    for (let i = 0; i < n; i++) z[Math.min(2, Math.floor(i * 3 / n))] += S.y[i];
+    // (the low, mid and high zones' levels: under Low Zone Edge, under 2.5 kHz, above; each its bands' average)
+    const n = S.b.length, z = [0, 0, 0], zc = [0, 0, 0];
+    for (let i = 0; i < n; i++) { z[S.bands[i].zone] += S.b[i]; zc[S.bands[i].zone]++; }
+    for (let j = 0; j < 3; j++) z[j] /= Math.max(1, zc[j]);
     const tot = z[0] + z[1] + z[2];
     col = tot > 0.001 ? [(255 * z[0] + 120 * z[1] + 90 * z[2]) / tot, (90 * z[0] + 220 * z[1] + 180 * z[2]) / tot, (60 * z[0] + 90 * z[1] + 255 * z[2]) / tot, col[3]] : [120, 220, 90, col[3]];
   }
