@@ -1313,8 +1313,15 @@ function card(entry, text) {
         : 'Works with Tourne\'Table 2.1.1 or newer, in Windhawk or Tourne Desktop (nothing in it is newer).',
       ...(s.build ? ['Made with ' + s.build + '.'] : []),
       (body.querySelector('.changes') || {}).textContent || '',
-      'Click to try it here: it plays at once and asks Keep or No.'].filter(Boolean);
-    el.dataset.tip = lines.join('\n');
+      'Try: click it to try it here; it plays at once and asks Keep or No.'].filter(Boolean);
+    // (the Table shows it beside its window, level with the card, so a small editor doesn't cut it off: the page says
+    // which card the pointer is on and where, in the window's own pixels)
+    if (HOST) {
+      el.addEventListener('pointerenter', () => { const r = el.getBoundingClientRect(), d = devicePixelRatio || 1;
+        HOST.postMessage(['tip', Math.round(r.top * d), Math.round(r.bottom * d), lines.join('\n')].join('\n')); });
+      el.addEventListener('pointerleave', () => HOST.postMessage('tipoff'));
+      el.addEventListener('pointerdown', () => HOST.postMessage('tipoff'));
+    } else el.dataset.tip = lines.join('\n');
   }
   cards.push(c);
   return el;
@@ -1359,6 +1366,7 @@ async function load() {
   let active = true;
   if (EMBED) mode = 'hover';  // (Tourne, 2026-12-09: only the one pointed at moves)
   if (HOST) HOST.addEventListener('message', e => { if (e.data && typeof e.data.active === 'boolean') active = e.data.active; });
+  if (HOST) addEventListener('scroll', () => HOST.postMessage('tipoff'), { passive: true });
   const label = () => {
     motion.textContent = mode === 'all' ? 'Animate: all at once' : 'Animate: on hover';
     motion.dataset.tip = mode === 'all' ? 'Every preview moves. Click to move only the one under the pointer.'
