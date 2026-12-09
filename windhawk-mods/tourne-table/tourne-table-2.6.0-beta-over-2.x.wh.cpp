@@ -157,6 +157,7 @@ All of it is the same in my desktop app's copy and on the Styles page: a card wi
 - **Connect Spotify** (Media Controls, off): Next up from your Spotify account through Spotify's own Web API instead. It needs **Spotify Premium**: since February 2026 Spotify only lets a personal app work for a Premium account (a Free one gets refused), so on Free use Tourne Lyrics for Spotify above. Turning it on opens Spotify's sign-in page in your browser, read-only (what's playing and the queue). Spotify only lets an app it hasn't reviewed reach the people its maker names, so you make your own once (free, about two minutes); the first time, a box walks you through it and puts the Redirect URI on your clipboard. Paste its ID into **Spotify Client ID**. Your sign-in stays on your PC, encrypted for your Windows account, and turning Connect Spotify off forgets it.
 - **Now Playing Next Up** (Appearance, off): a line under the song with the next one in Spotify's queue, in the artist colour, while Spotify plays. From Tourne Lyrics for Spotify or Connect Spotify; with either, the strip's Next up tooltip no longer needs Spotify's queue panel open.
 - With Now Playing framed as the taskbar's segments, the Next line now goes inside the frame: the frame keeps its bottom level with the segments and grows up by a line, where before the words and the frame both rose off the bar.
+- The strip's Next up tooltip follows skips with Tourne Lyrics: it shows Looking... for a moment and then the real next song, where before it could keep an old one read from Spotify's minimized window.
 - With Tourne Desktop as your shell, the sign-in page and Spicetify's install open as you now (the Table runs with admin rights in Windhawk's host and used to ask Explorer's desktop, which isn't there then).
 
 ### Fixes
@@ -25045,8 +25046,14 @@ void VizSpxNextTake(const std::wstring& body) {
         else if (k == L"artist") n.artist = v;
     }
     n.at = GetTickCount64();
-    std::lock_guard<std::mutex> hold(g_spxNextLock);
-    g_spxNextUp = n;
+    bool changed = false;
+    {
+        std::lock_guard<std::mutex> hold(g_spxNextLock);
+        changed = g_spxNextUp.title != n.title || g_spxNextUp.artist != n.artist || g_spxNextUp.nowTitle != n.nowTitle;
+        g_spxNextUp = n;
+    }
+    // (a Next tooltip showing reads the new one at once, rather than keeping what it read before; WM_APP_TIP_REFRESH)
+    if (changed && g_mediaWnd) PostMessageW(g_mediaWnd, WM_APP + 0x352, 0, 1);
 }
 
 // One request: POST /tourne-lyrics with the extension's text, or POST /tourne-next with Next up (or OPTIONS, a browser's
@@ -33264,9 +33271,11 @@ void FetchAlbumArtColorAsync() {
     bool expected = false;
     if (!g_albumArtFetchPending.compare_exchange_strong(expected, true)) {
         g_albumArtFetchAgain.store(true);
+        Wh_Log(L"[Media] a read is still going: read again after it");
         return;
     }
 
+    const ULONGLONG joinAt = GetTickCount64();
     std::lock_guard<std::mutex> threadLock(g_albumArtThreadMutex);
     if (g_albumArtThread) {
         if (g_albumArtThread->joinable())
@@ -33274,17 +33283,22 @@ void FetchAlbumArtColorAsync() {
         delete g_albumArtThread;
         g_albumArtThread = nullptr;
     }
+    if (GetTickCount64() - joinAt > 50) Wh_Log(L"[Media] waited %llu ms for the last read's thread", GetTickCount64() - joinAt);
 
     g_albumArtThread = new std::thread([]() {
         try {
+            const ULONGLONG t0 = GetTickCount64();
             winrt::init_apartment(winrt::apartment_type::multi_threaded);
             auto mgr = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().get();
+            const ULONGLONG tMgr = GetTickCount64();
             if (!mgr) { winrt::uninit_apartment(); g_albumArtFetchPending.store(false); return; }
             auto session = GsmtcPick(mgr);
+            const ULONGLONG tPick = GetTickCount64();
             if (!session) { winrt::uninit_apartment(); g_albumArtFetchPending.store(false); return; }
 
             // (a player that never answers isn't waited on for good: 2 seconds, then the next change reads again)
             auto propsOp = session.TryGetMediaPropertiesAsync();
+            struct Said { ULONGLONG t0, tMgr, tPick; ~Said() { Wh_Log(L"[Media] read: manager %llu ms, player %llu ms, details %llu ms", tMgr - t0, tPick - tMgr, GetTickCount64() - tPick); } } said{t0, tMgr, tPick};
             if (propsOp.wait_for(std::chrono::seconds(2)) != winrt::Windows::Foundation::AsyncStatus::Completed) {
                 try { propsOp.Cancel(); } catch (...) {}
                 Wh_Log(L"[Media] the player didn't say what's playing within 2 s");
@@ -33516,6 +33530,7 @@ void SetupGsmtcSessionListener() {
         if (!session) return;
         g_gsmtcMediaPropsToken = session.MediaPropertiesChanged(
             [](auto const&, auto const&) {
+                Wh_Log(L"[Media] told: the song's details changed");
                 if (VizWantsTrack()) FetchAlbumArtColorAsync();
             });
         // Pausing / resuming folds the position in (VizTimelineSetPlaying);
@@ -33638,6 +33653,8 @@ void SendMediaCommand(int cmd) {
                 break;
             }
             try {
+                const ULONGLONG t0 = GetTickCount64();
+                struct Said { int cmd; ULONGLONG t0; ~Said() { Wh_Log(L"[Media] command %d took %llu ms", cmd, GetTickCount64() - t0); } } said{cmd, t0};
                 auto mgr = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().get();
                 if (mgr) {
                     auto session = GsmtcPick(mgr);  // (the player Now Playing shows)
@@ -64453,6 +64470,7 @@ bool VizTrackTimes(int64_t* posMs, int64_t* durMs) {
 struct VizNextUp {
     std::wstring title, artist;
     bool empty = false;  // (Spotify says the queue is empty)
+    bool pending = false;  // (Tourne Lyrics is there but hasn't sent this song's next yet: looked for again, as a stale one)
     ULONGLONG readMs = 0;  // (how long the read took)
     unsigned gen = 0;      // (which read this is: one given up on comes back too late to count)
 };
@@ -64480,6 +64498,14 @@ VizNextUp VizSpotifyNextUp() {
         VizSpcNext n;
         if (VizNextUpNow(&n)) {
             out.title = n.title, out.artist = n.artist, out.empty = n.empty;
+            return out;
+        }
+        // (Tourne Lyrics heard from, just not about this song yet (it sends a moment after a skip): waited for, not
+        // Spotify's window, whose queue panel isn't redrawn while it's minimized and kept naming an old song; Tourne,
+        // 2026-12-09: the tip stayed on one song through eight skips)
+        std::lock_guard<std::mutex> hold(g_spxNextLock);
+        if (g_spxNextUp.at && GetTickCount64() - g_spxNextUp.at < 10 * 60 * 1000) {
+            out.pending = true;
             return out;
         }
     }
@@ -65297,6 +65323,10 @@ bool VizMediaTipMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, int 
             return false;
         case WM_APP_TIP_REFRESH:  // (the song changed by the strip's buttons, or on its own: the tip showing says the new one)
             g_tipNextTries = 0;
+            if (lParam == 1) {  // (Tourne Lyrics sent a new next song: a Next tip showing reads it, nothing else)
+                if (g_tipButton != 2) return true;
+                g_tipNextFor.clear();
+            }
             if (g_tipButton >= 0 && g_tipWnd && IsWindowVisible(g_tipWnd)) VizMediaTipShowNow();
             return true;
         case WM_TIMER:
@@ -65319,6 +65349,8 @@ bool VizMediaTipMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, int 
         case WM_APP_TIP_NEXT: {
             std::unique_ptr<std::wstring> key((std::wstring*)wParam);
             std::unique_ptr<VizNextUp> got((VizNextUp*)lParam);
+            if (!got->pending)
+                Wh_Log(L"[Media] Next up read in %llu ms (%s)", got->readMs, got->gen != g_tipNextGen ? L"given up on" : got->title.empty() ? L"nothing" : L"a song");
             if (got->gen != g_tipNextGen) return true;  // (a read given up on: a newer one is under way or done)
             g_tipNextReading = false;
             // (right after a skip Spotify's queue still names the song now playing as next: not shown; read again a
@@ -65328,7 +65360,7 @@ bool VizMediaTipMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, int 
                 std::lock_guard<std::mutex> lock(g_nowPlayingMutex);
                 playing = g_nowPlayingTitle;
             }
-            const bool stale = !got->title.empty() && !_wcsicmp(got->title.c_str(), playing.c_str());
+            const bool stale = got->pending || (!got->title.empty() && !_wcsicmp(got->title.c_str(), playing.c_str()));
             if (stale && g_tipNextTries == 0) g_tipNextSince = GetTickCount64(), g_tipNextReadMs = 0;
             g_tipNextReadMs = std::max<ULONGLONG>(g_tipNextReadMs, got->readMs);
             if (stale && GetTickCount64() - g_tipNextSince < (ULONGLONG)g_settings.mediaTipNextLookMs) {
