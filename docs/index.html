@@ -1358,11 +1358,46 @@ function frameDraw(card, t) {
   ctx.strokeStyle = 'rgba(100,170,137,.55)'; ctx.lineWidth = Math.max(1, s); ctx.strokeRect(X(a) + 0.5, Y(b2) + 0.5, (c2 - a) * s - 1, (d - b2) * s - 1);
   ctx.fillStyle = '#64aa89'; for (let i = 0; i < 4; i++) ctx.fillRect(X(a + 24), Y(b2 + 62 + i * 34), (c2 - a - 48 - i * 60) * s, 10 * s);
   if (!card.hover) {
-    const [mx, my] = card.mouse, k = Math.max(0.6, s * 1.4) * dpr;
+    const [mx, my] = card.mouse, k = Math.max(0.6, s * 1.4) * dpr, A = CURSORS.arrow;
+    // (in the Style Editor: the user's own arrow, its drawn part as tall as this one, its hotspot on the point)
+    if (A && A.box) {
+      const sc = 18 * k / A.box.h;
+      ctx.save(); ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(A.img, X(mx) - A.x * sc, Y(my) - A.y * sc, A.img.width * sc, A.img.height * sc); ctx.restore();
+      return;
+    }
     ctx.save(); ctx.translate(X(mx), Y(my)); ctx.scale(k, k);
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 16); ctx.lineTo(4, 12); ctx.lineTo(7, 18); ctx.lineTo(9, 17); ctx.lineTo(6, 11); ctx.lineTo(11, 11); ctx.closePath();
     ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.restore();
   }
+}
+// (in the Style Editor the Table hands over the user's own cursors, the arrow and the hand, as pictures with their
+// hotspots: the frame's pretend pointer and its grab hand are drawn in them. Elsewhere, or with no answer, the page's own.)
+const CURSORS = {};
+if (HOST) {
+  HOST.addEventListener('message', e => {
+    let d = e.data;
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch { return; } }
+    if (!d || typeof d.cursors !== 'object' || !d.cursors) return;
+    for (const name of ['arrow', 'hand']) {
+      const v = d.cursors[name];
+      if (!v || typeof v.url !== 'string' || !v.url.startsWith('data:image/')) continue;
+      const cur = { x: +v.x || 0, y: +v.y || 0, css: typeof v.css === 'string' && v.css.startsWith('data:image/') ? v.css : null, cx: +v.cx || 0, cy: +v.cy || 0, img: new Image() };
+      cur.img.onload = () => {
+        // (the drawn part's height, so the picture is scaled by the cursor itself rather than its empty room)
+        const c = document.createElement('canvas'); c.width = cur.img.width; c.height = cur.img.height;
+        const x = c.getContext('2d'); x.drawImage(cur.img, 0, 0);
+        const px = x.getImageData(0, 0, c.width, c.height).data;
+        let top = -1, bot = -1;
+        for (let y = 0; y < c.height; y++) for (let i = 0; i < c.width; i++) if (px[(y * c.width + i) * 4 + 3] > 16) { if (top < 0) top = y; bot = y; break; }
+        cur.box = { h: top < 0 ? c.height : bot - top + 1 };
+        cards.forEach(o => o.drawn = false);
+      };
+      cur.img.src = v.url;
+      CURSORS[name] = cur;
+    }
+  });
+  HOST.postMessage('cursors');
 }
 // A Glass Frame card: its state, and the pointer and window dragging over it.
 function frameCard(c, E) {
@@ -1378,7 +1413,8 @@ function frameCard(c, E) {
   cv.addEventListener('pointermove', e => {
     c.hover = true; c.mouse = at(e);
     if (c.dragging) { const [dx, dy] = c.dragging, w = c.win[2] - c.win[0], h = c.win[3] - c.win[1]; c.win = [c.mouse[0] - dx, c.mouse[1] - dy, c.mouse[0] - dx + w, c.mouse[1] - dy + h]; }
-    cv.style.cursor = c.dragging ? 'grabbing' : onWin(c.mouse) ? 'grab' : '';
+    const hand = CURSORS.hand && CURSORS.hand.css ? `url(${CURSORS.hand.css}) ${CURSORS.hand.cx | 0} ${CURSORS.hand.cy | 0}, ` : '';
+    cv.style.cursor = c.dragging ? hand + 'grabbing' : onWin(c.mouse) ? hand + 'grab' : '';
   });
   cv.addEventListener('pointerleave', () => { if (!c.dragging) c.hover = false; });
   cv.addEventListener('pointerdown', e => { const p = at(e); if (onWin(p)) { c.dragging = [p[0] - c.win[0], p[1] - c.win[1]]; c.placed = true; cv.setPointerCapture(e.pointerId); } });
