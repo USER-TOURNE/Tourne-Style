@@ -454,7 +454,7 @@ function look(s) {
       mode: V['appearance.oscilloscopeMode'] || 'time', chans: V['appearance.oscilloscopeChannels'] || 'mix',
       trig: V['appearance.oscilloscopeTrigger'] || 'rising', level: Math.max(-90, Math.min(90, num(V['appearance.oscilloscopeTriggerLevel'], 0))),
       gain: Math.max(10, Math.min(400, num(V['appearance.oscilloscopeGain'], 100))), ball: V['appearance.oscilloscopeBallistics'] || 'ease',
-      holdMs: Math.max(20, Math.min(2000, num(V['appearance.oscilloscopeHoldoffMs'], 120))), phosphor: V['appearance.oscilloscopePhosphor'] || 'off',
+      holdMs: Math.max(0, Math.min(2000, num(V['appearance.oscilloscopeHoldoffMs'], 120))), phosphor: V['appearance.oscilloscopePhosphor'] || 'off',
       second: rgba(V['appearance.oscilloscopeSecondColor'], [0, 180, 216, 1]), grid: V['appearance.oscilloscopeGrid'] || 'off',
       tune: V['appearance.oscilloscopeTestSignal'] || 'off', windowMs: Math.max(5, Math.min(250, num(V['appearance.oscilloscopeWindowMs'], 24))),
       damping: Math.max(0, Math.min(100, num(V['appearance.oscilloscopeDamping'], 0))), lineW: num(V['appearance.oscilloscopeLineWidth'], 0),
