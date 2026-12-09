@@ -57,3 +57,61 @@ function weaveMark() {
 // (after the type has loaded: the menu's width decides the mark's size and place)
 const weaveWhenReady = () => (document.fonts ? document.fonts.ready : Promise.resolve()).then(weaveMark);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', weaveWhenReady); else weaveWhenReady();
+
+// Tooltips in our look: anything with data-tip shows it on hover or keyboard focus, after a short wait, beside the
+// pointer, never off screen. One floating box for the whole page.
+(function () {
+  let box = null, timer = 0, on = null;
+  const place = (x, y) => {
+    const r = box.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+    let l = x + 14, t = y + 18;
+    if (l + r.width > W - 8) l = Math.max(8, W - r.width - 8);
+    if (t + r.height > H - 8) t = Math.max(8, y - r.height - 10);
+    box.style.left = l + 'px'; box.style.top = t + 'px';
+  };
+  const show = (el, x, y) => {
+    if (!box) { box = document.createElement('div'); box.className = 'tip'; box.setAttribute('role', 'tooltip'); document.body.appendChild(box); }
+    box.textContent = el.dataset.tip; box.classList.add('on'); place(x, y);
+  };
+  const hide = () => { clearTimeout(timer); on = null; if (box) box.classList.remove('on'); };
+  document.addEventListener('pointerover', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (el === on) return;
+    hide();
+    if (!el || !el.dataset.tip) return;
+    on = el; const x = e.clientX, y = e.clientY;
+    timer = setTimeout(() => show(el, x, y), 350);
+  });
+  document.addEventListener('pointermove', e => { if (on && box && box.classList.contains('on')) place(e.clientX, e.clientY); });
+  document.addEventListener('focusin', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) return;
+    const r = el.getBoundingClientRect(); on = el; show(el, r.left, r.bottom - 10);
+  });
+  ['focusout', 'scroll', 'pointerdown'].forEach(n => document.addEventListener(n, hide, true));
+})();
+
+// Tourne'Table on this PC: when its "Styles page can send me styles" row is on, it answers on 127.0.0.1 only, and
+// only to this site. Nothing is ever applied from here: the Table asks first, takes a full backup, then opens its
+// own "Set up this style for your screen" placer. Off (the default) or not running: nothing answers.
+const TABLE_PORT = 47613, TABLE_URL = `http://127.0.0.1:${TABLE_PORT}/tourne-table/`;
+let tableHello = null;
+function tableAsk() {
+  if (!tableHello) tableHello = (async () => {
+    try {
+      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 10000);
+      const r = await fetch(TABLE_URL + 'hello', { signal: ctl.signal, cache: 'no-store' });
+      const j = r.ok ? await r.json() : null;
+      return j && j.app ? j : null;
+    } catch { return null; }
+  })();
+  const asked = tableHello;
+  asked.then(j => { if (!j && tableHello === asked) tableHello = null; });  // (no answer is asked again next time)
+  return asked;
+}
+async function tableSend(what, text) {
+  try {
+    const r = await fetch(TABLE_URL + what, { method: 'POST', body: text, headers: { 'Content-Type': 'text/plain' }, cache: 'no-store' });
+    return r.ok;
+  } catch { return false; }
+}

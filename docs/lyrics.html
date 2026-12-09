@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tourne'Table Lyrics Animations</title>
 <meta name="description" content="Community lyrics animations for Tourne'Table: how each line of a song's lyrics comes in, plays and leaves. Copy one, take it in the Animation editor.">
-<link rel="stylesheet" href="tourne.css?v=8">
-<script src="tourne.js?v=7"></script>
+<link rel="stylesheet" href="tourne.css?v=9">
+<script src="tourne.js?v=8"></script>
 <style>
   .stage { width: 100%; height: 170px; display: block; border: 0; border-bottom: 1px solid var(--edge); background: #0c1417; }
   iframe.stage { pointer-events: none; }
@@ -55,6 +55,8 @@ const RAW = new URLSearchParams(location.search).has('local') ? '../community/ly
 document.getElementById('repo').href = `https://github.com/${REPO}`;
 document.getElementById('get').href = `https://github.com/${REPO}/tree/main/windhawk-mods/tourne-table`;
 document.getElementById('share').href = `https://github.com/${REPO}/issues/new?template=share-a-lyrics-animation.md&title=${encodeURIComponent('Lyrics: ')}`;
+document.getElementById('share').dataset.tip = 'Opens a GitHub issue to share a lyric animation. The Animation editor\'s Share button fills it in for you.';
+document.getElementById('get').dataset.tip = 'Tourne\'Table, the desktop audio visualizer, for Windhawk. Also built into Tourne Desktop.';
 
 // Made up for these previews: no real song's lines.
 const LINES = ['Paper lanterns drift above the quiet bay', 'Count the windows lit along the hill', 'Every streetlight hums a different key',
@@ -502,7 +504,14 @@ function card(entry, text) {
   add('div', 'by', 'by ' + entry.author);
   add('div', 'about', entry.about);
   const tags = add('div', 'tags');
-  [a.web ? 'web engine' : 'our engine', a.unit, ...a.extras].forEach(x => { const sp = document.createElement('span'); sp.textContent = x; tags.appendChild(sp); });
+  const TIPS = { 'web engine': 'Drawn by the web engine: the animation is CSS, played in a page of its own in the Table.',
+    'our engine': 'Drawn by the Table\'s own engine (fast, no web page).', line: 'Each line moves as one.', word: 'Each word moves on its own.', letter: 'Each letter moves on its own.',
+    'wave': 'The words ride a wave while they\'re sung.', glow: 'A soft glow round the sung words.', "the sharer's look": 'It brings the sharer\'s Lyrics look too (colours, font, size, shadow and the rest). Take its look too puts it on yours.' };
+  [a.web ? 'web engine' : 'our engine', a.unit, ...a.extras].forEach(x => {
+    const sp = document.createElement('span'); sp.textContent = x; const k = String(x).toLowerCase();
+    sp.dataset.tip = TIPS[k] || (k.startsWith('beat swell') ? 'The words swell a little on each beat.' : k.startsWith('letter effect') ? 'A letter effect plays on each line as it comes in.' : k.includes('sung colours') ? 'The sung words cycle through these colours.' : k === 'a word at a time' ? 'Only the word being sung lights up.' : k === 'whole words' ? 'Each word lights up whole as it\'s sung.' : '');
+    tags.appendChild(sp);
+  });
   if (a.colours.length || a.base) {  // (the animation's own colours, as swatches)
     const sw = add('div', 'swatches');
     [...a.colours, ...(a.base ? [a.base] : [])].forEach((c, k) => {
@@ -519,10 +528,13 @@ function card(entry, text) {
   add('pre', 'file', text);
   const actions = add('div', 'actions');
   const copy = document.createElement('button'); copy.className = 'btn primary'; copy.textContent = 'Copy';
+  copy.dataset.tip = entry.style ? 'Copies this style\'s lyric animation, with its lyrics look.\nIn Tourne\'Table: Animation editor > Community > Take the one I copied.' : 'Copies the animation.\nIn Tourne\'Table: Animation editor > Community > Take the one I copied.';
   copy.onclick = async () => { try { await navigator.clipboard.writeText(text); toast('Copied. Animation editor > Community > Take the one I copied there.'); } catch { toast('Copy failed: Download it instead.'); } };
   const dl = document.createElement('a'); dl.className = 'btn'; dl.textContent = 'Download .ttlyrics';
   dl.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); dl.download = entry.style ? entry.file.replace(/\.ttstyle$/, '.ttlyrics') : entry.file;
+  dl.dataset.tip = 'Saves it as a .ttlyrics file. Open it from the Animation editor.';
   const show = document.createElement('button'); show.className = 'btn'; show.textContent = 'File';
+  show.dataset.tip = 'Shows the animation\'s text: every key the Table reads.';
   show.onclick = () => { el.classList.toggle('open'); show.textContent = el.classList.contains('open') ? 'Hide file' : 'File'; };
   actions.append(copy, dl, show);
   el.appendChild(body);

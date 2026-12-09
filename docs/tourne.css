@@ -77,3 +77,10 @@ details.all .row { display: flex; justify-content: space-between; gap: 12px; col
 details.all .row.set { color: var(--text); }
 details.all .row .v { text-align: right; overflow-wrap: anywhere; display: inline-flex; align-items: center; gap: 6px; }
 details.all .row .v i { display: inline-block; width: 11px; height: 11px; border: 1px solid var(--edge); }
+
+/* tooltips (data-tip), drawn like the Table's own: dark glass panel, thin line, green text */
+.tip { position: fixed; z-index: 50; max-width: 320px; padding: 8px 10px; background: #121c21; border: 1px solid var(--edge);
+  box-shadow: 3px 3px 0 rgba(0,0,0,.35); color: var(--text); font: 11px/17px var(--mono); letter-spacing: .5px; white-space: pre-line;
+  pointer-events: none; opacity: 0; transition: opacity .12s; }
+.tip.on { opacity: 1; }
+.btn.off { opacity: .55; }

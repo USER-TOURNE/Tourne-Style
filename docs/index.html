@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tourne'Table Styles</title>
 <meta name="description" content="Community styles for Tourne'Table, the Windows desktop audio visualizer. Copy a code, paste it in the Style Editor, keep it or not.">
-<link rel="stylesheet" href="tourne.css?v=8">
-<script src="tourne.js?v=7"></script>
+<link rel="stylesheet" href="tourne.css?v=9">
+<script src="tourne.js?v=8"></script>
 <style>canvas.framestage { height: 240px; }
 .card .changes { font-size: 11px; color: var(--dim); line-height: 18px; }
 .card .fullnote { font-size: 11px; color: var(--green); line-height: 18px; padding-left: 8px; border-left: 2px solid var(--neon); }</style>
@@ -32,7 +32,7 @@
   <div class="bar">
     <label class="prompt"><span>&gt;</span><input type="search" id="q" placeholder="search by name, author or shape" aria-label="Search styles"></label>
     <a class="btn primary" id="share" href="#">Share yours</a>
-    <a class="btn" id="sharefull" href="#" title="Your whole look, lyric animation included, without where your pieces sit or your keys">Share a full style</a>
+    <a class="btn" id="sharefull" href="#">Share a full style</a>
     <a class="btn" id="get" href="#">Get Tourne'Table</a>
     <a class="btn" id="motion" href="#" hidden>Play previews</a>
   </div>
@@ -52,6 +52,9 @@ const RAW = new URLSearchParams(location.search).has('local') ? '../community/se
 document.getElementById('repo').href = `https://github.com/${REPO}`;
 document.getElementById('get').href = `https://github.com/${REPO}/tree/main/windhawk-mods/tourne-table`;
 document.getElementById('share').href = `https://github.com/${REPO}/issues/new?template=share-a-style.md&title=${encodeURIComponent('Setup: ')}`;
+document.getElementById('share').dataset.tip = 'Opens a GitHub issue to share a style (Look, Motion, Extras, as you pick in the Style Editor). Share Mine in Tourne\'Table fills it in for you.';
+document.getElementById('get').dataset.tip = 'Tourne\'Table, the desktop audio visualizer, for Windhawk. Also built into Tourne Desktop.';
+document.getElementById('sharefull').dataset.tip = 'Opens a GitHub issue to share your whole look as a full style, its lyric animation included. Where your pieces sit, your keys and anything tied to your PC are left out.';
 document.getElementById('sharefull').href = `https://github.com/${REPO}/issues/new?template=share-a-full-style.md&title=${encodeURIComponent('Full style: ')}`;
 
 function parse(text) {
@@ -130,6 +133,7 @@ function changes(body, s, X) {
   const list = [...by].sort((a, b) => b[1] - a[1]).map(([g, n]) => `${g} ${n}`);
   if (s.anim.length) list.push('lyric animation');
   d.textContent = list.length ? 'Changes: ' + list.join(' \u00b7 ') : 'Changes: nothing past the defaults';
+  d.dataset.tip = 'How many settings this style sets in each part of Tourne\'Table. Everything else stays at the default for the build it was made with. All settings below lists each one.';
   body.appendChild(d);
   if (s.full) {
     const n = document.createElement('div'); n.className = 'fullnote';
@@ -142,6 +146,7 @@ function allSettings(body, X) {
   const d = document.createElement('details'); d.className = 'all';
   const sum = document.createElement('summary');
   const mine = X.rows.filter(x => x.set).length;
+  sum.dataset.tip = 'Every setting this style carries, grouped as in Tourne\'Table, the ones it sets first and brighter. The rest are at their defaults.';
   sum.textContent = `All ${X.rows.length} settings${X.full ? ' it carries' : ''} (${mine} set by this style)`;
   d.appendChild(sum);
   d.addEventListener('toggle', () => {
@@ -921,6 +926,10 @@ function draw(card, t) {
 function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1600); }
 const b64 = text => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
 
+const TRY_TIP_AFTER = '\nTourne\'Table asks before anything changes, keeps a full backup of your setup, then opens "Set up this style for your screen": each piece starts in the middle of your main screen and you drag it into place, use your old spot, or keep an attached piece attached or pop it out. Put mine back undoes all of it, any time, from Backups.';
+const TRY_TIP_OFF = 'Sends this style to Tourne\'Table on this PC to try it on your screen.\nTourne\'Table isn\'t answering: turn on Interaction > "Styles page can send me styles" in Tourne\'Table (off by default; it listens only on this PC, and only to this page).' + TRY_TIP_AFTER;
+const TRY_TIP_WINDHAWK = 'Sends this style to Tourne\'Table in Windhawk on this PC.' + TRY_TIP_AFTER;
+const TRY_TIP_DESKTOP = 'Sends this style to Tourne Desktop on this PC.' + TRY_TIP_AFTER;
 function card(entry, text) {
   const s = parse(text); if (!s) return null;
   s.values = renamed(s);
@@ -941,19 +950,52 @@ function card(entry, text) {
   add('div', 'by', 'by ' + entry.author);
   add('div', 'about', entry.about);
   const tags = add('div', 'tags');
-  [...(s.full ? ['full style'] : []), ...(s.anim.length ? ['lyric animation'] : []), L.shape, ...(s.full ? [] : s.parts.length ? s.parts : ['look']), ...(L.glass ? ['glass'] : []), ...(L.needs ? ['needs ' + L.needs] : [])].forEach(x => { const sp = document.createElement('span'); sp.textContent = x; tags.appendChild(sp); });
+  const TAG_TIPS = {
+    'full style': 'Every setting of this look, its lyric animation included. Never where the pieces sit or anyone\'s keys: you place each piece on your own screen, and Tourne\'Table backs up your setup first.',
+    'lyric animation': 'This style brings its own lyric animation (how the lyric lines come in, are sung and leave). See its lyrics plays it.',
+    look: 'Look: colours, shape, bars, glow, glass and the rest of how it looks.', motion: 'Motion: how the bars react to the sound (sensitivity, smoothing, rise and fall).',
+    extras: 'Extras: lyrics, the media strip or card, progress bar, Bass Line and Depth.', place: 'Place: where the pieces sit. Shared only by older styles; a full style never carries it.',
+    glass: 'Glass bars: the bars are drawn as glass over your wallpaper.' };
+  [...(s.full ? ['full style'] : []), ...(s.anim.length ? ['lyric animation'] : []), L.shape, ...(s.full ? [] : s.parts.length ? s.parts : ['look']), ...(L.glass ? ['glass'] : []), ...(L.needs ? ['needs ' + L.needs] : [])].forEach(x => {
+    const sp = document.createElement('span'); sp.textContent = x;
+    const k = String(x).toLowerCase();
+    sp.dataset.tip = TAG_TIPS[k] || (k.startsWith('needs ') ? `Uses settings from Tourne'Table ${L.needs}. An older Tourne'Table applies the rest and skips those.` : k === L.shape ? `Shape: ${(LIST.byKey['appearance.shape'].options.find(o => o[0] === L.shape) || [0, L.shape])[1]}` : '');
+    tags.appendChild(sp);
+  });
   const sw = add('div', 'swatches');
   swatchesOf(L).forEach(c => { const i = document.createElement('i'); i.style.background = c; sw.appendChild(i); });
   changes(body, s, X);
   allSettings(body, X);
   const actions = add('div', 'actions');
   const copy = document.createElement('button'); copy.className = 'btn primary'; copy.textContent = 'Copy code';
+  copy.dataset.tip = 'Copies this style as a code.\nIn Tourne\'Table: Style Editor > Paste code. It plays at once and asks Keep or No.';
   copy.onclick = async () => { try { await navigator.clipboard.writeText('TT2T:' + b64(text)); toast('Copied. Paste it in the Style Editor.'); } catch { toast('Copy failed: select the file text instead.'); } };
   const dl = document.createElement('a'); dl.className = 'btn'; dl.textContent = 'Download .ttstyle';
   dl.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); dl.download = entry.file;
+  dl.dataset.tip = 'Saves the style as a .ttstyle file. Open it in Tourne\'Table\'s Style Editor (Open file). Same as the code.';
   const src = document.createElement('a'); src.className = 'btn'; src.textContent = 'View'; src.href = `https://github.com/${REPO}/blob/main/community/setups/${entry.file}`;
-  actions.append(copy, dl, src);
-  if (s.anim.length) { const ly = document.createElement('a'); ly.className = 'btn'; ly.textContent = 'See its lyrics'; ly.href = 'lyrics.html#' + entry.file; actions.appendChild(ly); }
+  src.dataset.tip = 'Opens the style\'s file on GitHub: every line it sets, as Tourne\'Table reads it.';
+  // On this PC: Tourne'Table (in Windhawk or in Tourne Desktop) takes it from here when you've let it.
+  const tryOn = document.createElement('button'); tryOn.className = 'btn off'; tryOn.textContent = 'Try it on my screen';
+  tryOn.dataset.tip = TRY_TIP_OFF;
+  tryOn.onclick = async () => {
+    const hi = await tableAsk(); lit(hi);
+    if (!hi) { toast('Tourne\'Table isn\'t answering. Point at the button to see how to turn it on.'); return; }
+    toast(await tableSend('try', text) ? `Sent. ${hi.app === 'desktop' ? 'Tourne Desktop' : 'Tourne\'Table'} asks before it changes anything.` : 'Tourne\'Table didn\'t take it. Try again, or use Copy code.');
+  };
+  const studio = document.createElement('button'); studio.className = 'btn'; studio.textContent = 'Open in Studio'; studio.hidden = true;
+  studio.dataset.tip = 'Opens Studio\'s Tourne\'Table page with this style beside yours, row by row, before anything changes. Try it from there, with Studio\'s own placer, or close it and nothing changes.';
+  studio.onclick = async () => toast(await tableSend('studio', text) ? 'Sent to Studio.' : 'Studio didn\'t take it. Try again, or use Copy code.');
+  const lit = hi => {
+    if (!hi) return;
+    tryOn.classList.remove('off');
+    tryOn.dataset.tip = hi.app === 'desktop' ? TRY_TIP_DESKTOP : TRY_TIP_WINDHAWK;
+    if (hi.app === 'desktop') studio.hidden = false;
+  };
+  tableAsk().then(lit);
+  addEventListener('focus', () => { if (tryOn.classList.contains('off')) tableAsk().then(lit); });  // (turned on while away)
+  actions.append(copy, dl, src, tryOn, studio);
+  if (s.anim.length) { const ly = document.createElement('a'); ly.className = 'btn'; ly.textContent = 'See its lyrics'; ly.href = 'lyrics.html#' + entry.file; ly.dataset.tip = 'Opens the Lyrics page at this style\'s lyric animation, played with this style\'s lyrics look.'; actions.appendChild(ly); }
   el.id = entry.file;
   el.appendChild(body);
   const c = { el, cv, L };
@@ -966,6 +1008,7 @@ function setState(count, state) { document.getElementById('count').textContent =
 
 async function load() {
   const grid = document.getElementById('grid');
+  tableAsk();  // (asked first, before the cards keep the page busy)
   try { LIST = await (await fetch('settings-list.json', { cache: 'no-store' })).json(); LIST.byKey = Object.fromEntries(LIST.settings.map(r => [r.key, r])); }
   catch { setState('none', '[ OFFLINE ]'); grid.innerHTML = '<div class="empty">Couldn\'t read the settings list. Try again in a moment.</div>'; return; }
   let index;
