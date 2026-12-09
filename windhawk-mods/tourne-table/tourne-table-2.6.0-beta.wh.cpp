@@ -1417,7 +1417,7 @@ look at, you can throw something in the hat. Entirely optional, genuinely apprec
         - right: Right
     - nowPlayingNextUp: false
       $name: Now Playing Next Up
-      $description: A line under Now Playing with the next song in Spotify's queue, in the artist colour, while Spotify plays. Needs Connect Spotify (Media Controls). Off (as it always was)
+      $description: A line under Now Playing with the next song in Spotify's queue, in the artist colour, while Spotify plays, minimized or in the tray too. From Tourne Lyrics for Spotify (the quick panel's Models page, any account), or Connect Spotify (Premium). Off (as it always was)
     - nowPlayingArtistColor: '#B3FFFFFF'
       #! $format: colorArgb
       $name: Now Playing Artist Color
@@ -1553,7 +1553,7 @@ look at, you can throw something in the hat. Entirely optional, genuinely apprec
       $description: 'Asks NetEase Cloud Music (music.163.com), which has timed lyrics for many songs. Sends the artist and title'
     - srcSpotify: false
       $name: 'Spotify'
-      $description: 'Spotify''s own lyrics (word-timed or line-timed where it has them, else untimed), asked first while Spotify plays. They come from Tourne''s Spicetify extension in Spotify, which asks Spotify with Spotify''s own session, as its lyrics view does, and hands them to this PC only (127.0.0.1); nothing of the account passes through. Needs the extension applied (Spicetify); a Spotify update can stop it until Spicetify is applied again. Off: nothing listens.'
+      $description: 'Spotify''s own lyrics (word-timed or line-timed where it has them, else untimed), asked first while Spotify plays. They come from Tourne''s Spicetify extension in Spotify, which asks Spotify with Spotify''s own session, as its lyrics view does, and hands them to this PC only (127.0.0.1); nothing of the account passes through. Needs the extension applied (Spicetify); a Spotify update can stop it until Spicetify is applied again. Off, and no Next up shown: nothing listens.'
     - srcGenius: false
       $name: 'More sources: Genius'
       $description: 'Asks Genius with your own access token (genius.com/api-clients), then reads the words off the song''s Genius web page, which is outside Genius''s API and is sometimes refused. Untimed. Sends the artist and title'
@@ -3579,7 +3579,7 @@ look at, you can throw something in the hat. Entirely optional, genuinely apprec
       $description: 'Right after a skip Spotify''s queue still names the song now playing as next: the Next up tooltip reads it again this long after each read comes back (never two reads at once), while it shows Looking..., until the real next one is read. 1 to 2000; decimals fine.'
     - spotifyConnect: false
       $name: Connect Spotify
-      $description: Reads what's next in your Spotify queue from Spotify itself (its Web API), so Next up shows while Spotify is minimized or in the tray, in the strip's tooltips and in Now Playing Next Up. Turning it on opens Spotify's sign-in page in your browser, read-only (what's playing and the queue); the first time, it explains the one thing to make first, your own Spotify app's Client ID. Off (as it always was) forgets the sign-in
+      $description: Reads what's next in your Spotify queue from your Spotify account (Spotify's Web API). Spotify Premium only, by Spotify's rule for personal apps since February 2026; on any account, Tourne Lyrics for Spotify (the quick panel's Models page) gives Next up without it. Turning it on opens Spotify's sign-in page in your browser, read-only (what's playing and the queue); the first time, it explains the one thing to make first, your own Spotify app's Client ID. Off (as it always was) forgets the sign-in
     - spotifyClientId: ''
       $name: Spotify Client ID
       $description: Your own Spotify app's Client ID, for Connect Spotify. Make one free at developer.spotify.com (Dashboard, Create app, Redirect URI http://127.0.0.1:47614/callback, Web API ticked). Empty until you do
@@ -24419,8 +24419,37 @@ std::vector<VizSpotifyLyr> g_spLyr;
 VizLoopListener g_spLyrListener;
 constexpr u_short kSpotifyLyricsPort = 47231;
 
-// One request: POST /tourne-lyrics with the extension's text (or OPTIONS, a browser's check first). Read whole, answered
-// at once, closed.
+// Next up from Spotify itself (2.6.0): the extension sends the song playing and the next one in Spotify's queue as they
+// change (POST /tourne-next), so Next up shows on any Spotify account, minimized or in the tray. Kept in memory only.
+struct VizSpxNextUp {
+    std::wstring nowTitle, nowArtist, title, artist;
+    ULONGLONG at = 0;
+};
+std::mutex g_spxNextLock;
+VizSpxNextUp g_spxNextUp;  // (under g_spxNextLock)
+void VizSpxNextTake(const std::wstring& body) {
+    if (body.rfind(L"TOURNE-NEXT 1\n", 0) != 0) return;
+    VizSpxNextUp n;
+    for (size_t at = 14; at < body.size();) {
+        size_t nl = body.find(L'\n', at);
+        if (nl == std::wstring::npos) nl = body.size();
+        const std::wstring line = body.substr(at, nl - at);
+        at = nl + 1;
+        const size_t tab = line.find(L'\t');
+        if (tab == std::wstring::npos) continue;
+        const std::wstring k = line.substr(0, tab), v = line.substr(tab + 1, 300);
+        if (k == L"nowTitle") n.nowTitle = v;
+        else if (k == L"nowArtist") n.nowArtist = v;
+        else if (k == L"title") n.title = v;
+        else if (k == L"artist") n.artist = v;
+    }
+    n.at = GetTickCount64();
+    std::lock_guard<std::mutex> hold(g_spxNextLock);
+    g_spxNextUp = n;
+}
+
+// One request: POST /tourne-lyrics with the extension's text, or POST /tourne-next with Next up (or OPTIONS, a browser's
+// check first). Read whole, answered at once, closed.
 void VizSpotifyLyrServe(SOCKET c) {
     std::string in;
     size_t head = std::string::npos, need = 0;
@@ -24429,6 +24458,7 @@ void VizSpotifyLyrServe(SOCKET c) {
         "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: POST, OPTIONS\r\n"
         "Access-Control-Allow-Headers: *\r\nAccess-Control-Allow-Private-Network: true\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
     send(c, kAnswer, (int)sizeof(kAnswer) - 1, 0);
+    if (head != std::string::npos && in.rfind("POST /tourne-next", 0) == 0) return VizSpxNextTake(VizUtf8ToWide(in.substr(head + 4, need)));
     if (head == std::string::npos || in.rfind("POST /tourne-lyrics", 0) != 0) return;
     const std::wstring body = VizUtf8ToWide(in.substr(head + 4, need));
     if (body.rfind(L"TOURNE-LYRICS 1\n", 0) != 0) return;
@@ -46516,7 +46546,9 @@ DWORD VizBarLookStamp() {
     }
     return s_stamp.load(std::memory_order_relaxed);
 }
-void VizNpTaskbarFrame(D2D1_RECT_F box, float fade, float ox, float oy, int slot = 0) {  // (ox, oy: the box's origin on the screen)
+// (above: room for lines over the bottom one, Now Playing's song over its Next line; the frame keeps its bottom on the
+// segments' row and grows up by that much, so it holds every line instead of leaving the bar)
+void VizNpTaskbarFrame(D2D1_RECT_F box, float fade, float ox, float oy, int slot = 0, float above = 0.f) {  // (ox, oy: the box's origin on the screen)
     using BarFrameFn = void (*)(HDC, int, int, RECT*);
     using BloomFn = int (*)();
     static auto barFrame = (BarFrameFn)WhDesktopProc("TourneBarPaintFrame");
@@ -46537,7 +46569,8 @@ void VizNpTaskbarFrame(D2D1_RECT_F box, float fade, float ox, float oy, int slot
     auto& s_look = cc.look;
     if (!barFrame || !g_dc || fade <= 0.01f) return;
     ttgfx::VizNpOnBarRows(&box, ox, oy);  // (level with the segments: their rows)
-    const int w = (int)std::lround(box.right - box.left), h = (int)std::lround(box.bottom - box.top);
+    box.top -= std::max(0.f, std::round(above));
+    const int w =(int)std::lround(box.right - box.left), h = (int)std::lround(box.bottom - box.top);
     if (w < 8 || h < 8) return;
     const int b = bloomPx ? std::max(0, bloomPx()) : 0;
     const DWORD look = VizBarLookStamp();
@@ -54746,7 +54779,8 @@ void VizDrawTextOverlays(const VizTextFrame& t, const VizLayout& layoutIn, bool 
             static ULONGLONG s_roomAt = 0;
             static float s_roomL = 0, s_roomR = 0, s_roomCx = -1e9f, s_roomCy = -1e9f;
             const float ox = layout.originX + (float)VizLayoutOrigin().x, oy = layout.originY + (float)VizLayoutOrigin().y;
-            const float cxs = ox + (npRect.left + npRect.right) * 0.5f, cys = oy + (npRect.top + npRect.bottom) * 0.5f;
+            // (across from the song's own lines, where they'd sit without Next up's room: that room only adds height above)
+            const float cxs = ox + (npRect.left + npRect.right) * 0.5f, cys = oy + npRect.bottom - fontPx * (two ? 1.35f : 0.8f);
             const ULONGLONG tick = GetTickCount64();
             if (tick - s_roomAt > 500 || fabsf(cxs - s_roomCx) > 1.f || fabsf(cys - s_roomCy) > 1.f) {
                 s_roomAt = tick, s_roomCx = cxs, s_roomCy = cys;
@@ -54831,13 +54865,23 @@ void VizDrawTextOverlays(const VizTextFrame& t, const VizLayout& layoutIn, bool 
         (void)smooth;
         // (framed on a taskbar: the words moved up or down to the middle of the frame, now that its rows are the
         // segments' (Tourne, 2026-12-01: "make sure the actual text for the now playing is centered in the middle"))
+        // (more than one line, the song over Now Playing Next Up's line or a long name gone on to a new one: the bottom line
+        // goes where a single line sits, the others above it, and the frame grows up by them, its bottom still on the
+        // segments' row (Tourne, 2026-12-09: "move the frame up instead of just expanding the inside of the frame"; only
+        // the first line's room was asked for, which fails with two, so the words stayed over the bar and the frame left
+        // the row with them))
+        float npAbove = 0.f;
         if (g_settings.npTaskbarFrame && c.layout) {
             // (the capitals' band, top of a capital to the baseline, is what's put in the middle: the line's own box has
             // the font's spare room above, so centring that sat the words low)
             DWRITE_TEXT_METRICS wm{};
-            DWRITE_LINE_METRICS lm{};
             UINT32 lines = 0;
-            if (SUCCEEDED(c.layout->GetMetrics(&wm)) && wm.height > 0 && SUCCEEDED(c.layout->GetLineMetrics(&lm, 1, &lines)) && lines) {
+            c.layout->GetLineMetrics(nullptr, 0, &lines);
+            std::vector<DWRITE_LINE_METRICS> lms(std::max<UINT32>(1, lines));
+            if (SUCCEEDED(c.layout->GetMetrics(&wm)) && wm.height > 0 && lines &&
+                SUCCEEDED(c.layout->GetLineMetrics(lms.data(), (UINT32)lms.size(), &lines)) && lines && lines <= lms.size()) {
+                for (UINT32 i = 0; i + 1 < lines; i++) npAbove += lms[i].height;
+                const DWRITE_LINE_METRICS& lm = lms[lines - 1];
                 static float s_capEm = -1.f;  // (the font's capital height, as a share of its size)
                 if (s_capEm < 0.f) {
                     s_capEm = 0.7f;
@@ -54858,12 +54902,16 @@ void VizDrawTextOverlays(const VizTextFrame& t, const VizLayout& layoutIn, bool 
                 }
                 float size = 0.f;
                 c.layout->GetFontSize(0, &size);
-                const float lineT = npRect.top + wm.top, base = lineT + lm.baseline, capT = base - s_capEm * size;
-                const D2D1_RECT_F before = D2D1::RectF(npRect.left, lineT, npRect.right, lineT + wm.height);
+                // (above the bars, the words looked for at the box's bottom: Next up's room is kept in the box whether
+                // there's a next song or not, and with the words at its top a lone line could sit off the bar)
+                const float spare = g_settings.npPlacement == VizNpPlacement::Above
+                                        ? std::max(0.f, std::floor((npRect.bottom - npRect.top) - (wm.top + wm.height))) : 0.f;
+                const float lineT = npRect.top + spare + wm.top + npAbove, base = lineT + lm.baseline, capT = base - s_capEm * size;
+                const D2D1_RECT_F before = D2D1::RectF(npRect.left, lineT, npRect.right, lineT + lm.height);
                 D2D1_RECT_F rows = before;
                 ttgfx::VizNpOnBarRows(&rows, layout.originX + (float)VizLayoutOrigin().x, layout.originY + (float)VizLayoutOrigin().y);
                 if (rows.top != before.top || rows.bottom != before.bottom) {
-                    const float dy = std::round((rows.top + rows.bottom) * 0.5f - (capT + base) * 0.5f);
+                    const float dy = spare + std::round((rows.top + rows.bottom) * 0.5f - (capT + base) * 0.5f);
                     npRect.top += dy, npRect.bottom += dy;
                 }
             }
@@ -54888,9 +54936,12 @@ void VizDrawTextOverlays(const VizTextFrame& t, const VizLayout& layoutIn, bool 
             g_npBoxValid.store(t.npAlpha > 0.05f);
             if (g_settings.npTaskbarFrame) {
                 const float room = std::max(pad, 4.f * g_dpiScale) + 3.f * g_dpiScale;  // (the words, a little air, the frame)
-                VizNpTaskbarFrame(D2D1::RectF(npRect.left + m.left - room, npRect.top + m.top - room,
+                // (the bottom line's box, which is what's level with the segments, and the lines over it as room above)
+                const float under = std::min(npAbove, std::max(0.f, m.height - 1.f));
+                VizNpTaskbarFrame(D2D1::RectF(npRect.left + m.left - room, npRect.top + m.top + under - room,
                                               npRect.left + m.left + m.width + room, npRect.top + m.top + m.height + room),
-                                  t.npAlpha * VizBarIdleFade(), layout.originX + (float)VizLayoutOrigin().x, layout.originY + (float)VizLayoutOrigin().y);
+                                  t.npAlpha * VizBarIdleFade(), layout.originX + (float)VizLayoutOrigin().x, layout.originY + (float)VizLayoutOrigin().y,
+                                  0, under);
             }
         } else {
             g_npHitValid.store(false, std::memory_order_relaxed);
@@ -59363,7 +59414,7 @@ static const VizSettingInfo kSettingsInfo[] = {
     {L"appearance.nowPlayingAlign", L"Appearance", L"Now Playing", L"Now Playing Alignment", 3, L"center", L"center=Center\nleft=Left\nright=Right",
      L"Lines the song text up on the left, in the centre, or on the right of the bars.\nTry: Left to line it up with the first bar.", 0},
     {L"appearance.nowPlayingNextUp", L"Appearance", L"Now Playing", L"Now Playing Next Up", 0, L"0", L"",
-     L"A line under the song with the next one in Spotify's queue (Next: Artist - Title), in the artist colour.\nOn: shown while Spotify plays, also minimized or in the tray.\nOff: as before.\nWorks when: Connect Spotify is on and signed in (Media Controls).\nLeaves alone: the song's own lines.\nTry: on with Two lines.", 0},
+     L"A line under the song with the next one in Spotify's queue (Next: Artist - Title), in the artist colour.\nOn: shown while Spotify plays, also minimized or in the tray.\nOff: as before.\nWorks when: Tourne Lyrics for Spotify is installed (Models, any account), or Connect Spotify is signed in (Premium).\nLeaves alone: the song's own lines.\nTry: on with Two lines.", 0},
     {L"appearance.nowPlayingArtistColor", L"Appearance", L"Now Playing", L"Now Playing Artist Color", 4, L"#B3FFFFFF", L"",
      L"The colour of the artist part of the song text.\nTry: #64AA89 to set the artist apart from the title.", 0},
     {L"appearance.textRendering", L"Appearance", L"Now Playing", L"Text Rendering", 3, L"smooth", L"smooth=Smooth\npixel=Pixel (no antialiasing)",
@@ -59437,7 +59488,7 @@ static const VizSettingInfo kSettingsInfo[] = {
     {L"lyrics.srcNetease", L"Lyrics", L"More Sources", L"NetEase", 0, L"0", L"",
      L"Asks NetEase Cloud Music (music.163.com), which has timed lyrics for many songs, Chinese and Western. Sends the artist and title, as \"TourneTable\"; nothing else.", 0},
     {L"lyrics.srcSpotify", L"Lyrics", L"More Sources", L"Spotify", 0, L"0", L"",
-     L"Spotify's own lyrics (word-timed or line-timed where it has them, else untimed), asked first while Spotify plays. They come from Tourne's Spicetify extension in Spotify, which asks Spotify with Spotify's own session, as its lyrics view does, and hands them to this PC only (127.0.0.1); nothing of the account passes through. Needs the extension applied (Spicetify); a Spotify update can stop it until Spicetify is applied again. Off: nothing listens.", 0},
+     L"Spotify's own lyrics (word-timed or line-timed where it has them, else untimed), asked first while Spotify plays. They come from Tourne's Spicetify extension in Spotify, which asks Spotify with Spotify's own session, as its lyrics view does, and hands them to this PC only (127.0.0.1); nothing of the account passes through. Needs the extension applied (Spicetify); a Spotify update can stop it until Spicetify is applied again. Off, and no Next up shown: nothing listens.", 0},
     {L"lyrics.srcGenius", L"Lyrics", L"More Sources", L"Genius", 0, L"0", L"",
      L"Asks Genius's search with your access token below, then reads the words off the song's Genius web page (that page is outside Genius's API, and Genius sometimes refuses it). Genius's words are untimed: see Untimed Lyrics. Sends the artist and title; the token goes only to api.genius.com.", 0},
     {L"lyrics.geniusToken", L"Lyrics", L"More Sources", L"Genius Access Token", 2, L"", L"",
@@ -60425,7 +60476,7 @@ static const VizSettingInfo kSettingsInfo[] = {
     {L"media_controls.tooltipNextAgainMs", L"Media Controls", L"Strip", L"Next Up Read Again (ms)", 1, L"100", L"",
      L"Right after a skip Spotify's queue still names the song now playing as next: the Next up tooltip reads it again this long after each read comes back (never two reads at once), while it shows Looking..., until the real next one is read. 1 to 2000; decimals fine.\nTry: 50.", 0},
     {L"media_controls.spotifyConnect", L"Media Controls", L"Spotify", L"Connect Spotify", 0, L"0", L"",
-     L"Reads what's next in your Spotify queue from Spotify itself, read-only.\nOn: Spotify's sign-in page opens in your browser once; Next up then shows with Spotify minimized or in the tray (the strip's tooltips, Now Playing Next Up).\nOff: as before, and the sign-in is forgotten.\nWorks when: Spotify Client ID holds your own Spotify app's (the first time, a box says how to make one).\nLeaves alone: your account (it can't change anything).\nTry: on, then Now Playing Next Up.", 3},
+     L"Reads what's next in your Spotify queue from your Spotify account, read-only.\nOn: Spotify's sign-in page opens in your browser once; Next up then shows with Spotify minimized or in the tray.\nOff: as before, and the sign-in is forgotten.\nWorks when: your account has Spotify Premium (Spotify's rule for personal apps since February 2026) and Spotify Client ID holds your own app's.\nLeaves alone: your account (it can't change anything).\nTry: on a Free account, Tourne Lyrics for Spotify (Models) instead.", 3},
     {L"media_controls.spotifyClientId", L"Media Controls", L"Spotify", L"Spotify Client ID", 2, L"", L"",
      L"Your own Spotify app's Client ID, for Connect Spotify.\nMake one free at developer.spotify.com: Dashboard, Create app, Redirect URI http://127.0.0.1:47614/callback, Web API ticked.\nWorks when: Connect Spotify is on.\nLeaves alone: everything else (it stays on this PC, never in a style).\nTry: paste it, then turn Connect Spotify off and on.", 3},
     {L"media_controls.tooltipNextLookMs", L"Media Controls", L"Strip", L"Next Up Keeps Looking (ms)", 1, L"2400", L"",
@@ -61854,6 +61905,49 @@ static const char kTourneLyricsJs[] = R"TLJS(// Tourne Lyrics: Spotify's own lyr
 
     S.Player.addEventListener("songchange", () => setTimeout(send, 50));
     send();
+
+    // Next up (Tourne'Table 2.6.0): the next song in Spotify's own queue, sent to Tourne'Table on this PC only, as it
+    // changes (looked at every 2 seconds, here inside Spotify, so it keeps working with Spotify minimized or in the
+    // tray, on any account). Only the song playing now and the next one's title and artist are sent; nothing else.
+    const nameOf = (t) => {
+        const c = (t && (t.contextTrack || t)) || {}, m = c.metadata || {};
+        const title = m.title || c.name || t.name || "";
+        const artist = m.artist_name || (c.artists || t.artists || []).map((a) => a.name).filter(Boolean).join(", ");
+        return { uri: c.uri || t.uri || "", title, artist };
+    };
+    const nextUp = () => {
+        let list = null;
+        try {
+            const q = S.Platform && S.Platform.PlayerAPI && S.Platform.PlayerAPI._queue && S.Platform.PlayerAPI._queue._queueState;
+            if (q && Array.isArray(q.nextUp)) list = q.nextUp;
+        } catch (e) {}
+        if (!list && S.Queue && Array.isArray(S.Queue.nextTracks)) list = S.Queue.nextTracks;
+        if (!list) return null;  // (this Spotify doesn't say)
+        for (const t of list) {
+            const n = nameOf(t);
+            if (!n.uri || n.uri.startsWith("spotify:delimiter") || n.uri.startsWith("spotify:meta:")) continue;
+            if (n.title) return n;
+        }
+        return { uri: "", title: "", artist: "" };  // (nothing queued)
+    };
+    let lastNext = "", lastAt = 0;
+    async function sendNext() {
+        const item = (S.Player.data && (S.Player.data.item || S.Player.data.track)) || null;
+        if (!item) return;
+        const now = nameOf(item), n = nextUp();
+        if (!n) return;
+        const text = "TOURNE-NEXT 1\nnowTitle\t" + now.title + "\nnowArtist\t" + now.artist + "\ntitle\t" + n.title + "\nartist\t" + n.artist + "\n";
+        if (text === lastNext && Date.now() - lastAt < 30000) return;  // (the same again only every 30 s, for a Table started since)
+        lastNext = text, lastAt = Date.now();
+        try {
+            await fetch("http://127.0.0.1:" + PORT + "/tourne-next", { method: "POST", body: text, mode: "no-cors" });
+        } catch (e) {
+            lastNext = "";  // (the Table isn't listening: sent again when it is)
+        }
+    }
+    S.Player.addEventListener("songchange", () => setTimeout(sendNext, 300));
+    setInterval(sendNext, 2000);
+    sendNext();
 })();
 )TLJS";
 
@@ -61901,8 +61995,54 @@ bool VizSpxListed() {
 }
 bool VizSpxInstalled() { return VizFileSize(VizSpxUserData() + L"\\Extensions\\tourne-lyrics.js") != ~0ull && VizSpxListed(); }
 
+// Starts a command line with the token of a program of yours that isn't elevated: the shell's window's (Tourne Desktop
+// as the shell, or Explorer), else an Explorer in this session. For an elevated Table when Explorer's desktop isn't
+// there to ask (Tourne Desktop as the shell: Explorer runs without its desktop). False when there's none to borrow.
+bool VizRunWithUserToken(std::wstring cmdline, const std::wstring& dir, bool hidden) {
+    auto tokenOf = [](DWORD pid) -> HANDLE {
+        HANDLE proc = pid ? OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid) : nullptr;
+        if (!proc) return nullptr;
+        HANDLE tok = nullptr, dup = nullptr;
+        if (OpenProcessToken(proc, TOKEN_DUPLICATE | TOKEN_QUERY | TOKEN_ASSIGN_PRIMARY, &tok)) {
+            TOKEN_ELEVATION e{};
+            DWORD n = 0;
+            const bool elevated = GetTokenInformation(tok, TokenElevation, &e, sizeof(e), &n) && e.TokenIsElevated;
+            if (!elevated) DuplicateTokenEx(tok, MAXIMUM_ALLOWED, nullptr, SecurityImpersonation, TokenPrimary, &dup);
+            CloseHandle(tok);
+        }
+        CloseHandle(proc);
+        return dup;
+    };
+    DWORD pid = 0;
+    if (HWND shell = GetShellWindow()) GetWindowThreadProcessId(shell, &pid);
+    HANDLE tok = tokenOf(pid);
+    if (!tok) {
+        DWORD mine = 0;
+        ProcessIdToSessionId(GetCurrentProcessId(), &mine);
+        HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        PROCESSENTRY32W pe{sizeof(pe)};
+        for (BOOL more = snap != INVALID_HANDLE_VALUE && Process32FirstW(snap, &pe); more && !tok; more = Process32NextW(snap, &pe)) {
+            DWORD s = ~0u;
+            if (!_wcsicmp(pe.szExeFile, L"explorer.exe") && ProcessIdToSessionId(pe.th32ProcessID, &s) && s == mine) tok = tokenOf(pe.th32ProcessID);
+        }
+        if (snap != INVALID_HANDLE_VALUE) CloseHandle(snap);
+    }
+    if (!tok) return false;
+    STARTUPINFOW si{sizeof(si)};
+    si.dwFlags = STARTF_USESHOWWINDOW, si.wShowWindow = hidden ? SW_HIDE : SW_SHOWNORMAL;
+    PROCESS_INFORMATION pi{};
+    const BOOL ok = CreateProcessWithTokenW(tok, 0, nullptr, cmdline.data(), hidden ? CREATE_NO_WINDOW : 0, nullptr,
+                                            dir.empty() ? nullptr : dir.c_str(), &si, &pi);
+    if (!ok) Wh_Log(L"[Run] couldn't start it as you (%u)", GetLastError());
+    if (pi.hThread) CloseHandle(pi.hThread);
+    if (pi.hProcess) CloseHandle(pi.hProcess);
+    CloseHandle(tok);
+    return ok != FALSE;
+}
+
 // Runs file (a program, a script or a page) as the signed-in user: straight when the Table isn't elevated, else through
-// Explorer's desktop (its IShellDispatch2), so what it starts isn't elevated either. The interfaces' ids are written
+// Explorer's desktop (its IShellDispatch2), and when that isn't there, with a borrowed token (above), so what it starts
+// isn't elevated either. The interfaces' ids are written
 // out, as UI Automation's are above; oleaut32's string calls are looked up, as no build links it.
 bool VizRunAsUser(const std::wstring& file, const std::wstring& args, const std::wstring& dir, int show) {
     if (!VizElevated())
@@ -61954,6 +62094,19 @@ bool VizRunAsUser(const std::wstring& file, const std::wstring& args, const std:
     for (IUnknown* u : {(IUnknown*)sd, (IUnknown*)app, (IUnknown*)fv, (IUnknown*)bg, (IUnknown*)sv, (IUnknown*)sb, (IUnknown*)sp, (IUnknown*)disp, (IUnknown*)sw})
         if (u) u->Release();
     if (com) CoUninitialize();
+    if (!ok) {  // (no Explorer desktop to ask: a page through the system's own opener, a script through cmd, a program as it is)
+        wchar_t sys[MAX_PATH] = L"";
+        GetSystemDirectoryW(sys, MAX_PATH);
+        const std::wstring low = VizLyricsLower(file);
+        std::wstring cmd;
+        if (low.rfind(L"https://", 0) == 0 || low.rfind(L"http://", 0) == 0) cmd = L"\"" + std::wstring(sys) + L"\\rundll32.exe\" url.dll,FileProtocolHandler " + file;
+        else if (low.size() > 4 && (low.compare(low.size() - 4, 4, L".cmd") == 0 || low.compare(low.size() - 4, 4, L".bat") == 0))
+            cmd = L"\"" + std::wstring(sys) + L"\\cmd.exe\" /d /c \"\"" + file + L"\"" + (args.empty() ? L"" : L" " + args) + L"\"";
+        else cmd = L"\"" + file + L"\"" + (args.empty() ? L"" : L" " + args);
+        ok = VizRunWithUserToken(cmd, dir, show == SW_HIDE);
+        Wh_Log(L"[Run] Explorer's desktop wasn't there to ask; started %s with your own token: %s", low.rfind(L"http", 0) == 0 ? L"a page" : L"a program",
+               ok ? L"done" : L"failed");
+    }
     return ok;
 }
 
@@ -62066,8 +62219,8 @@ void VizSpxExplain(HWND owner, bool asked) {
     msg += L"WHAT IT IS\n"
            L"Tourne Lyrics, a small extension that runs inside Spotify. Spotify gives its lyrics only to its own app, so the "
            L"extension asks Spotify for them with Spotify's own session, as its lyrics view does, and hands the lines to "
-           L"Tourne'Table on this PC only (127.0.0.1). Nothing of your account is read or passed on, and nothing else is sent "
-           L"anywhere.\n\n"
+           L"Tourne'Table on this PC only (127.0.0.1). It also sends the song playing and the next one in Spotify's queue, for Next up. "
+           L"Nothing of your account is read or passed on, and nothing else is sent anywhere.\n\n"
            L"WHERE IT GOES\n" + ud + L"\\Extensions\\tourne-lyrics.js, and onto the extensions line in " + ud +
            L"\\config-xpui.ini (copied first to config-xpui.ini.before-tourne-lyrics). Then Spicetify applies it, which "
            L"restarts Spotify.\n\n"
@@ -62362,22 +62515,41 @@ bool VizSpcNextNow(VizSpcNext* out) {
     *out = g_spcNext;
     return true;
 }
+// Next up for the song playing now: what the extension inside Spotify sent (any account, when it's about this song and
+// from the last 10 minutes), else what Connect Spotify read from the account.
+bool VizNextUpNow(VizSpcNext* out) {
+    {
+        std::wstring nowTitle;
+        {
+            std::lock_guard<std::mutex> lock(g_nowPlayingMutex);
+            nowTitle = g_nowPlayingTitle;
+        }
+        std::lock_guard<std::mutex> hold(g_spxNextLock);
+        const VizSpxNextUp& n = g_spxNextUp;
+        if (n.at && GetTickCount64() - n.at < 10 * 60 * 1000 && VizLyricsNameLike(n.nowTitle, nowTitle)) {
+            out->title = n.title, out->artist = n.artist, out->empty = n.title.empty(), out->valid = true;
+            return true;
+        }
+    }
+    return VizSpcNextNow(out);
+}
 std::wstring VizSpcNextLine() {
     VizSpcNext n;
-    if (!VizSpcIsSpotify() || !VizSpcNextNow(&n) || n.empty || n.title.empty()) return L"";
+    if (!VizSpcIsSpotify() || !VizNextUpNow(&n) || n.empty || n.title.empty()) return L"";
     return L"Next: " + (n.artist.empty() ? n.title : n.artist + L" - " + n.title);
 }
 
 // The asking: on its own thread while Connect Spotify is on, woken by a song change (looked at each second) or a sign-in.
 void VizSpcLoop() {
     ULONGLONG lastSong = 0, againAt = 0, lastAsk = 0, waitUntil = 0;
+    bool refused = false;  // (Spotify said no to this account: asked no more until Connect Spotify is turned off and on)
     while (g_spcRun.load()) {
         WaitForSingleObject(g_spcWake, 1000);
         if (!g_spcRun.load()) break;
         const ULONGLONG now = GetTickCount64();
         if (const ULONGLONG at = g_spcSignInAt.load(); at && now - at > 5 * 60 * 1000 && g_messageWnd)  // (a sign-in left 5 minutes: closed)
             g_spcSignInAt = 0, PostMessageW(g_messageWnd, WM_APP_SPC_DONE, 0, (LPARAM) new std::wstring(L"The sign-in page wasn't answered within 5 minutes."));
-        if (!(g_settings.npNextUp || g_settings.mediaTips) || !VizSpcIsSpotify()) continue;
+        if (refused || !(g_settings.npNextUp || g_settings.mediaTips) || !VizSpcIsSpotify()) continue;
         const ULONGLONG song = g_nowPlayingChangedTick.load(std::memory_order_relaxed);
         bool due = false;
         if (song != lastSong) lastSong = song, againAt = now + 2000, due = true;
@@ -62396,6 +62568,12 @@ void VizSpcLoop() {
             continue;
         }
         if (st == 429) waitUntil = now + 30000;  // (asked too often: a rest)
+        if (st == 403) {  // (Spotify's rule since February 2026: a personal app only for a Premium account)
+            refused = true;
+            Wh_Log(L"[Spotify] Connect Spotify: Spotify refused the queue (403). A personal Spotify app needs Spotify Premium; "
+                   L"Next up comes from Tourne Lyrics for Spotify instead. Not asked again until Connect Spotify is turned off and on");
+            continue;
+        }
         if (st != 200) {
             if (st) Wh_Log(L"[Spotify] Connect Spotify: the queue answered %u", st);
             continue;
@@ -62484,7 +62662,10 @@ void VizSpcServe(SOCKET c) {
 // The "you need this" box for Connect Spotify without a Client ID: what it does, the app to make, what it can see.
 void VizSpcExplain() {
     std::wstring msg =
-        L"Connect Spotify needs one thing from you first.\n\n"
+        L"Connect Spotify needs one thing from you first, and Spotify Premium.\n\n"
+        L"PREMIUM\n"
+        L"Since February 2026 Spotify lets a personal app work only for an account with Premium. On a Free account, Tourne Lyrics for "
+        L"Spotify (the quick panel's Models page) gives Next up without any of this.\n\n"
         L"WHAT IT DOES\n"
         L"It reads what's next in your Spotify queue from Spotify itself, so Next up shows while Spotify is minimized or in "
         L"the tray: in the media strip's tooltips, and in Now Playing Next Up (Appearance).\n\n"
@@ -62540,7 +62721,8 @@ void VizSpcSignIn() {
     const std::wstring url = L"https://accounts.spotify.com/authorize?response_type=code&client_id=" + VizUtf8ToWide(VizUrlPart(VizSpcClientId())) +
                              L"&scope=user-read-currently-playing%20user-read-playback-state&redirect_uri=" + VizUtf8ToWide(VizUrlPart(kSpcRedirect)) +
                              L"&code_challenge_method=S256&code_challenge=" + VizUtf8ToWide(challenge) + L"&state=" + VizUtf8ToWide(state);
-    VizRunAsUser(url, L"", L"", SW_SHOWNORMAL);
+    const bool opened = VizRunAsUser(url, L"", L"", SW_SHOWNORMAL);
+    Wh_Log(L"[Spotify] Connect Spotify: sign-in %s; waiting on 127.0.0.1:47614 for Spotify's answer", opened ? L"page opened in the browser" : L"page couldn't be opened");
 }
 
 // The settings read: the asking thread on or off; turned on with no sign-in, the sign-in (or the box) on the message
@@ -63693,9 +63875,9 @@ BOOL CALLBACK VizFindSpotifyWindow(HWND w, LPARAM lp) {
 
 VizNextUp VizSpotifyNextUp() {
     VizNextUp out;
-    {  // (Connect Spotify: from the account, Spotify's window or not)
+    {  // (from Spotify itself: Tourne Lyrics' Next up, else Connect Spotify's; Spotify's window or not)
         VizSpcNext n;
-        if (VizSpcNextNow(&n)) {
+        if (VizNextUpNow(&n)) {
             out.title = n.title, out.artist = n.artist, out.empty = n.empty;
             return out;
         }
@@ -64976,7 +65158,8 @@ bool QpRowTip(int row, std::wstring* name, std::wstring* what, std::wstring* try
         }
         case kQpSpicetify:
             *name = r.label;
-            split(L"Spotify's own lyrics for Lyrics > More Sources: Spotify: a small extension inside Spotify, put there by Spicetify (a separate tool, "
+            split(L"Spotify's own lyrics for Lyrics > More Sources: Spotify, and Next up from Spotify's own queue (Now Playing Next Up, the strip's "
+                  L"tooltips), on any account, minimized or in the tray: a small extension inside Spotify, put there by Spicetify (a separate tool, "
                   L"not installed by the Table). Installing restarts Spotify once. Click for Install, Remove, what it does and where it goes.\n"
                   L"Try: Install, then turn on More Sources: Spotify.");
             return true;
@@ -66338,7 +66521,7 @@ void QpSpicetifyMenu(int row) {
     const bool busy = g_spxBusy.load() != 0, have = VizSpxInstalled();
     HMENU menu = CreatePopupMenu();
     auto info = [&](std::wstring const& t) { AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, t.c_str()); };
-    info(L"What: Spotify's own lyrics (More Sources: Spotify)");
+    info(L"What: Spotify's own lyrics, and Next up from its queue");
     info(L"Goes in: Spicetify's Extensions folder");
     info(cli.empty() ? std::wstring(L"Spicetify: not found on this PC") : L"Spicetify: found");
     {
@@ -75022,7 +75205,8 @@ void LoadSettings() {
             g_settings.lyrSrcLrclibLoose = VizSettingInt(L"lyrics.srcLrclibLoose") != 0;
             g_settings.lyrSrcNetease = VizSettingInt(L"lyrics.srcNetease") != 0;
             g_settings.lyrSrcSpotify = VizSettingInt(L"lyrics.srcSpotify") != 0;
-            VizSpotifyLyrListen(g_settings.lyrSrcSpotify && g_settings.lyricsEnabled);  // (heard only while it's on)
+            // (heard only while Spotify is a lyrics source, or Next up shows somewhere: Now Playing Next Up, the strip's tooltips)
+            VizSpotifyLyrListen((g_settings.lyrSrcSpotify && g_settings.lyricsEnabled) || g_settings.npNextUp || g_settings.mediaTips);
             {  // (turned on, with Tourne Lyrics not in Spotify: the "you need this" box; not for how it was at the start)
                 static int s_spWas = -1;
                 const int spNow = g_settings.lyrSrcSpotify && g_settings.lyricsEnabled ? 1 : 0;

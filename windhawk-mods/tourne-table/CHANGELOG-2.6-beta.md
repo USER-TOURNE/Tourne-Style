@@ -4,7 +4,7 @@
 
 ## ❀ v2.6.0 beta (Windhawk): full styles, backups, setting a style up on your screen, the Styles page, a lab scope
 
-This is a beta with a mod id of its own (`tourne-table-2-6-beta`), so it installs beside the 2.5 beta instead of over it, with its own settings. Run one Tourne'Table at a time. Everything new starts off, or as it was before.
+This is a beta with a mod id of its own (`tourne-table-2-6-beta`), so it installs beside the 2.5 beta instead of over it, with its own settings. Run one Tourne'Table at a time. Everything new starts off, or as it was before. To install over the catalog's Tourne'Table instead (2.1, or the 2.3 beta) and keep its settings, there's a third file, `tourne-table-2.6.0-beta-over-2.x.wh.cpp`: the same build with the catalog's mod id.
 
 ### New: full styles
 
@@ -105,10 +105,12 @@ All of it is the same in my desktop app's copy and on the Styles page: a card wi
 
 ### New: Spotify
 
-- **Spotify's own lyrics, installed from the quick panel.** Models has a **Spotify** heading with **Tourne Lyrics for Spotify**: the small extension inside Spotify that More Sources: Spotify needs. Install puts it in Spicetify's Extensions folder, adds it to Spicetify's list and applies it (Spotify restarts once); Remove takes it out the same way. The Table carries the extension itself, so nothing is downloaded, and Spicetify runs as you, never with admin rights.
+- **Spotify's own lyrics and Next up, installed from the quick panel.** Models has a **Spotify** heading with **Tourne Lyrics for Spotify**: the small extension inside Spotify that More Sources: Spotify needs. It also sends the next song in Spotify's queue to the Table, so Now Playing Next Up and the strip's Next up tooltip work on any Spotify account, Free too, with Spotify minimized or in the tray. Install puts it in Spicetify's Extensions folder, adds it to Spicetify's list and applies it (Spotify restarts once); Remove takes it out the same way. The Table carries the extension itself, so nothing is downloaded, and Spicetify runs as you, never with admin rights.
 - **A "you need this" box:** turning on More Sources: Spotify without the extension in Spotify explains what it is, where it goes and why it needs Spicetify, says whether Spicetify is on your PC, and offers to install the extension (or to open Spicetify's site, since I don't install Spicetify for you: it changes Spotify's own app).
-- **Connect Spotify** (Media Controls, off): Next up comes from your Spotify account through Spotify's own Web API, so it shows while Spotify is minimized or in the tray. Turning it on opens Spotify's sign-in page in your browser, read-only (what's playing and the queue). Spotify only lets an app it hasn't reviewed reach the people its maker names, so you make your own once (free, about two minutes); the first time, a box walks you through it and puts the Redirect URI on your clipboard. Paste its ID into **Spotify Client ID**. Your sign-in stays on your PC, encrypted for your Windows account, and turning Connect Spotify off forgets it.
-- **Now Playing Next Up** (Appearance, off): a line under the song with the next one in Spotify's queue, in the artist colour, while Spotify plays. Needs Connect Spotify. The strip's Next up tooltip uses your account too while it's connected, so it no longer needs Spotify's queue panel open.
+- **Connect Spotify** (Media Controls, off): Next up from your Spotify account through Spotify's own Web API instead. It needs **Spotify Premium**: since February 2026 Spotify only lets a personal app work for a Premium account (a Free one gets refused), so on Free use Tourne Lyrics for Spotify above. Turning it on opens Spotify's sign-in page in your browser, read-only (what's playing and the queue). Spotify only lets an app it hasn't reviewed reach the people its maker names, so you make your own once (free, about two minutes); the first time, a box walks you through it and puts the Redirect URI on your clipboard. Paste its ID into **Spotify Client ID**. Your sign-in stays on your PC, encrypted for your Windows account, and turning Connect Spotify off forgets it.
+- **Now Playing Next Up** (Appearance, off): a line under the song with the next one in Spotify's queue, in the artist colour, while Spotify plays. From Tourne Lyrics for Spotify or Connect Spotify; with either, the strip's Next up tooltip no longer needs Spotify's queue panel open.
+- With Now Playing framed as the taskbar's segments, the Next line now goes inside the frame: the frame keeps its bottom level with the segments and grows up by a line, where before the words and the frame both rose off the bar.
+- With Tourne Desktop as your shell, the sign-in page and Spicetify's install open as you now (the Table runs with admin rights in Windhawk's host and used to ask Explorer's desktop, which isn't there then).
 
 ### Fixes
 
