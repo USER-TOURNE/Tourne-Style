@@ -7358,7 +7358,7 @@
    "travels": "style",
    "since": "2.6.0",
    "earlier": [],
-   "tip": "Beat Pop and Word Pop happen only on the word being sung, the one the karaoke is on.\nOn: that word pops; the rest of the line stays still.\nOff: Beat Pop takes the whole line, as before.\nWorks when: Beat Pop or Word Pop is on; best with word-timed lyrics.\nLeaves alone: Beat Flash.\nTry: on with Pop Disperse."
+   "tip": "A pop of its own: only the word the karaoke is on pops, and it stays popped while it's sung.\nOn: when the karaoke moves on, the next word pops and the one before eases back over Pop Length. Pop Look, Pop Strength, Pop Length, Pop Colour and Pop Disperse shape it; the rest of the line stays still.\nTurning it on turns Beat Pop and Word Pop off, with a warning; turning either of them on turns this off.\nOff: Beat Pop takes the whole line, as before.\nWorks when: the lyrics animation has karaoke on (else it goes by the word times).\nLeaves alone: Beat Flash.\nTry: on with Pop Disperse."
   },
   {
    "key": "lyrics.wordPop",

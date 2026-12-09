@@ -147,6 +147,7 @@ All of it is the same in my desktop app's copy and on the Styles page: a card wi
 - **Pop Colour** (Lyrics > Beat Pop, empty): the colour the playing line takes on each pop, Beat Pop and Word Pop. Depress, Emboss and Press tint the letters toward it as they pop; Inverse turns them to it instead of flipping them. Empty: as before, the pop made from the line's own colour.
 - **Pop Disperse** (Lyrics > Beat Pop, None) and **Pop Disperse Amount**: on each pop the playing line's letters break apart the way an Instrumental Disperse effect (Wake, Derez, Shatter, Melt, Dust, Motion) clears them, part way, and come back together as the pop ends. The line never fades.
 - The lab scope's **Holdoff** goes down to 0 (a new picture every frame), where it stopped at 20 ms.
+- **Pop Only the Sung Word** (Lyrics > Beat Pop, off): a pop of its own. The word the karaoke is on stays popped while it's sung; when the karaoke moves on, the next word pops and the one before eases back over Pop Length. Beat Pop's beats and Word Pop's timing are left out (it works with both off); Pop Look, Strength, Length, Colour and Pop Disperse shape it, and the rest of the line stays still.
 - **Pops stay sharp and never white:** the letters keep their size and sit on whole pixels through a pop (Depress and Emboss grew or shrank them by a fraction of a pixel, which blurred the words), and the bevel's lit edge is the letters' own colour (or Pop Colour) with its shaded edge in Outline Colour, where it was a pale, near-white copy under the words.
 - **Glass Frame Look** (Lyrics, off): the letters become the Glass Frame's glass, bending the wallpaper and catching its light, and swelling with the music running across them. Their own shape is on a sub-page: **Letter Thickness**, **Letter Swell**, **Letter Softness**, **Letter Edge** and **Letter Bend**.
 - Lyrics > Performance: **Graphics Device** (their own, as before, or shared with the bars, so the driver has one queue to feed), **Smooth Mode** (drawn on every second, third... frame of the bars, so every step lands on a refresh) and **Skip Covered Parts** (what windows cover isn't drawn).
@@ -2781,7 +2782,7 @@ look at, you can throw something in the hat. Entirely optional, genuinely apprec
       $description: 'How far the letters go on a pop, 0 to 200: 100 is about a letter''s height at the pop''s peak'
     - popSungWordOnly: false
       $name: Pop Only the Sung Word
-      $description: 'Beat Pop and Word Pop happen only on the word being sung (the one the karaoke is on); the rest of the line stays still. Off: Beat Pop takes the whole line, as before'
+      $description: 'A pop of its own: the word the karaoke is on stays popped while it''s sung, and when the karaoke moves on the next word pops and the one before eases back over Pop Length. Turning it on turns Beat Pop and Word Pop off (and turning either of them on turns this off); Pop Look, Pop Strength, Pop Length, Pop Colour and Pop Disperse shape it. The rest of the line stays still. Off: as before'
     - wordPop: false
       $name: Word Pop
       $description: Each word pops as it's sung, in Beat Pop's look and direction, quicker and stronger when the music is loud and the singing fast, longer and softer on slow held words. Word times come from word-timed lyrics, or are spread over the line by syllables
@@ -27836,6 +27837,10 @@ struct VizLyricsGfx {
     float fade = 1.f;  // Auto-Hide in Silence
     float lastPulse = 0.f;
     double popAt = -1e9;  // Beat Pop: when the last beat came (clock seconds)
+    // Pop Only the Sung Word: the word the karaoke is on [swCur0, swCur1), the one before it [swPrev0, swPrev1) easing
+    // back, since when (clock seconds), on which line.
+    int swCur0 = -1, swCur1 = -1, swPrev0 = -1, swPrev1 = -1, swLine = -1;
+    double swAt = -1e9;
     // Word Pop: the loudness, eased; and each word's drive on the playing line, caught as the word starts.
     float wpEnv = 0.f;
     double wpClock = 0.0;
@@ -32328,6 +32333,7 @@ void VizLyricsFrame() {
     }
     const bool moving = sinceChange < std::max<double>(inSpan, std::max(A.outMs, g_settings.lyricsScrollMs)) + 50.0 ||
                         (songOn && (A.beatScale > 0.f || A.wave > 0.f)) || (A.karaoke && !cur.words.empty()) || flashNow > 0.f || popping || wordPopping || dispersing ||
+                        (g_settings.lyrPopSungOnly && (clock - g.swAt) * 1000.0 < std::max(1.f, g_settings.lyrPopMs) + 50.0) ||
                         (g_settings.lyrPace && !pt.at.empty() && (double)ms < pt.at.back()) || filling ||
                         (!still && ((g_settings.lyrRefl[0].dir && g_settings.lyrRefl[0].idle && g_settings.lyrRefl[0].ripple > 0.f) ||
                                     (g_settings.lyrRefl[1].dir && g_settings.lyrRefl[1].idle && g_settings.lyrRefl[1].ripple > 0.f))) ||
@@ -32645,7 +32651,8 @@ void VizLyricsFrame() {
     bool popLine = false;   // (drawing the playing line)
     float popCx = 0.f;      // its middle, for Press
     float wordPopNow = 0.f; // (Word Pop's amount for the piece being drawn)
-    bool popHere = true;    // (Pop Only the Sung Word: whether the piece being drawn is the sung word)
+    float popGate = 1.f;    // (Pop Only the Sung Word: 1 on the sung word, 0 elsewhere: where beat and word pops land)
+    float popHeld = 0.f;    // (and how popped a piece is for the karaoke being on it, or easing back from it)
     // Word Pop for the character at ch of the playing line: how far into its pop (0..1 of the strength), how far it
     // lifts (px), and how much of its opacity it has so far.
     struct WordPopNow { float pop = 0.f, lift = 0.f, alpha = 1.f; };
@@ -32760,7 +32767,9 @@ void VizLyricsFrame() {
             const float f = std::clamp(flash * (popLine ? 1.f : flashAll), 0.f, 1.f);
             col.r += (flashC.r - col.r) * f, col.g += (flashC.g - col.g) * f, col.b += (flashC.b - col.b) * f;
         }
-        const float pop = popLine && !curNoFx && popHere ? std::max(popAmt, wordPopNow) : 0.f;
+        // (Pop Only the Sung Word is a pop of its own: the karaoke's word, held; Beat Pop's beats and Word Pop's timing
+        // don't come into it. Tourne, 2026-12-09: "only use the dispersed and pop only on sung word as a standalone pop type")
+        const float pop = popLine && !curNoFx ? (g_settings.lyrPopSungOnly ? popHeld : std::max(popAmt, wordPopNow) * popGate) : 0.f;
         float sx = scale, sy = scale;
         if (pop > 0.f) {
             // Pop Direction In: a press toward the desktop (smaller, a little darker), Depress mirrored to rise.
@@ -33156,7 +33165,13 @@ void VizLyricsFrame() {
         int sw0 = -1, sw1 = -1;
         if (g_settings.lyrPopSungOnly && !l.text.empty()) {
             int ch = -1;
-            if (!wt.at.empty()) {
+            if (A.karaoke) {
+                // (the karaoke's own: the furthest letter its fill has reached, so the word it's on now; the timings below
+                // can run ahead of it, where heard timings put every word at the line's start: the last word popped)
+                for (int c = (int)l.text.size() - 1; c >= 0; c--)
+                    if (l.text[c] != L' ' && sungBy(c)) { ch = c; break; }
+                if (ch < 0) ch = 0;
+            } else if (!wt.at.empty()) {
                 for (size_t k = 0; k < wt.at.size() && k < wt.start.size(); k++)
                     if (wt.at[k] < 1e17 && (double)ms >= wt.at[k]) ch = wt.start[k];
             } else if (!l.words.empty()) {
@@ -33169,7 +33184,24 @@ void VizLyricsFrame() {
                 sw1 = n < 0 ? (int)l.text.size() : n;
             }
         }
+        // (the word changed: the one before eases back over the pop's length, the new one comes up as a pop does)
+        if (g_settings.lyrPopSungOnly && sw0 >= 0 && (sw0 != g.swCur0 || idx != g.swLine)) {
+            if (idx == g.swLine) g.swPrev0 = g.swCur0, g.swPrev1 = g.swCur1;
+            else g.swPrev0 = g.swPrev1 = -1;
+            g.swCur0 = sw0, g.swCur1 = sw1, g.swAt = clock, g.swLine = idx;
+        }
         auto sungWord = [&](int ch) { return !g_settings.lyrPopSungOnly || (ch >= sw0 && ch < sw1); };
+        // How popped a piece starting at ch is for the karaoke: held at Pop Strength on the sung word (up over the
+        // pop's first 30%), easing back to nothing on the word before over Pop Length (Tourne, 2026-12-09: "the word sung
+        // pops only as long as the kareoke is on it, when it moves to the next it pops that word and fades the last
+        // popped back to its normal state").
+        auto heldFor = [&](int ch) {
+            if (!g_settings.lyrPopSungOnly || sw0 < 0) return 0.f;
+            const float since = (float)((clock - g.swAt) * 1000.0), len = std::max(1.f, g_settings.lyrPopMs), full = g_settings.lyrPopStrength / 100.f;
+            if (ch >= sw0 && ch < sw1) return full * VizLyricEase(1, std::clamp(since / (len * 0.3f), 0.f, 1.f));
+            if (ch >= g.swPrev0 && ch < g.swPrev1) return full * (1.f - VizLyricEase(2, std::clamp(since / len, 0.f, 1.f)));
+            return 0.f;
+        };
         auto lit = [&](int ch) {
             if (!A.karaoke || A.karaokeStep == 0) return sungBy(ch);
             if (!sungBy(wordStartOf(ch))) return false;
@@ -33198,15 +33230,16 @@ void VizLyricsFrame() {
             VizLyricGlyphLine(l.text, idx, glyphT, A.glyph, [&](int c, wchar_t shown, float dyCells, int tint, float dxCells) {
                 const bool sung = lit(c);
                 uint32_t col = tint == 1 ? cWaitA : tint == 2 ? 0xFFFF8080u : tint == 3 ? 0xFF52FFA3u : sung ? litColour(c) : cWaitA;
-                const WordPopNow wp = sungWord(c) ? wordPopFor(c) : WordPopNow{};
-                wordPopNow = wp.pop, popHere = sungWord(c);
+                const WordPopNow wp = g_settings.lyrPopSungOnly ? WordPopNow{} : wordPopFor(c);
+                wordPopNow = wp.pop, popGate = sungWord(c) ? 1.f : 0.f, popHeld = heldFor(c);
                 drawText(std::wstring(1, shown), x0 + xOf(c) + dxCells * size * 0.55f, y + dyCells * size * 0.5f - wp.lift, 1.f + beat,
                          VizLyricColor(col, wp.alpha), sung && tint == 0 ? A.glow : 0.f);
-                wordPopNow = 0.f, popHere = true;
+                wordPopNow = 0.f, popGate = 1.f, popHeld = 0.f;
             });
             continue;
         }
         std::vector<std::pair<int, int>> spans;  // (first char, length)
+        bool splitWhole = false;                 // (a whole-line animation drawn in words: they come in as one)
         if (A.unit == 0 && !wt.at.empty() && g_settings.lyrWordPop) {
             // (Word Pop on: the line drawn word by word, in the same places, so each can pop)
             for (size_t k = 0; k < wt.start.size(); k++) {
@@ -33215,10 +33248,15 @@ void VizLyricsFrame() {
                 spans.push_back({wt.start[k], (int)j - wt.start[k]});
             }
         } else if (A.unit == 0 && sw0 >= 0) {
-            // (Pop Only the Sung Word: the line in three pieces, before the sung word, the word, after it, so only it pops)
-            if (sw0 > 0) spans.push_back({0, sw0});
-            spans.push_back({sw0, sw1 - sw0});
-            if (sw1 < (int)l.text.size()) spans.push_back({sw1, (int)l.text.size() - sw1});
+            // (Pop Only the Sung Word: the line drawn word by word, in the same places and coming in together, so the
+            // sung word can pop and the one before ease back)
+            splitWhole = true;
+            for (size_t i = 0; i < l.text.size();) {
+                size_t j = l.text.find(L' ', i);
+                if (j == std::wstring::npos) j = l.text.size();
+                if (j > i) spans.push_back({(int)i, (int)(j - i)});
+                i = j + 1;
+            }
         } else if (A.unit == 0) spans.push_back({0, (int)l.text.size()});
         else if (A.unit == 1) {
             for (size_t i = 0; i < l.text.size();) {
@@ -33237,7 +33275,7 @@ void VizLyricsFrame() {
             const float px = x0 + xOf(first);
             // (a word or letter: ready by its last letter's time; the whole line at once: by its first word's)
             const float paced = g_settings.lyrPace ? pacedIn(len >= (int)l.text.size() ? first : first + len - 1, A.inMs) : -1.f;
-            const float raw = paced >= 0.f ? paced : (float)((sinceChange - A.inStagger * u) / A.inMs);
+            const float raw = paced >= 0.f ? paced : (float)((sinceChange - A.inStagger * (splitWhole ? 0 : u)) / A.inMs);
             const float tIn = VizLyricEase(A.inEase, raw);
             float alpha = A.inOpacity + (1.f - A.inOpacity) * tIn;
             float dx = A.inX * (1.f - tIn) * dpi, dy = A.inY * (1.f - tIn) * dpi;
@@ -33250,10 +33288,10 @@ void VizLyricsFrame() {
             }
             if (A.wave > 0.f) dy += sinf((float)clock * 4.f + u * 0.6f) * A.wave * dpi;
             const bool sung = lit(first);
-            const WordPopNow wp = sungWord(first) ? wordPopFor(first) : WordPopNow{};
-            wordPopNow = wp.pop, popHere = sungWord(first);
+            const WordPopNow wp = g_settings.lyrPopSungOnly ? WordPopNow{} : wordPopFor(first);
+            wordPopNow = wp.pop, popGate = sungWord(first) ? 1.f : 0.f, popHeld = heldFor(first);
             drawText(piece, px + dx, y + dy - wp.lift, sc, VizLyricColor(sung ? litColour(first) : cWaitA, alpha * wp.alpha), sung ? A.glow : 0.f);
-            wordPopNow = 0.f, popHere = true;
+            wordPopNow = 0.f, popGate = 1.f, popHeld = 0.f;
             curSx = curSy = 1.f, curTurn = 0.f;
         }
     }
@@ -40144,6 +40182,7 @@ void VizCardSetVolume(float level) {
 // the item on the screen, for it to delete; 0 and no rect when none is), from the menu's owner, whichever thread.
 std::atomic<HWND> g_menuTipTo{nullptr};
 constexpr UINT WM_APP_MENU_TIP = WM_APP + 0x361;
+constexpr UINT WM_APP_POP_ONE_KIND = WM_APP + 0x364;  // (Pop Only the Sung Word against Beat Pop and Word Pop)
 void VizMenuTipTell(WPARAM wp, LPARAM lp) {
     HWND to = g_menuTipTo.load();
     if (!to) return;
@@ -62323,7 +62362,7 @@ static const VizSettingInfo kSettingsInfo[] = {
     {L"lyrics.popDisperseAmount", L"Lyrics", L"Beat Pop", L"Pop Disperse Amount (%)", 1, L"50", L"",
      L"How far the letters go on a pop, 0 to 200: 100 is about a letter's height at the pop's peak.\nTry: 40 to keep the words easy to read.", 0},
     {L"lyrics.popSungWordOnly", L"Lyrics", L"Beat Pop", L"Pop Only the Sung Word", 0, L"0", L"",
-     L"Beat Pop and Word Pop happen only on the word being sung, the one the karaoke is on.\nOn: that word pops; the rest of the line stays still.\nOff: Beat Pop takes the whole line, as before.\nWorks when: Beat Pop or Word Pop is on; best with word-timed lyrics.\nLeaves alone: Beat Flash.\nTry: on with Pop Disperse.", 0},
+     L"A pop of its own: only the word the karaoke is on pops, and it stays popped while it's sung.\nOn: when the karaoke moves on, the next word pops and the one before eases back over Pop Length. Pop Look, Pop Strength, Pop Length, Pop Colour and Pop Disperse shape it; the rest of the line stays still.\nTurning it on turns Beat Pop and Word Pop off, with a warning; turning either of them on turns this off.\nOff: Beat Pop takes the whole line, as before.\nWorks when: the lyrics animation has karaoke on (else it goes by the word times).\nLeaves alone: Beat Flash.\nTry: on with Pop Disperse.", 0},
     {L"lyrics.wordPop", L"Lyrics", L"Word Pop", L"Word Pop", 0, L"0", L"",
      L"Each word pops as it's sung, in Beat Pop's look (Depress, Emboss, Inverse, Press) and Pop Direction, over any animation. Loud music and fast singing make the pops quicker and stronger; slow held words get longer, softer ones. Word times come from word-timed lyrics; otherwise each line's time is shared out by syllables. Also in the lines' right-click menu.\nTry: on, with Emboss.", 0},
     {L"lyrics.wordPopStrength", L"Lyrics", L"Word Pop", L"Word Pop Strength (%)", 1, L"60", L"",
@@ -76599,6 +76638,29 @@ LRESULT CALLBACK MessageWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
         // A worker thread (the NPU build) has something to tell the user. It
         // arrives here so it can go through the same settings-problems summary
         // as everything else, which is only safe on this thread.
+        // Pop Only the Sung Word against Beat Pop and Word Pop (see where the lyrics' settings are read): wParam 1, it was
+        // just turned on, so the others are turned off (lParam: 1 Beat Pop, 2 Word Pop were on); 0, one of them was, so
+        // it is. Said in a box of its own, not waited on.
+        case WM_APP_POP_ONE_KIND: {
+            std::wstring said;
+            if (wParam) {
+                if (lParam & 1) VizWriteSetting(L"lyrics.pop", L"0");
+                if (lParam & 2) VizWriteSetting(L"lyrics.wordPop", L"0");
+                said = std::wstring(L"Pop Only the Sung Word is a pop of its own, so ") +
+                       ((lParam & 3) == 3 ? L"Beat Pop and Word Pop are" : (lParam & 1) ? L"Beat Pop is" : L"Word Pop is") +
+                       L" now off.\n\nThe word the karaoke is on pops and stays popped while it's sung, shaped by Pop Look, Pop "
+                       L"Strength, Pop Length, Pop Colour and Pop Disperse. Turn Beat Pop or Word Pop back on to go back to "
+                       L"pops on the beat or on each word (that turns Pop Only the Sung Word off).";
+            } else {
+                VizWriteSetting(L"lyrics.popSungWordOnly", L"0");
+                said = std::wstring((lParam & 1) ? L"Beat Pop" : L"Word Pop") +
+                       L" is on, so Pop Only the Sung Word is now off: they're different kinds of pop, and only one can run.";
+            }
+            std::thread([said] {
+                MessageBoxW(nullptr, said.c_str(), L"Tourne'Table - Pop Only the Sung Word", MB_OK | MB_ICONWARNING | MB_SETFOREGROUND | MB_TOPMOST);
+            }).detach();
+            return 0;
+        }
         case WM_APP_HW_NOTICE: {
             auto* msg = reinterpret_cast<std::wstring*>(lParam);
             if (msg) {
@@ -78704,6 +78766,21 @@ void LoadSettings() {
             g_settings.lyrPopDisperseAmount = ReadSizeSetting(L"lyrics.popDisperseAmount", 0.f, 200.f, 50.f);
             g_settings.lyrPopSungOnly = VizSettingInt(L"lyrics.popSungWordOnly") != 0;
             g_settings.lyrWordPop = VizSettingInt(L"lyrics.wordPop") != 0;
+            // Pop Only the Sung Word is a pop of its own: with it on, Beat Pop and Word Pop are off, and the other way
+            // round. Whichever was just turned on wins: the others are turned off on the message thread, which says so
+            // (Tourne, 2026-12-09: "when it is on- it turns the others off ... with a warning pop on when applying with
+            // either of those options on"). At start, Pop Only the Sung Word wins quietly, here only.
+            {
+                static bool s_read = false, s_wasSung = false;
+                Settings& S = g_settings;
+                if (S.lyrPopSungOnly && (S.lyrPop || S.lyrWordPop)) {
+                    const bool sungWins = !s_read || !s_wasSung;
+                    if (s_read && g_messageWnd) PostMessageW(g_messageWnd, WM_APP_POP_ONE_KIND, sungWins ? 1 : 0, (S.lyrPop ? 1 : 0) | (S.lyrWordPop ? 2 : 0));
+                    if (sungWins) S.lyrPop = S.lyrWordPop = false;
+                    else S.lyrPopSungOnly = false;
+                }
+                s_read = true, s_wasSung = S.lyrPopSungOnly;
+            }
             g_settings.lyrWpStrength = ReadSizeSetting(L"lyrics.wordPopStrength", 0.f, 100.f, 60.f);
             g_settings.lyrWpMs = ReadSizeSetting(L"lyrics.wordPopMs", 40.f, 2000.f, 240.f);
             g_settings.lyrWpMinMs = ReadSizeSetting(L"lyrics.wordPopShortest", 20.f, 2000.f, 90.f);
