@@ -1,5 +1,5 @@
 {
- "build": "2.5.23",
+ "build": "2.6.0",
  "parts": {
   "1": "look",
   "2": "motion",
@@ -2173,6 +2173,345 @@
    "since": "2.1.1",
    "earlier": [],
    "tip": "How quickly the line is allowed to change shape.\nHigher: it changes slowly, so it looks calm and flowing.\nLower: it changes quickly; 0 shows every jitter.\nWorks when: Shape is Oscilloscope.\nLeaves alone: how loud or tall the line is, and its colours.\nTry: 0 for raw and lively, 60 to 80 for an easy-to-follow line."
+  },
+  {
+   "key": "appearance.oscilloscopeMode",
+   "group": "Appearance",
+   "section": "Oscilloscope > Lab Scope",
+   "name": "Mode",
+   "kind": "choice",
+   "default": "time",
+   "text": true,
+   "options": [
+    [
+     "time",
+     "Time"
+    ],
+    [
+     "xy",
+     "Stereo XY"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How the line is laid out.\nTime: the sound from one end to the other as it happens, as before.\nStereo XY: left channel across, right channel up, in a square in the middle; mono is a slanted line, wide stereo a cloud, two notes in tune a knot.\nWorks when: Shape is Oscilloscope.\nLeaves alone: the line's colour and thickness; the Aura and Edge Fade rest in Stereo XY.\nTry: Stereo XY with a Test Signal of Perfect Fifths."
+  },
+  {
+   "key": "appearance.oscilloscopeChannels",
+   "group": "Appearance",
+   "section": "Oscilloscope > Lab Scope",
+   "name": "Channels",
+   "kind": "choice",
+   "default": "mix",
+   "text": true,
+   "options": [
+    [
+     "mix",
+     "Mixed"
+    ],
+    [
+     "left",
+     "Left"
+    ],
+    [
+     "right",
+     "Right"
+    ],
+    [
+     "both",
+     "Both (two lines)"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Which channel the line shows.\nMixed: both as one line, as before.\nLeft / Right: that channel alone.\nBoth: two lines, right in Second Line Colour.\nWorks when: Mode is Time.\nLeaves alone: the bars and meters (they hear both).\nTry: Both with a Phosphor colour."
+  },
+  {
+   "key": "appearance.oscilloscopeTrigger",
+   "group": "Appearance",
+   "section": "Oscilloscope > Lab Scope",
+   "name": "Trigger",
+   "kind": "choice",
+   "default": "rising",
+   "text": true,
+   "options": [
+    [
+     "rising",
+     "Rising"
+    ],
+    [
+     "falling",
+     "Falling"
+    ],
+    [
+     "free",
+     "Free Run"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Where each picture of the wave starts, so it holds still.\nRising: where it crosses Trigger Level going up, as before.\nFalling: going down.\nFree Run: never waits, so the wave rolls.\nWorks when: Mode is Time.\nLeaves alone: how much sound is shown (Time Window).\nTry: Free Run for a restless, rolling line."
+  },
+  {
+   "key": "appearance.oscilloscopeTriggerLevel",
+   "group": "Appearance",
+   "section": "Oscilloscope > Lab Scope",
+   "name": "Trigger Level (%)",
+   "kind": "number",
+   "default": "0",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The height the wave crosses to start a picture.\nHigher: starts on the tops of the waves.\nLower (below 0): starts in the troughs.\n0: the middle, as before.\nWorks when: Trigger is Rising or Falling.\nLeaves alone: the line's height.\nTry: 0 for most music, 30 to 50 for a bass line."
+  },
+  {
+   "key": "appearance.oscilloscopeGain",
+   "group": "Appearance",
+   "section": "Oscilloscope > Lab Scope",
+   "name": "Vertical Gain (%)",
+   "kind": "number",
+   "default": "100",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How tall the wave is drawn.\nHigher: taller; quiet music fills the band.\nLower: shorter; loud music fits in.\n100: as before.\nWorks when: Shape is Oscilloscope.\nLeaves alone: the bars and the Sensitivity rows.\nTry: 150 to 200 for quiet music."
+  },
+  {
+   "key": "appearance.oscilloscopeBallistics",
+   "group": "Appearance",
+   "section": "Oscilloscope > Lab Scope",
+   "name": "Ballistics",
+   "kind": "choice",
+   "default": "ease",
+   "text": true,
+   "options": [
+    [
+     "ease",
+     "Ease"
+    ],
+    [
+     "attack",
+     "Fast Out, Slow Back"
+    ],
+    [
+     "hold",
+     "Hold"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How the line moves from one picture to the next.\nEase: every point glides to its new place at the Damping rate, as before.\nFast Out, Slow Back: jumps out to louder at once, sinks back at the Damping rate.\nHold: keeps each picture for Holdoff.\nWorks when: Shape is Oscilloscope.\nLeaves alone: the bars' Ballistics.\nTry: Fast Out, Slow Back with Damping 70."
+  },
+  {
+   "key": "appearance.oscilloscopeHoldoffMs",
+   "group": "Appearance",
+   "section": "Oscilloscope > Lab Scope",
+   "name": "Holdoff (ms)",
+   "kind": "number",
+   "default": "120",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How long each picture stays with Hold.\nHigher: slower, steadier pictures.\nLower: quicker.\nWorks when: Ballistics is Hold.\nLeaves alone: Damping.\nTry: 80 to 250."
+  },
+  {
+   "key": "appearance.oscilloscopePhosphor",
+   "group": "Appearance",
+   "section": "Oscilloscope > Lab Scope",
+   "name": "Phosphor",
+   "kind": "choice",
+   "default": "off",
+   "text": true,
+   "options": [
+    [
+     "off",
+     "Off"
+    ],
+    [
+     "green",
+     "Green"
+    ],
+    [
+     "cyan",
+     "Cyan"
+    ],
+    [
+     "amber",
+     "Amber"
+    ],
+    [
+     "blue",
+     "Blue"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "A lab scope's screen colour for the line.\nGreen, Cyan, Amber, Blue: the line in that colour, and Both's second line in its partner.\nOff: the Colour Mode's, as before.\nWorks when: Shape is Oscilloscope.\nLeaves alone: the line's opacity; Multiband Colouring still tints over it.\nTry: Green with Graticule on Grid."
+  },
+  {
+   "key": "appearance.oscilloscopeSecondColor",
+   "group": "Appearance",
+   "section": "Oscilloscope > Lab Scope",
+   "name": "Second Line Colour",
+   "kind": "colour",
+   "default": "#FF00B4D8",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The right channel's line colour, with its opacity.\nWorks when: Channels is Both and Phosphor is Off.\nLeaves alone: the first line.\nTry: a colour opposite the line's."
+  },
+  {
+   "key": "appearance.oscilloscopeGrid",
+   "group": "Appearance",
+   "section": "Oscilloscope > Lab Scope",
+   "name": "Graticule",
+   "kind": "choice",
+   "default": "off",
+   "text": true,
+   "options": [
+    [
+     "off",
+     "Off"
+    ],
+    [
+     "grid",
+     "Grid"
+    ],
+    [
+     "cross",
+     "Centre Cross"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "A faint lab-scope grid behind the line, in its colour.\nGrid: ten across, eight down, middle lines brighter.\nCentre Cross: the two middle lines.\nOff: none, as before.\nWorks when: Shape is Oscilloscope.\nLeaves alone: the line.\nTry: Grid with Phosphor Green."
+  },
+  {
+   "key": "appearance.oscilloscopeTestSignal",
+   "group": "Appearance",
+   "section": "Oscilloscope > Test Signal",
+   "name": "Test Signal",
+   "kind": "choice",
+   "default": "off",
+   "text": true,
+   "options": [
+    [
+     "off",
+     "Off"
+    ],
+    [
+     "stereo-beat",
+     "Stereo Beat"
+    ],
+    [
+     "soft-chords",
+     "Soft Chords"
+    ],
+    [
+     "deep-bass",
+     "Deep Bass Pulse"
+    ],
+    [
+     "bright-arpeggio",
+     "Bright Arpeggio"
+    ],
+    [
+     "crystal-bells",
+     "Crystal Bells"
+    ],
+    [
+     "warm-pad",
+     "Warm Pad"
+    ],
+    [
+     "square-lead",
+     "Square Lead"
+    ],
+    [
+     "minor-pulse",
+     "Minor Pulse"
+    ],
+    [
+     "slow-drone",
+     "Slow Drone"
+    ],
+    [
+     "fifths",
+     "Perfect Fifths"
+    ],
+    [
+     "glass-plucks",
+     "Glass Plucks"
+    ],
+    [
+     "rising-sweep",
+     "Rising Sweep"
+    ],
+    [
+     "pulse-train",
+     "Pulse Train"
+    ],
+    [
+     "low-high",
+     "Low / High Alternation"
+    ]
+   ],
+   "part": 0,
+   "shared": false,
+   "travels": "pc",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "A made-up stereo tune the whole visualizer shows in place of what's playing.\nEach tune: its own notes, left and right waves and timing.\nOff: what's playing, as before.\nWorks when: always, silent unless Hear It is on.\nLeaves alone: your music (it keeps playing, unseen).\nTry: Perfect Fifths or Crystal Bells in Stereo XY."
+  },
+  {
+   "key": "appearance.oscilloscopeTestSignalHear",
+   "group": "Appearance",
+   "section": "Oscilloscope > Test Signal",
+   "name": "Hear It",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 0,
+   "shared": false,
+   "travels": "pc",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Also play the Test Signal out of the default speakers, quietly.\nOn: heard and drawn together.\nOff: only drawn.\nWorks when: a Test Signal is picked.\nLeaves alone: the volume of everything else.\nTry: on for a moment to hear what you see."
   },
   {
    "key": "appearance.verticalAnchor",
@@ -7848,6 +8187,217 @@
    "tip": "App names where click-to-seek is turned off (or only on), separated by commas.\nTry: \"obs64, League of Legends\"."
   },
   {
+   "key": "progress.attachTo",
+   "group": "Track Progress",
+   "section": "",
+   "name": "Attach To",
+   "kind": "choice",
+   "default": "bars",
+   "text": true,
+   "options": [
+    [
+     "bars",
+     "The bars (as before)"
+    ],
+    [
+     "start",
+     "Taskbar: start (left) segment"
+    ],
+    [
+     "middle",
+     "Taskbar: middle segment"
+    ],
+    [
+     "right",
+     "Taskbar: right segment"
+    ],
+    [
+     "media",
+     "Media strip (Now Playing)"
+    ],
+    [
+     "popout",
+     "Popped out on its own"
+    ]
+   ],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.5.24",
+   "earlier": [],
+   "tip": "Where the bar lives. The bars is as before. A taskbar segment or the media strip puts the seeker on that part of Tourne's bar (Tourne Desktop only). Popped out is a small framed seeker of its own, moved with Shift+drag. Attached anywhere but the bars, a click or drag on it always seeks (the app list still applies)"
+  },
+  {
+   "key": "progress.attachSide",
+   "group": "Track Progress",
+   "section": "",
+   "name": "Where",
+   "kind": "choice",
+   "default": "below",
+   "text": true,
+   "options": [
+    [
+     "inside",
+     "Inside its frame"
+    ],
+    [
+     "above",
+     "Above it"
+    ],
+    [
+     "below",
+     "Below it"
+    ]
+   ],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.5.24",
+   "earlier": [],
+   "tip": "Inside its frame is a thin line along the inside bottom edge of that part's frame. Above it and Below it are a small framed box just outside it, as wide as it"
+  },
+  {
+   "key": "progress.attachHeight",
+   "group": "Track Progress",
+   "section": "",
+   "name": "Seeker Thickness (px)",
+   "kind": "number",
+   "default": "3",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.5.24",
+   "earlier": [],
+   "tip": "1 to 24, recommended 3. Thicker is easier to see and hit"
+  },
+  {
+   "key": "progress.attachGap",
+   "group": "Track Progress",
+   "section": "",
+   "name": "Gap (px)",
+   "kind": "number",
+   "default": "4",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.5.24",
+   "earlier": [],
+   "tip": "Above it and Below it only. 0 to 100, recommended 4"
+  },
+  {
+   "key": "progress.popWidth",
+   "group": "Track Progress",
+   "section": "",
+   "name": "Popped-out Width (px)",
+   "kind": "number",
+   "default": "240",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.5.24",
+   "earlier": [],
+   "tip": "60 to 2000, recommended 240. Wider seeks more finely"
+  },
+  {
+   "key": "progress.popSpot",
+   "group": "Track Progress",
+   "section": "",
+   "name": "Popped-out Spot",
+   "kind": "text",
+   "default": "",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.5.24",
+   "earlier": [],
+   "tip": "x,y on the screen, written when you Shift+drag it. Empty: just above the media strip"
+  },
+  {
+   "key": "progress.attachRefreshMs",
+   "group": "Track Progress",
+   "section": "",
+   "name": "Move Every (ms)",
+   "kind": "number",
+   "default": "250",
+   "text": false,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.5.24",
+   "earlier": [],
+   "tip": "How often the attached seeker moves along while a song plays. 50 to 2000, recommended 250. Lower is smoother for a little more work; nothing runs while nothing plays"
+  },
+  {
+   "key": "progress.attachHover",
+   "group": "Track Progress",
+   "section": "",
+   "name": "Time on Hover",
+   "kind": "switch",
+   "default": "1",
+   "text": false,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.5.24",
+   "earlier": [],
+   "tip": "Hovering the attached seeker shows the song, the time a click there would send you to, and the time left"
+  },
+  {
+   "key": "progress.attachOnTop",
+   "group": "Track Progress",
+   "section": "",
+   "name": "Keep on Top",
+   "kind": "choice",
+   "default": "tips",
+   "text": true,
+   "options": [
+    [
+     "tips",
+     "On top, under tooltips and menus"
+    ],
+    [
+     "always",
+     "Always on top"
+    ],
+    [
+     "normal",
+     "Not on top"
+    ]
+   ],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "On top, under tooltips and menus keeps it over the bar and windows while a tooltip or menu can still show over it (the media strip's tooltips no longer fight it and flicker). Always on top puts it over everything, as before. Not on top lets other windows cover it"
+  },
+  {
+   "key": "progress.attachIdleDim",
+   "group": "Track Progress",
+   "section": "",
+   "name": "Dim With the Taskbar",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The attached seeker fades when the taskbar fades when idle, to the same level at the same pace, as the media strip's Dim with the taskbar does"
+  },
+  {
    "key": "terminal.style",
    "group": "Terminal",
    "section": "",
@@ -10630,6 +11180,22 @@
    "tip": "Windows near the glass, mirrored in it as they look with our menu frame round them, each captured by itself (no border, no pointer) a few times a second; one that refuses capture doesn't reflect. Six at most. 0 is off and captures nothing.\nTry: 40."
   },
   {
+   "key": "frame.reflectScreen",
+   "group": "Glass Frame",
+   "section": "",
+   "name": "Reflect the Whole Screen",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "With Reflect Windows or Windows' Colour above 0, they take the whole screen as it shows from one capture of it, instead of up to six windows each by itself, so the wallpaper, every window and the Table's own pieces beside the glass are mirrored in it. Only what lies beside the glass is mirrored, never the glass itself, and nothing is hidden from screenshots or recordings. Off by default"
+  },
+  {
    "key": "frame.reflectWindowColour",
    "group": "Glass Frame",
    "section": "Reflection",
@@ -12299,6 +12865,70 @@
    "since": "2.3.0",
    "earlier": [],
    "tip": "The size of that font, in pixels at 100% scaling (it grows with the display's scaling). 0 keeps the font's own size. Pixel fonts look sharpest at their own size or a whole multiple of it, for example 13 or 26 for Cozette"
+  },
+  {
+   "key": "interaction.backupsKeep",
+   "group": "Interaction",
+   "section": "",
+   "name": "Backups To Keep",
+   "kind": "number",
+   "default": "10",
+   "text": false,
+   "options": [],
+   "part": 0,
+   "shared": false,
+   "travels": "pc",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How many automatic backups stay (one is made before you try someone's style and before a backup is put back). 0 keeps all of them. A setup you save by name is never removed"
+  },
+  {
+   "key": "interaction.backupsFolder",
+   "group": "Interaction",
+   "section": "",
+   "name": "Backups Folder",
+   "kind": "text",
+   "default": "",
+   "text": true,
+   "options": [],
+   "part": 0,
+   "shared": false,
+   "travels": "pc",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Where backups are saved. Empty uses Documents\\Tourne'Table\\Backups. The right-click menu's Backups > Choose Where Backups Go picks a folder"
+  },
+  {
+   "key": "interaction.fullStyleSetup",
+   "group": "Interaction",
+   "section": "",
+   "name": "Full Styles: Set Up for My Screen",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 0,
+   "shared": false,
+   "travels": "pc",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "When you try a full style, its pieces gather in the middle of your main screen and a small window lets you drag each one, keep your old spot, or keep a piece attached or pop it out. Off, a style is tried as before"
+  },
+  {
+   "key": "interaction.stylesPageSend",
+   "group": "Interaction",
+   "section": "",
+   "name": "Styles Page Can Send Me Styles",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 0,
+   "shared": false,
+   "travels": "pc",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Lets the Styles page (user-tourne.github.io) send a style to try on your screen, or to open in Studio beside yours. It listens on this PC only (127.0.0.1, port 47613), only to the Styles page, and only while this is on, and it always asks you before anything changes. Your browser may ask once whether the page can reach this PC"
   },
   {
    "key": "media_controls.monitor",
