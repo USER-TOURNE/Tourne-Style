@@ -230,10 +230,13 @@ const BALLISTICS = {
 // Everything the preview needs from a style, with Tourne'Table's own defaults.
 function look(s) {
   const V = s.values, q = k => V['quick.' + k], num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
-  const mode = q('colorMode') || V['appearance.colorMode'] || 'solid';
-  let c1 = rgba(q('color') || V['appearance.color'], [255, 255, 255, 1]);
-  let g1 = rgba(q('grad1') || V['appearance.gradientColor1'], [30, 215, 96, 1]);
-  let g2 = rgba(q('grad2') || V['appearance.gradientColor2'], [0, 180, 255, 1]);
+  // (a Style Editor value over the settings page's: both read, so neither shows as undrawn, the editor's one wins)
+  const pick = (k, key) => { const a = V[key], b = q(k); return b != null && b !== '' ? b : a; };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const mode = pick('colorMode', 'appearance.colorMode') || 'solid';
+  let c1 = rgba(pick('color', 'appearance.color'), [255, 255, 255, 1]);
+  let g1 = rgba(pick('grad1', 'appearance.gradientColor1'), [30, 215, 96, 1]);
+  let g2 = rgba(pick('grad2', 'appearance.gradientColor2'), [0, 180, 255, 1]);
   if (mode === 'tourne') { g1 = [95, 153, 147, 1]; g2 = [229, 116, 116, 1]; }     // the Tourne palette's ends
   if (mode === 'accent') c1 = [0, 120, 212, c1[3]];                                // Windows' default accent
   const preset = V['analysis.ballistics'] || 'snappy';
@@ -243,32 +246,43 @@ function look(s) {
   const floor = num(V['analysis.dbFloor'], -72), ceil = num(V['analysis.dbCeiling'], -12);
   const panelOn = V['background.enabled'] === '1';
   return {
-    shape: q('shape') || V['appearance.shape'] || 'stereo', mode, c1, g1, g2,
+    shape: pick('shape', 'appearance.shape') || 'stereo', mode, c1, g1, g2,
     bars: Math.max(4, Math.min(128, parseInt(V['appearance.barCount'] || '32', 10) || 32)),
-    barW: Math.max(1, num(q('barWidth') || V['appearance.barWidth'], 6)),
-    gap: Math.max(0, num(q('barGap') || V['appearance.barGap'], 4)),
-    maxSize: Math.max(8, num(q('barMaxSize') || V['appearance.barMaxSize'], 140)),
+    barW: Math.max(1, num(pick('barWidth', 'appearance.barWidth'), 6)),
+    gap: Math.max(0, num(pick('barGap', 'appearance.barGap'), 4)),
+    maxSize: Math.max(8, num(pick('barMaxSize', 'appearance.barMaxSize'), 140)),
     idle: Math.max(0, num(V['appearance.barIdleSize'], 4)),
-    radius: Math.max(0, num(q('barRadius') || (V['appearance.barCornerRadius'] || '3').split(',')[0], 3)),
+    // (the corners top left, top right, bottom right, bottom left; one number is all four)
+    radii: (() => { const r = String(pick('barRadius', 'appearance.barCornerRadius') ?? '3').split(/[\s,]+/).filter(Boolean).map(x => Math.max(0, num(x, 0)));
+      return r.length >= 4 ? r.slice(0, 4) : [r[0] ?? 3, r[0] ?? 3, r[0] ?? 3, r[0] ?? 3]; })(),
     ballistics: b, range: Math.max(10, ceil - floor),
-    peak: (q('peakHold') || V['appearance.peakHoldEnabled']) === '1',
+    peak: pick('peakHold', 'appearance.peakHoldEnabled') === '1',
     peakColour: rgba(V['appearance.peakHoldColor'], [0, 180, 255, 1]),
     holdMs: num(V['analysis.peakHoldMs'], 500), gravity: V['analysis.peakFall'] !== 'linear',
-    beat: (q('beatFlash') || V['appearance.beatFlashEnabled']) === '1',
+    beat: pick('beatFlash', 'appearance.beatFlashEnabled') === '1',
     beatColour: rgba(V['appearance.beatFlashColor'], [255, 255, 255, 1]),
     beatIntensity: num(V['appearance.beatFlashIntensity'], 80) / 100,
     rainbowSpeed: num(V['appearance.rainbowSpeed'], 40),
-    reflect: num(q('reflection') || V['appearance.reflection'], 0) / 100,
-    glow: (q('fxGlow') || V['appearance.fxGlow']) === '1' ? 1 : num(q('fxGlow') || V['appearance.fxGlow'], 0) / 100,
+    reflect: num(pick('reflection', 'appearance.reflection'), 0) / 100,
+    // Glow, Bloom, Outline and Shadow, with the Table's own limits (sizes in the style's px, scaled with the bars).
+    fx: {
+      glow: clamp(num(pick('fxGlow', 'appearance.fxGlow'), 0), 0, 100) / 100, glowR: clamp(num(pick('fxGlowRadius', 'appearance.fxGlowRadius'), 6), 0.5, 32),
+      bloom: clamp(num(pick('fxBloom', 'appearance.fxBloom'), 0), 0, 100) / 100, bloomR: clamp(num(pick('fxBloomRadius', 'appearance.fxBloomRadius'), 16), 4, 64),
+      lineW: clamp(num(V['appearance.fxOutlineWidth'], 0), 0, 16), lineC: rgba(V['appearance.fxOutlineColor'], [255, 255, 255, 0xB0 / 255]),
+      // (the shadow's colour keeps no alpha of its own: Shadow is its strength)
+      shadow: clamp(num(V['appearance.fxShadow'], 0), 0, 100) / 100, shadowC: rgba(V['appearance.fxShadowColor'], [0, 0, 0, 1]),
+      sx: clamp(num(V['appearance.fxShadowX'], 2), -32, 32), sy: clamp(num(V['appearance.fxShadowY'], 3), -32, 32),
+      soft: clamp(num(V['appearance.fxShadowSoftness'], 4), 0, 32),
+    },
     panel: panelOn ? rgba(V['background.color'], null) : null,
     edge: panelOn && V['background.borderSize'] !== '0' ? rgba(V['background.borderColor'], null) : null,
     // Glass Bars (2.3): each bar shows the wallpaper behind it, bent, frosted, tinted with its colour, edge-lit.
-    glass: (q('glass') || V['glass.enabled']) === '1' ? {
+    glass: pick('glass', 'glass.enabled') === '1' ? {
       bend: num(V['glass.bend'], 8), style: V['glass.bendStyle'] || 'lens', band: num(V['glass.bendBand'], 10),
       edge: num(V['glass.edge'], 55) / 100, tint: num(V['glass.tint'], 30) / 100, frost: num(V['glass.frost'], 0) / 100,
     } : null,
     // Bass Line (2.3): a small lane that follows only the bass, kicks and snares popping in their own colours.
-    bassLine: (q('bassLine') || V['bassLine.enabled']) === '1' ? {
+    bassLine: pick('bassLine', 'bassLine.enabled') === '1' ? {
       style: V['bassLine.style'] || 'line', place: V['bassLine.placement'] || 'below', behind: V['bassLine.layer'] === 'behind',
       height: Math.max(6, num(V['bassLine.height'], 28)), gap: num(V['bassLine.gap'], 6), thick: Math.max(0.5, num(V['bassLine.thickness'], 1.5)),
       body: rgba(V['bassLine.bodyColor'], [255, 255, 255, 1]), kick: rgba(V['bassLine.kickColor'], [255, 59, 59, 1]),
@@ -308,8 +322,7 @@ function wallpaper(W, H, dpr) {
 // with the bar's colour, with light along the edge and a streak down one side.
 function glassBar(ctx, wall, dpr, G, x, y, w, h, r, c) {
   if (w < 1 || h < 1) return;
-  r = Math.max(0, Math.min(r, w / 2, h / 2));
-  const path = (px, py, pw, ph) => { ctx.beginPath(); ctx.roundRect && r ? ctx.roundRect(px, py, pw, ph, r) : ctx.rect(px, py, pw, ph); };
+  const path = (px, py, pw, ph) => barPath(ctx, px, py, pw, ph, r);
   ctx.save(); path(x, y, w, h); ctx.clip();
   if (G.frost > 0) ctx.filter = `blur(${(G.frost * 6 * BLUR).toFixed(1)}px)`;
   const s = G.style === 'edge' ? 1 + G.bend / 200 : 1 + G.bend / 60;
@@ -457,10 +470,77 @@ function bassLane(ctx, BL, t, x, y, w, h, lw) {
   }
 }
 
+// A bar's outline as a path: its four corners (top left, top right, bottom right, bottom left; one number for all), each
+// no more than half the bar.
+function barPath(ctx, x, y, w, h, r) {
+  const m = Math.max(0, Math.min(w, h) / 2), rs = (Array.isArray(r) ? r : [r, r, r, r]).map(v => Math.max(0, Math.min(v || 0, m)));
+  ctx.beginPath();
+  if (ctx.roundRect && rs.some(v => v > 0)) ctx.roundRect(x, y, w, h, rs); else ctx.rect(x, y, w, h);
+}
 function roundRect(ctx, x, y, w, h, r) {
-  r = Math.max(0, Math.min(r, w / 2, h / 2));
-  if (!r) { ctx.fillRect(x, y, w, h); return; }
-  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); ctx.fill();
+  if (w <= 0 || h <= 0) return;
+  barPath(ctx, x, y, w, h, r); ctx.fill();
+}
+
+// ---- Glow, Bloom, Outline and Shadow, as Tourne'Table's FxShade and bloom passes draw them ----
+// Outline: a band just inside the shape's edge in its own colour over the shape's, so it never changes the shape's
+// size; its alpha goes with the shape's. path() lays the shape's path; w is the band in card px.
+function outlineIn(ctx, O, w, alpha, path) {
+  if (!(w > 0) || O.lineC[3] <= 0) return;
+  ctx.save(); path(); ctx.clip(); path();
+  ctx.lineWidth = w * 2; ctx.strokeStyle = css(O.lineC, alpha); ctx.stroke();
+  ctx.restore();
+}
+// A capsule (a line with its ends, as the Table draws spokes and the oscilloscope's line) with its Outline: the
+// line in the outline's colour over its own, then its own again inside the band.
+function capsule(ctx, x0, y0, x1, y1, lw, c, O, ow, cap = 'round') {
+  ctx.lineCap = cap; ctx.lineWidth = lw; ctx.strokeStyle = css(c);
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  if (!(ow > 0) || O.lineC[3] <= 0) return;
+  ctx.strokeStyle = css(O.lineC, c[3]); ctx.stroke();
+  if (lw > ow * 2) { ctx.lineWidth = lw - ow * 2; ctx.strokeStyle = css(c); ctx.stroke(); }
+}
+// (the layers a card draws into for its glow, shadow and bloom: kept per card, the canvas's own size)
+function layerOf(card, i, cv, dpr) {
+  const ls = card.layers || (card.layers = []);
+  const c = ls[i] || (ls[i] = document.createElement('canvas'));
+  if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; }
+  const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return x;
+}
+// The shapes, with their shadow and glow under them. Shadow: the shapes again, moved by its offset and softened over
+// its softness (the Table's ramp across softness + 1 px), in its colour at its strength. Glow: the shapes' own colours
+// spread past their edges (a Gaussian half the radius wide, 0.65 of the colour at the edge). k: the card's scale, px:
+// card px to the canvas's own.
+function fxUnder(ctx, src, F, k, px) {
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (F.shadow > 0) {
+    const off = src.width + 64;
+    ctx.shadowColor = css([F.shadowC[0], F.shadowC[1], F.shadowC[2], F.shadow]);
+    ctx.shadowBlur = (F.soft + 1) * 0.58 * k * px;
+    ctx.shadowOffsetX = off + F.sx * k * px; ctx.shadowOffsetY = F.sy * k * px;
+    ctx.drawImage(src, -off, 0);
+    ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetX = ctx.shadowOffsetY = 0;
+  }
+  if (F.glow > 0) {
+    ctx.filter = `blur(${Math.max(0.3, F.glowR * 0.5 * k * px).toFixed(2)}px)`;
+    for (let a = F.glow * 1.3; a > 0.001; a -= 1) { ctx.globalAlpha = Math.min(1, a); ctx.drawImage(src, 0, 0); }
+    ctx.filter = 'none'; ctx.globalAlpha = 1;
+  }
+  ctx.drawImage(src, 0, 0);
+  ctx.restore();
+}
+// Bloom: the whole picture (all but the panel) blurred at a quarter size and added back as light, 1.5 times Bloom.
+// The Table's blur is about 6.8 screen px across at Bloom Radius 16 or less, growing with it past that.
+function fxBloom(ctx, src, F, k, px) {
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(src, 0, 0);
+  if (F.bloom > 0) {
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.filter = `blur(${Math.max(0.5, 6.8 * Math.max(1, F.bloomR / 16) * k * px).toFixed(2)}px)`;
+    for (let a = F.bloom * 1.5; a > 0.001; a -= 1) { ctx.globalAlpha = Math.min(1, a); ctx.drawImage(src, 0, 0); }
+  }
+  ctx.restore();
 }
 
 // ---- Glass Frame (Shape = Glass Frame): drawn by a port of Tourne'Table's own frame shader ----
@@ -1093,25 +1173,21 @@ function drawScope(ctx, L, S, t, left, top, w, h, k) {
   // The scope's area: the band the line sweeps, or Stereo XY's square in the middle of the block.
   const R = Math.max(1, Math.min(amp, w * 0.5)), area = xy ? [left + w / 2 - R, top + h / 2 - R, left + w / 2 + R, top + h / 2 + R] : [left, center - amp, left + w, center + amp];
   if (P.grid === 'grid' || P.grid === 'cross') {
-    const sb = ctx.shadowBlur, px = 1, mx = (area[0] + area[2]) / 2, my = (area[1] + area[3]) / 2;
-    ctx.shadowBlur = 0;
+    const px = 1, mx = (area[0] + area[2]) / 2, my = (area[1] + area[3]) / 2;
     const line = (x0, y0, x1, y1, a) => { ctx.fillStyle = css(col, a); ctx.fillRect(x0, y0, x1 - x0, y1 - y0); };
     if (P.grid === 'cross') { line(mx - px / 2, area[1], mx + px / 2, area[3], 0.32); line(area[0], my - px / 2, area[2], my + px / 2, 0.32); }
     else {
       for (let g = 0; g <= 10; g++) { const x = area[0] + (area[2] - area[0]) * g / 10; line(x - px / 2, area[1], x + px / 2, area[3], g === 5 ? 0.32 : 0.14); }
       for (let g = 0; g <= 8; g++) { const y = area[1] + (area[3] - area[1]) * g / 8; line(area[0], y - px / 2, area[2], y + px / 2, g === 4 ? 0.32 : 0.14); }
     }
-    ctx.shadowBlur = sb;
   }
   const edge = xy ? 0 : P.edgeFade / 200;
   const fadeAt = x => { if (edge <= 0) return 1; const sp = (x - left) / Math.max(1, w), e = Math.max(0, Math.min(1, Math.min(sp, 1 - sp) / edge)); return e * e * (3 - 2 * e); };
   const pt = (arr, i) => xy ? [(area[0] + area[2]) / 2 + S.sd2[i] * R, (area[1] + area[3]) / 2 - S.sd[i] * R] : [left + w * i / (N - 1), center - arr[i] * amp];
   const stroke = (arr, c) => {
-    ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.shadowColor = css(c, 1);
     for (let i = 1; i < N; i++) {
       const a = pt(arr, i - 1), b2 = pt(arr, i);
-      ctx.strokeStyle = css(c, fadeAt((a[0] + b2[0]) / 2));
-      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b2[0], b2[1]); ctx.stroke();
+      capsule(ctx, a[0], a[1], b2[0], b2[1], lw, [c[0], c[1], c[2], c[3] * fadeAt((a[0] + b2[0]) / 2)], L.fx, L.fx.lineW * k);
     }
   };
   stroke(S.sd, col);
@@ -1128,7 +1204,8 @@ const CARD_W = 340, CARD_H = 150;
 let BLUR = 1;
 function draw(card, t) {
   if (card.F) return frameDraw(card, t);
-  const { cv, L } = card, ctx = cv.getContext('2d');
+  const { cv, L } = card, main = cv.getContext('2d');
+  let ctx = main;  // (or a layer, for the glow, shadow and bloom)
   const cw = cv.clientWidth, sc = EMBED && cw ? cw / CARD_W : 1;
   const dpr = (window.devicePixelRatio || 1) * sc, W = cw / sc, H = cv.clientHeight / sc;
   BLUR = sc;
@@ -1163,9 +1240,17 @@ function draw(card, t) {
     const ly = BL.place === 'below' ? base + gap : BL.place === 'above' ? top - gap - lh : base - lh;
     bassLane(ctx, BL, t, left, ly, lw, lh, Math.max(1, BL.thick * k));
   };
+  // Bloom takes everything past the panel; Glow and Shadow the shapes the Table gives them (bars, caps, dots, LED
+  // segments, radial spokes, the oscilloscope's line: its rects and capsules), each drawn into a layer first.
+  const F = L.fx, shape = L.shape, xOf = i => left + i * (bw + gp), ow = F.lineW * k;
+  const scene = F.bloom > 0 ? layerOf(card, 0, cv, dpr) : null;
+  if (scene) ctx = scene;
   if (BL && BL.behind) lane();  // Layer: Behind the bars
-  ctx.shadowBlur = L.glow * 14 * BLUR; ctx.shadowColor = css(colOf(Math.floor(n / 2)), 1);
-  const shape = L.shape, xOf = i => left + i * (bw + gp);
+  const shapes = (F.glow > 0 || F.shadow > 0) && !['line', 'bloom', 'goniometer', 'terminal', 'spectrogram', 'vu'].includes(shape) ? layerOf(card, 1, cv, dpr) : null;
+  const under = ctx;
+  if (shapes) ctx = shapes;
+  // (a bar's rect with its Outline)
+  const bar = (x, y, w, h, r, c) => { ctx.fillStyle = css(c); roundRect(ctx, x, y, w, h, r); outlineIn(ctx, F, ow, c[3], () => barPath(ctx, x, y, w, h, r)); };
   if (shape === 'led') {
     // LED Meter: segments half a bar wide; lit ones in the bar colour, the rest at 10%.
     // Solid mode uses the meter's own green, amber and red.
@@ -1175,8 +1260,7 @@ function draw(card, t) {
       for (let sg = 0; sg < segs; sg++) {
         const tt = (sg + 0.5) / segs, on = sg + 0.5 <= lit || sg === hold;
         const c = L.mode === 'solid' ? (tt >= 0.85 ? [255, 59, 48, 1] : tt >= 0.6 ? [255, 176, 0, 1] : [56, 227, 107, 1]) : colOf(i);
-        ctx.fillStyle = css(c, on ? 1 : 0.1);
-        ctx.fillRect(xOf(i), base - (sg * step + segH) * k, bw, segH * k);
+        bar(xOf(i), base - (sg * step + segH) * k, bw, segH * k, 0, [c[0], c[1], c[2], c[3] * (on ? 1 : 0.1)]);
       }
     }
   } else if (shape === 'oscilloscope') {
@@ -1193,10 +1277,9 @@ function draw(card, t) {
     for (let j = 1; j < pts.length; j++) { ctx.strokeStyle = css(colOf(pts[j][2])); ctx.beginPath(); ctx.moveTo(pts[j - 1][0], pts[j - 1][1]); ctx.lineTo(pts[j][0], pts[j][1]); ctx.stroke(); }
   } else if (shape === 'radial') {
     const cx = W / 2, cy = (pad + base) / 2, r0 = areaH * 0.2;
-    ctx.lineWidth = Math.max(1, bw);
     for (let i = 0; i < n; i++) {
       const a = i / n * Math.PI * 2 - Math.PI / 2, r1 = r0 + S.y[i] * areaH * 0.3;
-      ctx.strokeStyle = css(colOf(i)); ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.stroke();
+      capsule(ctx, cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, Math.max(1, bw), colOf(i), F, ow, 'butt');
     }
   } else if (shape === 'terminal' || shape === 'dots') {
     const step = Math.max(3, bw + gp * 0.5);
@@ -1204,7 +1287,7 @@ function draw(card, t) {
       ctx.fillStyle = css(colOf(i)); const lit = Math.max(1, Math.floor(sizeOf(i) / step));
       for (let r = 0; r < lit; r++) {
         const y = base - (r + 0.5) * step;
-        if (shape === 'dots') { ctx.beginPath(); ctx.arc(xOf(i) + bw / 2, y, Math.max(1, bw / 2), 0, 7); ctx.fill(); }
+        if (shape === 'dots') { const c = colOf(i), dot = () => { ctx.beginPath(); ctx.arc(xOf(i) + bw / 2, y, Math.max(1, bw / 2), 0, 7); }; dot(); ctx.fill(); outlineIn(ctx, F, ow, c[3], dot); }
         else ctx.fillRect(xOf(i), y - step * 0.35, bw, step * 0.7);
       }
     }
@@ -1212,13 +1295,15 @@ function draw(card, t) {
     const mirror = shape === 'mirror' || shape === 'stereo_field' || shape === 'breathe', mid = mirror ? base - mh / 2 : base;
     for (let i = 0; i < n; i++) {
       const h = mirror ? sizeOf(i) / 2 : sizeOf(i);
-      if (wall) { ctx.shadowBlur = 0; glassBar(ctx, wall, dpr, L.glass, xOf(i), mid - h, bw, mirror ? h * 2 : h, L.radius * k, colOf(i)); }
-      else { ctx.fillStyle = css(colOf(i)); roundRect(ctx, xOf(i), mid - h, bw, mirror ? h * 2 : h, L.radius * k); }
-      if (L.peak) { const ph = (L.idle + S.pk[i] * (L.maxSize - L.idle)) * kh * (mirror ? 0.5 : 1); ctx.fillStyle = css(L.peakColour); ctx.fillRect(xOf(i), mid - ph - 3, bw, 2); }
+      const radii = L.radii.map(r => r * k);
+      if (wall) glassBar(ctx, wall, dpr, L.glass, xOf(i), mid - h, bw, mirror ? h * 2 : h, radii, colOf(i));
+      else bar(xOf(i), mid - h, bw, mirror ? h * 2 : h, radii, colOf(i));
+      if (L.peak) { const ph = (L.idle + S.pk[i] * (L.maxSize - L.idle)) * kh * (mirror ? 0.5 : 1); bar(xOf(i), mid - ph - 3, bw, 2, 0, L.peakColour); }
     }
   }
-  ctx.shadowBlur = 0;
+  if (shapes) { ctx = under; fxUnder(ctx, shapes.canvas, F, k, dpr); }
   if (BL && !BL.behind) lane();  // Layer: In front of the bars
+  if (scene) { ctx = main; fxBloom(ctx, scene.canvas, F, k, dpr); }
   if (L.reflect > 0) {
     ctx.save(); ctx.globalAlpha = L.reflect * 0.45; ctx.translate(0, base * 2); ctx.scale(1, -1);
     ctx.drawImage(cv, 0, 0, cv.width, base * dpr, 0, 0, W, base); ctx.restore();
