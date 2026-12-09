@@ -71,6 +71,9 @@ const RAW = new URLSearchParams(location.search).has('local') ? '../community/se
 // "mine" and a picked card's text go back to it.)
 const EMBED = new URLSearchParams(location.search).get('embed') === 'table';
 const MINE = EMBED && new URLSearchParams(location.search).has('mine');
+// (&setups: the Style Editor's Setups tab, the setups you saved in that Table (only what a full style carries: it keeps
+// their placements, keys, paths and devices) and then the community's full styles)
+const SETUPS = EMBED && new URLSearchParams(location.search).has('setups');
 const HOST = EMBED && window.chrome && window.chrome.webview ? window.chrome.webview : null;
 if (EMBED) document.documentElement.classList.add('embed');
 document.getElementById('repo').href = `https://github.com/${REPO}`;
@@ -2578,7 +2581,7 @@ function card(entry, text) {
     undrawnEl.dataset.tip = 'Settings this style sets that the preview doesn\'t draw yet:\n' + undrawn.map(x => x.r.group + ' \u00b7 ' + x.r.name).join('\n');
   } else undrawnEl.remove();
   // (in the Style Editor: a click tries it there, and it asks Keep or No)
-  if (HOST) el.addEventListener('click', () => HOST.postMessage(['pick', MINE ? 'mine' : 'community', entry.name, text].join('\n')));
+  if (HOST) el.addEventListener('click', () => HOST.postMessage(['pick', entry.pick || (MINE ? 'mine' : 'community'), entry.name, text].join('\n')));
   // (in the Style Editor the card shows only its name, often cut short: pointing at it shows what this page writes
   // under it, its full name, who made it, what it holds, the build it needs and what it changes. Tourne, 2026-12-09)
   if (EMBED) {
@@ -2592,7 +2595,9 @@ function card(entry, text) {
         : 'Works with Tourne\'Table 2.1.1 or newer, in Windhawk or Tourne Desktop (nothing in it is newer).',
       ...(s.build ? ['Made with ' + s.build + '.'] : []),
       (body.querySelector('.changes') || {}).textContent || '', undrawnText,
-      'Try: click it to try it here; it plays at once and asks Keep or No.'].filter(Boolean);
+      entry.pick === 'setupmine' ? 'Try: click it to put it back here, placements and quick choices included; your setup now is backed up first, then it asks Keep or No.'
+        : SETUPS ? 'Try: click it to try it here; your setup now is backed up first, then it asks Keep or No.'
+        : 'Try: click it to try it here; it plays at once and asks Keep or No.'].filter(Boolean);
     // (the Table shows it beside its window, level with the card, so a small editor doesn't cut it off: the page says
     // which card the pointer is on and where, in the window's own pixels)
     if (HOST) {
@@ -2614,7 +2619,22 @@ async function load() {
   try { LIST = await (await fetch('settings-list.json', { cache: 'no-store' })).json(); LIST.byKey = Object.fromEntries(LIST.settings.map(r => [r.key, r])); }
   catch { setState('none', '[ OFFLINE ]'); grid.innerHTML = '<div class="empty">Couldn\'t read the settings list. Try again in a moment.</div>'; return; }
   let entries, texts;
-  if (MINE && HOST) {  // (the Style Editor's My Styles: the Table hands its saved styles over)
+  if (SETUPS) {  // (the Style Editor's Setups tab: yours, then the community's full styles)
+    const mine = !HOST ? [] : await new Promise(done => {
+      HOST.addEventListener('message', e => { if (e.data && Array.isArray(e.data.setupsMine)) done(e.data.setupsMine); });
+      HOST.postMessage('setupsmine');
+    });
+    entries = mine.map((m, i) => ({ file: 'setup-' + i, name: String(m.name || ''), author: '', about: 'One of your saved setups (Save My Setup), on this PC.', pick: 'setupmine' }));
+    texts = mine.map(m => String(m.text || ''));
+    try {
+      const index = await (await fetch(RAW + 'index.txt', { cache: 'no-store' })).text();
+      const rows = index.split(/\r?\n/).filter(l => l && !l.startsWith('#')).map(l => { const f = l.split('|'); return { file: f[0], name: f[1], author: f[2], about: f.slice(3).join('|'), pick: 'setup' }; })
+        .filter(e => /^[A-Za-z0-9_.-]+\.ttstyle$/.test(e.file));
+      const got = await Promise.all(rows.map(e => fetch(RAW + e.file).then(r => r.ok ? r.text() : '').catch(() => '')));
+      rows.forEach((e, i) => { const p = got[i] && parse(got[i]); if (p && p.full) { entries.push(e); texts.push(got[i]); } });
+    } catch {}
+    if (!entries.length) { grid.innerHTML = '<div class="empty">No full setups yet. Save yours with Save My Setup (right-click > Backups), or share a full style.</div>'; return; }
+  } else if (MINE && HOST) {  // (the Style Editor's My Styles: the Table hands its saved styles over)
     const mine = await new Promise(done => {
       HOST.addEventListener('message', e => { if (e.data && Array.isArray(e.data.mine)) done(e.data.mine); });
       HOST.postMessage('mine');

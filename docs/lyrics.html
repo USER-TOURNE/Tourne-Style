@@ -15,6 +15,22 @@
   .card.open .file { display: block; }
   .head span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .head .live { white-space: nowrap; flex: none; }
+  /* Inside Tourne'Table's Style Editor, its Lyrics tab (?embed=table): the cards only, small, a click tries one there */
+  html.embed body { padding: 0; margin: 0; }
+  html.embed header, html.embed footer, html.embed .note, html.embed .toast { display: none; }
+  html.embed main { padding: 6px; margin: 0; max-width: none; }
+  html.embed .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+  html.embed .card { cursor: pointer; }
+  html.embed .card .head, html.embed .card .body > :not(.name) { display: none; }
+  html.embed .stage { height: auto; aspect-ratio: 340 / 150; }
+  html.embed .card .body { padding: 4px 6px 6px; }
+  html.embed .card .name { font-size: 11px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html.embed .card:hover { outline: 1px solid var(--neon); }
+  html.embed .empty { padding: 16px; }
+  html.embed ::-webkit-scrollbar { width: 8px; background: transparent; }
+  html.embed ::-webkit-scrollbar-button { display: none; }
+  html.embed ::-webkit-scrollbar-track { background: repeating-linear-gradient(to bottom, var(--edge) 0 2px, transparent 2px 4px) center / 2px 100% no-repeat; }
+  html.embed ::-webkit-scrollbar-thumb { background: repeating-linear-gradient(to bottom, var(--neon) 0 2px, transparent 2px 4px) center / 4px 100% no-repeat; }
 </style>
 </head>
 <body>
@@ -51,6 +67,13 @@
 <script>
 pixelWord(document.getElementById('word'), 'LYRICS');
 const REPO = 'USER-TOURNE/Tourne-Style';
+// (?embed=table: inside Tourne'Table's Style Editor, its Lyrics tab, which shows this page's cards; &mine: the
+// animations saved in that Table first, which it hands over. Only "lyricsmine", a card's tip and a picked card's text go
+// back to it.)
+const EMBED = new URLSearchParams(location.search).get('embed') === 'table';
+const MINE = EMBED && new URLSearchParams(location.search).has('mine');
+const HOST = EMBED && window.chrome && window.chrome.webview ? window.chrome.webview : null;
+if (EMBED) document.documentElement.classList.add('embed');
 const RAW = new URLSearchParams(location.search).has('local') ? '../community/lyrics/'
   : `https://raw.githubusercontent.com/${REPO}/main/community/lyrics/`;
 document.getElementById('repo').href = `https://github.com/${REPO}`;
@@ -540,6 +563,22 @@ function card(entry, text) {
   actions.append(copy, dl, show);
   el.appendChild(body);
   el.id = entry.file;
+  if (EMBED) {
+    // (in the Style Editor: a click plays it on your lyrics there and asks Keep or No; pointing at it shows what this
+    // page writes under it, beside the editor)
+    const lines = [entry.name, ...(entry.mine ? ['One of your animations, on this PC.'] : entry.author ? ['by ' + entry.author] : []),
+      ...(entry.about ? [entry.about] : []), ...(entry.style ? ['From the full style ' + entry.style.name + '.'] : []),
+      [a.web ? 'web engine' : 'our engine', a.unit, ...a.extras].join(', ') + '.',
+      ...(Object.keys(a.look).length && !entry.mine ? ['It comes with its sharer\'s Lyrics look; trying it here keeps your own.'] : []),
+      'Try: click it to play it on your lyrics; it asks Keep or No.'];
+    if (HOST) {
+      el.addEventListener('click', () => HOST.postMessage(['pick', entry.mine ? 'lyricsmine' : 'lyrics', entry.name, text].join('\n')));
+      el.addEventListener('pointerenter', () => { const r = el.getBoundingClientRect(), d = devicePixelRatio || 1;
+        HOST.postMessage(['tip', Math.round(r.top * d), Math.round(r.bottom * d), lines.join('\n')].join('\n')); });
+      el.addEventListener('pointerleave', () => HOST.postMessage('tipoff'));
+      el.addEventListener('pointerdown', () => HOST.postMessage('tipoff'));
+    } else el.dataset.tip = lines.join('\n');
+  }
   const c = { el, stage, a, p: prepare(a), line: cards.length % LINES.length, since: 0, prevText: '' };
   cards.push(c);
   return el;
@@ -586,12 +625,19 @@ function setState(count, state) { document.getElementById('count').textContent =
 
 async function load() {
   const grid = document.getElementById('grid');
-  let index;
+  if (MINE && HOST) {  // (the Style Editor's Lyrics tab: the Table hands its saved animations over, shown first)
+    const mine = await new Promise(done => {
+      HOST.addEventListener('message', e => { if (e.data && Array.isArray(e.data.lyricsMine)) done(e.data.lyricsMine); });
+      HOST.postMessage('lyricsmine');
+    });
+    mine.forEach((m, i) => { const c = card({ file: 'mine-' + i, name: String(m.name || ''), author: '', about: '', mine: true }, String(m.text || '')); if (c) grid.appendChild(c); });
+  }
+  let index = '';
   try { index = await (await fetch(RAW + 'index.txt', { cache: 'no-store' })).text(); }
-  catch { setState('none', '[ OFFLINE ]'); grid.innerHTML = '<div class="empty">Couldn\'t reach the list. Try again in a moment.</div>'; return; }
+  catch { if (!cards.length) { setState('none', '[ OFFLINE ]'); grid.innerHTML = '<div class="empty">Couldn\'t reach the list. Try again in a moment.</div>'; return; } }
   const entries = index.split(/\r?\n/).filter(l => l && !l.startsWith('#')).map(l => { const f = l.split('|'); return { file: f[0], name: f[1], author: f[2], about: f.slice(3).join('|') }; })
     .filter(e => /^[A-Za-z0-9_.-]+\.ttlyrics$/.test(e.file));
-  if (!entries.length) { setState('0 animations', '[ EMPTY ]'); grid.innerHTML = '<div class="empty">No animations yet: be the first to share one.</div>'; return; }
+  if (!entries.length && !cards.length) { setState('0 animations', '[ EMPTY ]'); grid.innerHTML = '<div class="empty">No animations yet: be the first to share one.</div>'; return; }
   const [texts, styles] = await Promise.all([Promise.all(entries.map(e => fetch(RAW + e.file).then(r => r.ok ? r.text() : '').catch(() => ''))), fullStyles()]);
   entries.forEach((e, i) => {
     const own = (/^\s*name\s*=\s*(.+)$/im.exec(texts[i] || '') || [])[1] || e.name;
@@ -614,8 +660,16 @@ async function load() {
   };
   motion.hidden = false; label();
   motion.addEventListener('click', e => { e.preventDefault(); mode = mode === 'all' ? 'hover' : 'all'; label(); try { localStorage.setItem('tt-animate', mode); } catch {} });
+  let active = true;
+  if (EMBED) mode = 'hover';
+  if (HOST) HOST.addEventListener('message', e => { if (e.data && typeof e.data.active === 'boolean') active = e.data.active; });
+  if (HOST) addEventListener('scroll', () => HOST.postMessage('tipoff'), { passive: true });
+  if (EMBED) {
+    document.documentElement.addEventListener('pointerleave', () => cards.forEach(o => o.over = false));
+    addEventListener('blur', () => cards.forEach(o => o.over = false));
+  }
   cards.forEach(c => {
-    c.el.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') c.over = true; });
+    c.el.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') { if (EMBED) cards.forEach(o => o.over = false); c.over = true; } });
     c.el.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') c.over = false; });
     c.el.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !e.target.closest('a, button')) { const on = !c.over; cards.forEach(o => o.over = false); c.over = on; } });
   });
@@ -629,6 +683,7 @@ async function load() {
     step(c, start);
   });
   function frame(now) {
+    if (!active) { requestAnimationFrame(frame); return; }
     cards.forEach(c => {
       if (!seen.has(c.el) || c.el.style.display === 'none') return;
       // (not moving: its line in and sung, drawn once and kept)
