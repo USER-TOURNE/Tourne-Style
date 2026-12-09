@@ -1,0 +1,11 @@
+Tourne'Table setup 1
+name=Shape Test: Polar Bloom
+author=Tourne'Table
+parts=look
+appearance.shape=bloom
+appearance.colorMode=gradient
+appearance.gradientColor1=#FF4CE38D
+appearance.gradientColor2=#FFE57474
+appearance.barCount=48
+appearance.barWidth=4
+appearance.barMaxSize=60

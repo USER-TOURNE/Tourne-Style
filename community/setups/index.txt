@@ -40,3 +40,9 @@ moss-line-glass-frame-depth-ebu-meter.ttstyle|Moss Line Glass Frame, Depth, EBU 
 green-line-glass-frame-bass-line-bonsai-.ttstyle|Green Line Glass Frame, Bass Line, Bonsai Sweep|USER-TOURNE|My own full setup: the taskbar glass frame with a bass line above it, a framed media strip and Bonsai Current Sweep lyrics
 coral-scope-frame-bass-line-bonsai-sweep.ttstyle|Coral Scope Frame, Bass Line, Bonsai Sweep|USER-TOURNE|My own full setup: the glass frame setup as a coral oscilloscope, with a bass line above it and Bonsai Current Sweep lyrics
 12-9-26-osci-lab-trace.ttstyle|12-9-26 Osci Lab Trace|USER-TOURNE|Shared in #29
+shape-test-line-spectrum.ttstyle|Shape Test: Line Spectrum|Tourne'Table|A test of the Line Spectrum shape: the curve through the bar tops, filled and glowing, with a reflection
+shape-test-polar-bloom.ttstyle|Shape Test: Polar Bloom|Tourne'Table|A test of the Polar Bloom shape: the radial bars joined into one flower
+shape-test-goniometer.ttstyle|Shape Test: Goniometer|Tourne'Table|A test of the Goniometer shape: the stereo picture as dots, with the correlation bar under it
+shape-test-spectrogram.ttstyle|Shape Test: Spectrogram|Tourne'Table|A test of the Spectrogram shape: a scrolling history of the spectrum in the heat colours, with its legend
+shape-test-vu-needles.ttstyle|Shape Test: VU Needles|Tourne'Table|A test of the VU Needles shape: two analog meters, left and right, with a beat flash on the needles
+shape-test-particles.ttstyle|Shape Test: Particles|Tourne'Table|A test of the Particles shape: bars with sparks thrown off on each beat, peak caps and a beat flash

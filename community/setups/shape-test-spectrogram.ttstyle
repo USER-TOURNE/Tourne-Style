@@ -1,0 +1,9 @@
+Tourne'Table setup 1
+name=Shape Test: Spectrogram
+author=Tourne'Table
+parts=look
+appearance.shape=spectrogram
+appearance.barCount=64
+appearance.barWidth=4
+appearance.barGap=1
+appearance.barMaxSize=100

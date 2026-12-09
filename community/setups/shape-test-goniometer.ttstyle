@@ -1,0 +1,8 @@
+Tourne'Table setup 1
+name=Shape Test: Goniometer
+author=Tourne'Table
+parts=look
+appearance.shape=goniometer
+appearance.color=#FF4CE38D
+appearance.barWidth=4
+appearance.barMaxSize=70

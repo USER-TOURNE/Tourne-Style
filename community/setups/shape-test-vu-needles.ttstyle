@@ -1,0 +1,9 @@
+Tourne'Table setup 1
+name=Shape Test: VU Needles
+author=Tourne'Table
+parts=look
+appearance.shape=vu
+appearance.color=#FFE57474
+appearance.barMaxSize=70
+appearance.beatFlashEnabled=1
+appearance.beatFlashColor=#FFFFFFFF

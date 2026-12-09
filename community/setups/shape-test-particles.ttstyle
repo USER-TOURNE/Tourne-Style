@@ -1,0 +1,14 @@
+Tourne'Table setup 1
+name=Shape Test: Particles
+author=Tourne'Table
+parts=look
+appearance.shape=particles
+appearance.colorMode=gradient
+appearance.gradientColor1=#FF4CE38D
+appearance.gradientColor2=#FFE57474
+appearance.barCount=40
+appearance.barWidth=5
+appearance.barGap=3
+appearance.barMaxSize=90
+appearance.beatFlashEnabled=1
+appearance.peakHoldEnabled=1
