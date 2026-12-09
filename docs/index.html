@@ -21,7 +21,12 @@ html.embed .card canvas, html.embed canvas.framestage { height: auto; aspect-rat
 html.embed .card .body { padding: 4px 6px 6px; }
 html.embed .card .name { font-size: 11px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.embed .card:hover { outline: 1px solid var(--neon); }
-html.embed .empty { padding: 16px; }</style>
+html.embed .empty { padding: 16px; }
+/* (Tourne Desktop's scrollbar: a dotted column, lit where you are, no arrows) */
+html.embed ::-webkit-scrollbar { width: 8px; background: transparent; }
+html.embed ::-webkit-scrollbar-button { display: none; }
+html.embed ::-webkit-scrollbar-track { background: repeating-linear-gradient(to bottom, var(--edge) 0 2px, transparent 2px 4px) center / 2px 100% no-repeat; }
+html.embed ::-webkit-scrollbar-thumb { background: repeating-linear-gradient(to bottom, var(--neon) 0 2px, transparent 2px 4px) center / 4px 100% no-repeat; }</style>
 </head>
 <body>
 <header>
