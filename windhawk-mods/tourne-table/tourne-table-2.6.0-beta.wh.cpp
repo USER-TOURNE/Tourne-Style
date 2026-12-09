@@ -1249,7 +1249,7 @@ look at, you can throw something in the hat. Entirely optional, genuinely apprec
         - hold: Hold
     - oscilloscopeHoldoffMs: '120'
       $name: Oscilloscope Holdoff (ms)
-      $description: 20-2000. With Ballistics on Hold, how long each picture stays. Recommended 80 to 250
+      $description: 0-2000. With Ballistics on Hold, how long each picture stays; 0 takes a new one every frame. Recommended 80 to 250
     - oscilloscopePhosphor: 'off'
       $name: Oscilloscope Phosphor
       $description: A lab scope's screen colour for the line, in place of the Colour Mode's; it also picks the second line's colour. Off keeps the Colour Mode's (as it always was). Multiband Colouring, when on, still tints over it
@@ -2265,6 +2265,23 @@ look at, you can throw something in the hat. Entirely optional, genuinely apprec
     - popColor: ''
       $name: Pop Colour
       $description: 'The colour the playing line takes on each pop (Beat Pop and Word Pop), as #RRGGBB or a colour name. Depress, Emboss and Press: the letters tint toward it as they pop. Inverse: they turn to it instead of flipping. Empty: no colour of its own, as before'
+    - popDisperse: none
+      $name: Pop Disperse
+      $description: 'On each pop (Beat Pop and Word Pop) the playing line''s letters break apart the way an Instrumental Disperse effect clears them, part way, and come back together as the pop ends; the line never goes. None: as before'
+      $options:
+        - none: None
+        - wake: Wake
+        - derez: Derez
+        - shatter: Shatter
+        - melt: Melt
+        - dust: Dust
+        - motion: Motion
+    - popDisperseAmount: '50'
+      $name: Pop Disperse Amount (%)
+      $description: 'How far the letters go on a pop, 0 to 200: 100 is about a letter''s height at the pop''s peak'
+    - popSungWordOnly: false
+      $name: Pop Only the Sung Word
+      $description: 'Beat Pop and Word Pop happen only on the word being sung (the one the karaoke is on); the rest of the line stays still. Off: Beat Pop takes the whole line, as before'
     - wordPop: false
       $name: Word Pop
       $description: Each word pops as it's sung, in Beat Pop's look and direction, quicker and stronger when the music is loud and the singing fast, longer and softer on slow held words. Word times come from word-timed lyrics, or are spread over the line by syllables
@@ -23139,6 +23156,9 @@ struct Settings {
     bool lyrPopIn = false;                // Pop Direction: In (pressed toward the desktop) rather than Out
     float lyrPopStrength = 60.f, lyrPopMs = 220.f;
     uint32_t lyrPopColor = 0;          // Pop Colour: 0xAARRGGBB, 0: none (the pop from the line's own colour)
+    int lyrPopDisperse = 0;            // Pop Disperse: 0 none, else Instrumental Disperse's effect (1 wake ... 6 motion)
+    float lyrPopDisperseAmount = 50.f; // Pop Disperse Amount (%)
+    bool lyrPopSungOnly = false;       // Pop Only the Sung Word
     // Word Pop: each word pops as it's sung (Beat Pop's look and direction), its speed, fade, motion and strength
     // scaled by loudness and the syllable tempo.
     bool lyrWordPop = false;
@@ -32011,6 +32031,7 @@ void VizLyricsFrame() {
     bool popLine = false;   // (drawing the playing line)
     float popCx = 0.f;      // its middle, for Press
     float wordPopNow = 0.f; // (Word Pop's amount for the piece being drawn)
+    bool popHere = true;    // (Pop Only the Sung Word: whether the piece being drawn is the sung word)
     // Word Pop for the character at ch of the playing line: how far into its pop (0..1 of the strength), how far it
     // lifts (px), and how much of its opacity it has so far.
     struct WordPopNow { float pop = 0.f, lift = 0.f, alpha = 1.f; };
@@ -32041,7 +32062,7 @@ void VizLyricsFrame() {
         if (t >= 1.f) return o;
         const float e = t < 0.3f ? VizLyricEase(1, t / 0.3f) : 1.f - VizLyricEase(2, (t - 0.3f) / 0.7f);
         o.pop = std::min(1.f, e * S2.lyrWpStrength / 100.f * by(S2.lyrWpDoStrength, amountF));
-        o.lift = e * S2.lyrWpMotion * dpi * by(S2.lyrWpDoMotion, amountF) * (S2.lyrPopIn ? -1.f : 1.f);
+        o.lift = roundf(e * S2.lyrWpMotion * dpi * by(S2.lyrWpDoMotion, amountF)) * (S2.lyrPopIn ? -1.f : 1.f);  // (whole pixels: sharp)
         const float fadeAmt = std::clamp(S2.lyrWpFade / 100.f * by(S2.lyrWpDoOpacity, amountF), 0.f, 1.f);
         o.alpha = 1.f - fadeAmt * (1.f - VizLyricEase(1, std::min(1.f, t / 0.5f)));
         return o;
@@ -32125,7 +32146,7 @@ void VizLyricsFrame() {
             const float f = std::clamp(flash * (popLine ? 1.f : flashAll), 0.f, 1.f);
             col.r += (flashC.r - col.r) * f, col.g += (flashC.g - col.g) * f, col.b += (flashC.b - col.b) * f;
         }
-        const float pop = popLine && !curNoFx ? std::max(popAmt, wordPopNow) : 0.f;
+        const float pop = popLine && !curNoFx && popHere ? std::max(popAmt, wordPopNow) : 0.f;
         float sx = scale, sy = scale;
         if (pop > 0.f) {
             // Pop Direction In: a press toward the desktop (smaller, a little darker), Depress mirrored to rise.
@@ -32136,17 +32157,53 @@ void VizLyricsFrame() {
                 const D2D1_COLOR_F pc = VizLyricColor(pcArgb, 1.f);
                 col.r += (pc.r - col.r) * pop, col.g += (pc.g - col.g) * pop, col.b += (pc.b - col.b) * pop;
             }
-            if (popLook == 0) sx *= 1.f - 0.05f * pop * dir, sy *= 1.f - 0.05f * pop * dir;
-            else if (popLook == 1) sx *= 1.f + 0.06f * pop * dir, sy *= 1.f + 0.06f * pop * dir;
-            else if (popLook == 2) {
+            // The letters stay their size and on whole pixels through a pop, so the words stay sharp: Depress and Emboss
+            // are their bevel alone (it grew or shrank them 5 to 6% before, a fraction of a pixel that blurred them),
+            // Press moves words apart in whole pixels, and In darkens without shrinking (Tourne, 2026-12-09: "i also
+            // hate how when a pop occurs it becomes blurry- i want the text to remain legible").
+            if (popLook == 2) {
                 if (!g_settings.lyrPopColor) col.r += (1.f - 2.f * col.r) * pop, col.g += (1.f - 2.f * col.g) * pop, col.b += (1.f - 2.f * col.b) * pop;
+            } else if (popLook == 3 && s.size() < 64 && tm.width < W * 0.9f) {
+                x += roundf((x + tm.width / 2.f - popCx) * 0.12f * pop * dir);  // (a word or letter: apart, or together)
             }
-            else if (s.size() < 64 && tm.width < W * 0.9f) x += (x + tm.width / 2.f - popCx) * 0.12f * pop * dir;  // (a word or letter: apart, or together)
-            else sx *= 1.f + 0.06f * pop * dir;                                                                    // (the whole line: wider, or narrower)
-            if (g_settings.lyrPopIn && popLook != 0) {
-                if (popLook >= 2) sx *= 1.f - 0.05f * pop, sy *= 1.f - 0.05f * pop;
-                col.r *= 1.f - 0.18f * pop, col.g *= 1.f - 0.18f * pop, col.b *= 1.f - 0.18f * pop;
+            if (g_settings.lyrPopIn && popLook != 0) col.r *= 1.f - 0.18f * pop, col.g *= 1.f - 0.18f * pop, col.b *= 1.f - 0.18f * pop;
+        }
+        // Pop Disperse: on a pop the letters break apart as an Instrumental Disperse effect clears them (its direction,
+        // turn and character swap), as far as the pop is strong, and come back as it ends; never fading, and moved in
+        // whole pixels so they stay sharp (Tourne, 2026-12-09: "a pop should also be able to disperse any animation like
+        // shatter, dust etc across the lyric line without making the line disappear").
+        if (pop > 0.02f && g_settings.lyrPopDisperse && s.size() < 512) {
+            const int eff = g_settings.lyrPopDisperse;
+            const float reach = curSize * dpi * g_settings.lyrPopDisperseAmount / 100.f;
+            const float tt = VizLyricDisperseSeconds(eff);  // (the effect run through: where each letter is headed)
+            D2D1::Matrix3x2F was0;
+            rtNow()->GetTransform(&was0);
+            for (UINT32 c = 0; c < (UINT32)s.size(); c++) {
+                if (iswspace(s[c])) continue;
+                FLOAT hx = 0, hy = 0;
+                DWRITE_HIT_TEST_METRICS hm{};
+                lay->HitTestTextPosition(c, FALSE, &hx, &hy, &hm);
+                const float gx = x + hx + hm.width / 2.f, gy = y + hm.height / 2.f;
+                const uint64_t seed = (uint64_t)c * 7919ull + (uint64_t)s[c] * 131ull + 1;
+                const VizLyricGone o = VizLyricDisperse(eff, tt, gx, gy, (float)W, (float)H, curSize, seed);
+                // (its heading, at a length of its own between 40% and 100% of the reach, times the pop)
+                const float len = sqrtf(o.dx * o.dx + o.dy * o.dy), want = reach * (0.4f + 0.6f * VizLyricHash01(seed * 17ull)) * pop;
+                const float k = len > 0.01f ? want / len : 0.f;
+                const float dx = roundf(o.dx * k), dy = roundf(o.dy * k);
+                const float turn = std::clamp(o.turn, -0.6f, 0.6f) * pop * 57.29578f;
+                const float sc = 1.f + std::clamp(o.sx - 1.f, -0.25f, 0.25f) * pop, scY = 1.f + std::clamp(o.sy - 1.f, -0.25f, 0.4f) * pop;
+                const wchar_t ch = o.glyph && pop > 0.5f ? o.glyph : s[c];
+                ComPtr<IDWriteTextLayout> one;
+                if (FAILED(VizLyricLayout(&ch, 1, curFmt ? curFmt : g.fmt.Get(), 4096.f, curSize * 2.f, &one))) continue;
+                const D2D1_POINT_2F m = D2D1::Point2F(gx, gy);
+                D2D1::Matrix3x2F t = D2D1::Matrix3x2F::Scale(sx * curSx * sc, sy * curSy * scY, m);
+                if (turn != 0.f) t = t * D2D1::Matrix3x2F::Rotation(turn, m);
+                rtNow()->SetTransform(t * D2D1::Matrix3x2F::Translation(dx, dy) * was0);
+                brNow()->SetColor(col);
+                rtNow()->DrawTextLayout(D2D1::Point2F(x + hx, y), one.Get(), brNow());
+                rtNow()->SetTransform(was0);
             }
+            return;
         }
         D2D1::Matrix3x2F was;
         rtNow()->GetTransform(&was);
@@ -32156,12 +32213,20 @@ void VizLyricsFrame() {
         rtNow()->SetTransform(unitT * was);
         drawRefl(lay.Get(), x, y, col, unitT, was, rtNow());
         if (pop > 0.02f && (popLook == 0 || popLook == 1)) {
-            // The bevel: a light edge and a dark one, on opposite sides (raised: light above left; pressed: below right).
+            // The bevel: a lit edge and a shaded one, on opposite sides (raised: lit above left; pressed: below right).
+            // The lit edge is the letters' own colour where they are (the sung and waiting colours across the line, Pop
+            // Colour over them when set), so the line's outline and highlight fall on it as on the letters; the shaded
+            // edge is Outline Colour. Never white: it was the colour pushed 55% toward white, which read as a pale second
+            // line under the words (Tourne, 2026-12-09: "i dont want any white text in mine- give it our same outline
+            // color and match it to the gradient used by the text and highlight").
             const bool raised = (popLook == 1) != g_settings.lyrPopIn;  // (In turns the edge the other way)
-            const float o = std::max(0.75f, 1.6f * dpi * pop) * (raised ? -1.f : 1.f);
-            brNow()->SetColor(D2D1::ColorF(col.r + (1.f - col.r) * 0.55f, col.g + (1.f - col.g) * 0.55f, col.b + (1.f - col.b) * 0.55f, col.a * 0.8f * pop));
+            // (one whole pixel at any strength, the lit copy half as strong: two pixels each way smeared the letters
+            // into one another; the pop's strength is in how strong the edges are)
+            const float o = std::max(1.f, roundf(dpi)) * (raised ? -1.f : 1.f);
+            brNow()->SetColor(D2D1::ColorF(col.r, col.g, col.b, col.a * 0.45f * pop));
             rtNow()->DrawTextLayout(D2D1::Point2F(x + o, y + o), lay.Get(), brNow());
-            brNow()->SetColor(D2D1::ColorF(col.r * 0.25f, col.g * 0.25f, col.b * 0.25f, col.a * 0.8f * pop));
+            const D2D1_COLOR_F shade = VizLyricColor(VizLyricArgb(g_settings.lyrOutlineColor, 0xB0000000), col.a * 0.8f * pop);
+            brNow()->SetColor(shade);
             rtNow()->DrawTextLayout(D2D1::Point2F(x - o, y - o), lay.Get(), brNow());
         }
         if (glow > 0.f) {
@@ -32472,6 +32537,25 @@ void VizLyricsFrame() {
             while (j != std::wstring::npos && j < l.text.size() && l.text[j] == L' ') j++;
             return j == std::wstring::npos || j >= l.text.size() ? -1 : (int)j;
         };
+        // Pop Only the Sung Word: the word being sung now (its word time, or how far along the line is), [sw0, sw1).
+        // (Tourne, 2026-12-09: "give the option for a beat and word pop to only happen on the karoake'd word")
+        int sw0 = -1, sw1 = -1;
+        if (g_settings.lyrPopSungOnly && !l.text.empty()) {
+            int ch = -1;
+            if (!wt.at.empty()) {
+                for (size_t k = 0; k < wt.at.size() && k < wt.start.size(); k++)
+                    if (wt.at[k] < 1e17 && (double)ms >= wt.at[k]) ch = wt.start[k];
+            } else if (!l.words.empty()) {
+                for (auto const& wd : l.words)
+                    if (ms >= wd.first) ch = wd.second;
+            } else ch = (int)(std::clamp(now.along, 0.f, 0.999f) * (float)l.text.size());
+            if (ch >= 0) {
+                sw0 = wordStartOf(std::min(ch, (int)l.text.size() - 1));
+                const int n = nextWordOf(sw0);
+                sw1 = n < 0 ? (int)l.text.size() : n;
+            }
+        }
+        auto sungWord = [&](int ch) { return !g_settings.lyrPopSungOnly || (ch >= sw0 && ch < sw1); };
         auto lit = [&](int ch) {
             if (!A.karaoke || A.karaokeStep == 0) return sungBy(ch);
             if (!sungBy(wordStartOf(ch))) return false;
@@ -32500,11 +32584,11 @@ void VizLyricsFrame() {
             VizLyricGlyphLine(l.text, idx, glyphT, A.glyph, [&](int c, wchar_t shown, float dyCells, int tint, float dxCells) {
                 const bool sung = lit(c);
                 uint32_t col = tint == 1 ? cWaitA : tint == 2 ? 0xFFFF8080u : tint == 3 ? 0xFF52FFA3u : sung ? litColour(c) : cWaitA;
-                const WordPopNow wp = wordPopFor(c);
-                wordPopNow = wp.pop;
+                const WordPopNow wp = sungWord(c) ? wordPopFor(c) : WordPopNow{};
+                wordPopNow = wp.pop, popHere = sungWord(c);
                 drawText(std::wstring(1, shown), x0 + xOf(c) + dxCells * size * 0.55f, y + dyCells * size * 0.5f - wp.lift, 1.f + beat,
                          VizLyricColor(col, wp.alpha), sung && tint == 0 ? A.glow : 0.f);
-                wordPopNow = 0.f;
+                wordPopNow = 0.f, popHere = true;
             });
             continue;
         }
@@ -32516,6 +32600,11 @@ void VizLyricsFrame() {
                 if (j == std::wstring::npos) j = l.text.size();
                 spans.push_back({wt.start[k], (int)j - wt.start[k]});
             }
+        } else if (A.unit == 0 && sw0 >= 0) {
+            // (Pop Only the Sung Word: the line in three pieces, before the sung word, the word, after it, so only it pops)
+            if (sw0 > 0) spans.push_back({0, sw0});
+            spans.push_back({sw0, sw1 - sw0});
+            if (sw1 < (int)l.text.size()) spans.push_back({sw1, (int)l.text.size() - sw1});
         } else if (A.unit == 0) spans.push_back({0, (int)l.text.size()});
         else if (A.unit == 1) {
             for (size_t i = 0; i < l.text.size();) {
@@ -32547,10 +32636,10 @@ void VizLyricsFrame() {
             }
             if (A.wave > 0.f) dy += sinf((float)clock * 4.f + u * 0.6f) * A.wave * dpi;
             const bool sung = lit(first);
-            const WordPopNow wp = wordPopFor(first);
-            wordPopNow = wp.pop;
+            const WordPopNow wp = sungWord(first) ? wordPopFor(first) : WordPopNow{};
+            wordPopNow = wp.pop, popHere = sungWord(first);
             drawText(piece, px + dx, y + dy - wp.lift, sc, VizLyricColor(sung ? litColour(first) : cWaitA, alpha * wp.alpha), sung ? A.glow : 0.f);
-            wordPopNow = 0.f;
+            wordPopNow = 0.f, popHere = true;
             curSx = curSy = 1.f, curTurn = 0.f;
         }
     }
@@ -55586,7 +55675,7 @@ void VizUpdateScopeTrace() {
     if (g_settings.oscilloscopeBallistics == 2) {
         static ULONGLONG s_taken = 0;
         const ULONGLONG now = GetTickCount64();
-        if (now - s_taken < (ULONGLONG)std::clamp(g_settings.oscilloscopeHoldoffMs, 20.f, 2000.f)) return;
+        if (now - s_taken < (ULONGLONG)std::clamp(g_settings.oscilloscopeHoldoffMs, 0.f, 2000.f)) return;  // (0: every frame; Tourne, 2026-12-09: "down to 0")
         s_taken = now;
         memcpy(g_scopeDisp, waveSnap, sizeof(g_scopeDisp));
         memcpy(g_scopeDisp2, wave2, sizeof(g_scopeDisp2));
@@ -60554,6 +60643,9 @@ static const VizSetupKey kSetupKeys[] = {
     {L"lyrics.popStrength", L"60", true, 4, 0},
     {L"lyrics.popMs", L"220", true, 4, 0},
     {L"lyrics.popColor", L"", true, 4, 0},
+    {L"lyrics.popDisperse", L"none", true, 4, 0},
+    {L"lyrics.popDisperseAmount", L"50", true, 4, 0},
+    {L"lyrics.popSungWordOnly", L"0", false, 4, 0},
     {L"lyrics.wordPop", L"0", false, 4, 0},
     {L"lyrics.wordPopStrength", L"60", true, 4, 0},
     {L"lyrics.wordPopMs", L"240", true, 4, 0},
@@ -61103,7 +61195,7 @@ static const VizSettingInfo kSettingsInfo[] = {
     {L"appearance.oscilloscopeBallistics", L"Appearance", L"Oscilloscope > Lab Scope", L"Ballistics", 3, L"ease", L"ease=Ease\nattack=Fast Out, Slow Back\nhold=Hold",
      L"How the line moves from one picture to the next.\nEase: every point glides to its new place at the Damping rate, as before.\nFast Out, Slow Back: jumps out to louder at once, sinks back at the Damping rate.\nHold: keeps each picture for Holdoff.\nWorks when: Shape is Oscilloscope.\nLeaves alone: the bars' Ballistics.\nTry: Fast Out, Slow Back with Damping 70.", 0},
     {L"appearance.oscilloscopeHoldoffMs", L"Appearance", L"Oscilloscope > Lab Scope", L"Holdoff (ms)", 1, L"120", L"",
-     L"How long each picture stays with Hold.\nHigher: slower, steadier pictures.\nLower: quicker.\nWorks when: Ballistics is Hold.\nLeaves alone: Damping.\nTry: 80 to 250.", 0},
+     L"How long each picture stays with Hold, 0 to 2000.\nHigher: slower, steadier pictures.\nLower: quicker; 0 takes a new picture every frame.\nWorks when: Ballistics is Hold.\nLeaves alone: Damping.\nTry: 80 to 250.", 0},
     {L"appearance.oscilloscopePhosphor", L"Appearance", L"Oscilloscope > Lab Scope", L"Phosphor", 3, L"off", L"off=Off\ngreen=Green\ncyan=Cyan\namber=Amber\nblue=Blue",
      L"A lab scope's screen colour for the line.\nGreen, Cyan, Amber, Blue: the line in that colour, and Both's second line in its partner.\nOff: the Colour Mode's, as before.\nWorks when: Shape is Oscilloscope.\nLeaves alone: the line's opacity; Multiband Colouring still tints over it.\nTry: Green with Graticule on Grid.", 0},
     {L"appearance.oscilloscopeSecondColor", L"Appearance", L"Oscilloscope > Lab Scope", L"Second Line Colour", 4, L"#FF00B4D8", L"",
@@ -61612,6 +61704,12 @@ static const VizSettingInfo kSettingsInfo[] = {
      L"How long one pop lasts, in and out, 40 to 2000.\nTry: 160 for Press, like the cursor.", 0},
     {L"lyrics.popColor", L"Lyrics", L"Beat Pop", L"Pop Colour", 4, L"", L"",
      L"The colour the playing line takes on each pop (Beat Pop and Word Pop), as #RRGGBB or a colour name.\nDepress, Emboss, Press: the letters tint toward it as they pop, by Pop Strength.\nInverse: they turn to it instead of flipping.\nEmpty: no colour of its own, as before (the pop is made from the line's colour).\nWorks when: Beat Pop or Word Pop is on.\nLeaves alone: Beat Flash and its colour.\nTry: your bars' accent with Emboss.", 0},
+    {L"lyrics.popDisperse", L"Lyrics", L"Beat Pop", L"Pop Disperse", 3, L"none", L"none=None\nwake=Wake\nderez=Derez\nshatter=Shatter\nmelt=Melt\ndust=Dust\nmotion=Motion",
+     L"On each pop (Beat Pop and Word Pop), the playing line's letters break apart the way an Instrumental Disperse effect clears them, part way, and come back together as the pop ends. The line never fades or goes.\nWake, Derez, Shatter, Melt, Dust, Motion: as Instrumental Disperse (Derez swaps letters for code at the pop's peak).\nNone: as before.\nWorks when: Beat Pop or Word Pop is on.\nLeaves alone: Instrumental Disperse.\nTry: Dust with Amount 40.", 0},
+    {L"lyrics.popDisperseAmount", L"Lyrics", L"Beat Pop", L"Pop Disperse Amount (%)", 1, L"50", L"",
+     L"How far the letters go on a pop, 0 to 200: 100 is about a letter's height at the pop's peak.\nTry: 40 to keep the words easy to read.", 0},
+    {L"lyrics.popSungWordOnly", L"Lyrics", L"Beat Pop", L"Pop Only the Sung Word", 0, L"0", L"",
+     L"Beat Pop and Word Pop happen only on the word being sung, the one the karaoke is on.\nOn: that word pops; the rest of the line stays still.\nOff: Beat Pop takes the whole line, as before.\nWorks when: Beat Pop or Word Pop is on; best with word-timed lyrics.\nLeaves alone: Beat Flash.\nTry: on with Pop Disperse.", 0},
     {L"lyrics.wordPop", L"Lyrics", L"Word Pop", L"Word Pop", 0, L"0", L"",
      L"Each word pops as it's sung, in Beat Pop's look (Depress, Emboss, Inverse, Press) and Pop Direction, over any animation. Loud music and fast singing make the pops quicker and stronger; slow held words get longer, softer ones. Word times come from word-timed lyrics; otherwise each line's time is shared out by syllables. Also in the lines' right-click menu.\nTry: on, with Emboss.", 0},
     {L"lyrics.wordPopStrength", L"Lyrics", L"Word Pop", L"Word Pop Strength (%)", 1, L"60", L"",
@@ -62690,6 +62788,9 @@ static const VizSettingPast kSettingsPast[] = {
     {L"lyrics.popStrength", L"2.5.0", L""},
     {L"lyrics.popMs", L"2.5.0", L""},
     {L"lyrics.popColor", L"2.6.0", L""},
+    {L"lyrics.popDisperse", L"2.6.0", L""},
+    {L"lyrics.popDisperseAmount", L"2.6.0", L""},
+    {L"lyrics.popSungWordOnly", L"2.6.0", L""},
     {L"lyrics.wordPop", L"2.5.0", L""},
     {L"lyrics.wordPopStrength", L"2.5.0", L""},
     {L"lyrics.wordPopMs", L"2.5.0", L""},
@@ -77160,7 +77261,7 @@ void LoadSettings() {
         g_settings.oscilloscopeTriggerLevel = ReadSizeSetting(L"appearance.oscilloscopeTriggerLevel", -90.f, 90.f, 0.f);
         g_settings.oscilloscopeGain = ReadSizeSetting(L"appearance.oscilloscopeGain", 10.f, 400.f, 100.f);
         g_settings.oscilloscopeBallistics = pick(L"appearance.oscilloscopeBallistics", {L"ease", L"attack", L"hold"});
-        g_settings.oscilloscopeHoldoffMs = ReadSizeSetting(L"appearance.oscilloscopeHoldoffMs", 20.f, 2000.f, 120.f);
+        g_settings.oscilloscopeHoldoffMs = ReadSizeSetting(L"appearance.oscilloscopeHoldoffMs", 0.f, 2000.f, 120.f);
         g_settings.oscilloscopePhosphor = pick(L"appearance.oscilloscopePhosphor", {L"off", L"green", L"cyan", L"amber", L"blue"});
         ReadColorSetting(L"appearance.oscilloscopeSecondColor", L"Appearance", L"Oscilloscope Second Line Colour", 255, 0x00, 0xB4, 0xD8,
                          &g_settings.scope2A, &g_settings.scope2R, &g_settings.scope2G, &g_settings.scope2B);
@@ -77980,6 +78081,14 @@ void LoadSettings() {
                 s(L"lyrics.popColor", &pc, L"");
                 g_settings.lyrPopColor = pc.empty() ? 0 : VizCssColour(pc);
             }
+            {
+                std::wstring pd;
+                s(L"lyrics.popDisperse", &pd, L"none");
+                g_settings.lyrPopDisperse = pd == L"wake" ? 1 : pd == L"derez" ? 2 : pd == L"shatter" ? 3 : pd == L"melt" ? 4 : pd == L"dust" ? 5
+                                          : pd == L"motion" ? 6 : 0;
+            }
+            g_settings.lyrPopDisperseAmount = ReadSizeSetting(L"lyrics.popDisperseAmount", 0.f, 200.f, 50.f);
+            g_settings.lyrPopSungOnly = VizSettingInt(L"lyrics.popSungWordOnly") != 0;
             g_settings.lyrWordPop = VizSettingInt(L"lyrics.wordPop") != 0;
             g_settings.lyrWpStrength = ReadSizeSetting(L"lyrics.wordPopStrength", 0.f, 100.f, 60.f);
             g_settings.lyrWpMs = ReadSizeSetting(L"lyrics.wordPopMs", 40.f, 2000.f, 240.f);

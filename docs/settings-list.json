@@ -2336,7 +2336,7 @@
    "travels": "style",
    "since": "2.6.0",
    "earlier": [],
-   "tip": "How long each picture stays with Hold.\nHigher: slower, steadier pictures.\nLower: quicker.\nWorks when: Ballistics is Hold.\nLeaves alone: Damping.\nTry: 80 to 250."
+   "tip": "How long each picture stays with Hold, 0 to 2000.\nHigher: slower, steadier pictures.\nLower: quicker; 0 takes a new picture every frame.\nWorks when: Ballistics is Hold.\nLeaves alone: Damping.\nTry: 80 to 250."
   },
   {
    "key": "appearance.oscilloscopePhosphor",
@@ -7282,6 +7282,83 @@
    "since": "2.6.0",
    "earlier": [],
    "tip": "The colour the playing line takes on each pop (Beat Pop and Word Pop), as #RRGGBB or a colour name.\nDepress, Emboss, Press: the letters tint toward it as they pop, by Pop Strength.\nInverse: they turn to it instead of flipping.\nEmpty: no colour of its own, as before (the pop is made from the line's colour).\nWorks when: Beat Pop or Word Pop is on.\nLeaves alone: Beat Flash and its colour.\nTry: your bars' accent with Emboss."
+  },
+  {
+   "key": "lyrics.popDisperse",
+   "group": "Lyrics",
+   "section": "Beat Pop",
+   "name": "Pop Disperse",
+   "kind": "choice",
+   "default": "none",
+   "text": true,
+   "options": [
+    [
+     "none",
+     "None"
+    ],
+    [
+     "wake",
+     "Wake"
+    ],
+    [
+     "derez",
+     "Derez"
+    ],
+    [
+     "shatter",
+     "Shatter"
+    ],
+    [
+     "melt",
+     "Melt"
+    ],
+    [
+     "dust",
+     "Dust"
+    ],
+    [
+     "motion",
+     "Motion"
+    ]
+   ],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "On each pop (Beat Pop and Word Pop), the playing line's letters break apart the way an Instrumental Disperse effect clears them, part way, and come back together as the pop ends. The line never fades or goes.\nWake, Derez, Shatter, Melt, Dust, Motion: as Instrumental Disperse (Derez swaps letters for code at the pop's peak).\nNone: as before.\nWorks when: Beat Pop or Word Pop is on.\nLeaves alone: Instrumental Disperse.\nTry: Dust with Amount 40."
+  },
+  {
+   "key": "lyrics.popDisperseAmount",
+   "group": "Lyrics",
+   "section": "Beat Pop",
+   "name": "Pop Disperse Amount (%)",
+   "kind": "number",
+   "default": "50",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How far the letters go on a pop, 0 to 200: 100 is about a letter's height at the pop's peak.\nTry: 40 to keep the words easy to read."
+  },
+  {
+   "key": "lyrics.popSungWordOnly",
+   "group": "Lyrics",
+   "section": "Beat Pop",
+   "name": "Pop Only the Sung Word",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Beat Pop and Word Pop happen only on the word being sung, the one the karaoke is on.\nOn: that word pops; the rest of the line stays still.\nOff: Beat Pop takes the whole line, as before.\nWorks when: Beat Pop or Word Pop is on; best with word-timed lyrics.\nLeaves alone: Beat Flash.\nTry: on with Pop Disperse."
   },
   {
    "key": "lyrics.wordPop",

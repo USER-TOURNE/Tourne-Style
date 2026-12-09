@@ -98,6 +98,10 @@ All of it is the same in my desktop app's copy and on the Styles page: a card wi
 ### New: lyrics
 
 - **Pop Colour** (Lyrics > Beat Pop, empty): the colour the playing line takes on each pop, Beat Pop and Word Pop. Depress, Emboss and Press tint the letters toward it as they pop; Inverse turns them to it instead of flipping them. Empty: as before, the pop made from the line's own colour.
+- **Pop Disperse** (Lyrics > Beat Pop, None) and **Pop Disperse Amount**: on each pop the playing line's letters break apart the way an Instrumental Disperse effect (Wake, Derez, Shatter, Melt, Dust, Motion) clears them, part way, and come back together as the pop ends. The line never fades.
+- **Pops stay sharp and never white:** the letters keep their size and sit on whole pixels through a pop (Depress and Emboss grew or shrank them by a fraction of a pixel, which blurred the words), and the bevel's lit edge is the letters' own colour (or Pop Colour) with its shaded edge in Outline Colour, where it was a pale, near-white copy under the words.
+- **Pop Only the Sung Word** (Lyrics > Beat Pop, off): Beat Pop and Word Pop happen only on the word being sung, the one the karaoke is on; the rest of the line stays still.
+- The lab scope's **Holdoff** goes down to 0 (a new picture every frame), where it stopped at 20 ms.
 - **Glass Frame Look** (Lyrics, off): the letters become the Glass Frame's glass, bending the wallpaper and catching its light, and swelling with the music running across them. Their own shape is on a sub-page: **Letter Thickness**, **Letter Swell**, **Letter Softness**, **Letter Edge** and **Letter Bend**.
 - Lyrics > Performance: **Graphics Device** (their own, as before, or shared with the bars, so the driver has one queue to feed), **Smooth Mode** (drawn on every second, third... frame of the bars, so every step lands on a refresh) and **Skip Covered Parts** (what windows cover isn't drawn).
 - The lyrics go straight to the screen now, on the bars' window, with only the pixels they need handed over. The translation block does the same, and Depth's cut-out over them is drawn on the graphics card.
