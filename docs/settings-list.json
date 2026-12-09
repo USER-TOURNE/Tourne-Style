@@ -2343,6 +2343,7 @@
    "part": 4,
    "shared": true,
    "travels": "style",
+   "needs": "font",
    "since": "2.1.1",
    "earlier": [],
    "tip": "The font for the song text (any installed font).\nTry: a pixel font like Delicatus, or Segoe UI for clean text."
@@ -3648,6 +3649,7 @@
    "part": 4,
    "shared": true,
    "travels": "style",
+   "needs": "font",
    "since": "2.5.0",
    "earlier": [],
    "tip": "Any installed font's name, with Its own look. Empty: the lyrics' font.\nTry: a narrower font for long translations."
@@ -4328,6 +4330,7 @@
    "part": 4,
    "shared": true,
    "travels": "style",
+   "needs": "font",
    "since": "2.5.19",
    "earlier": [],
    "tip": "The tag's font. Empty: the translation's font, as always."
@@ -4600,6 +4603,7 @@
    "part": 4,
    "shared": true,
    "travels": "style",
+   "needs": "font",
    "since": "2.5.19",
    "earlier": [],
    "tip": "The tag's font. Empty: the translation's font, as always."
@@ -5781,6 +5785,7 @@
    "part": 4,
    "shared": true,
    "travels": "style",
+   "needs": "font",
    "since": "2.5.0",
    "earlier": [],
    "tip": "Any installed font's name.\nTry: CozetteVector for the pixel look."
@@ -7796,7 +7801,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "key",
    "since": "2.1.1",
    "earlier": [],
    "tip": "Lets you click or drag along the progress bar to jump in the song.\nTry: On if you want a scrubber on the desktop."
@@ -7821,7 +7826,7 @@
    ],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "key",
    "since": "2.1.1",
    "earlier": [],
    "tip": "How the Seek Apps list is used.\nExcept: click-to-seek works unless one of those apps is running (list your games).\nOnly: click-to-seek works only while one of them is running.\nTry: Except, listing your games, so a click in a game never skips your song."
@@ -7837,7 +7842,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "key",
    "since": "2.1.1",
    "earlier": [],
    "tip": "App names where click-to-seek is turned off (or only on), separated by commas.\nTry: \"obs64, League of Legends\"."
@@ -7883,6 +7888,7 @@
    "part": 1,
    "shared": true,
    "travels": "style",
+   "needs": "font",
    "since": "2.1.1",
    "earlier": [],
    "tip": "The font for the Terminal shape (a fixed-width one).\nTry: Scientifica or Cascadia Mono."
@@ -9319,7 +9325,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "pc",
    "since": "2.3.0",
    "earlier": [],
    "tip": "The folder with the cut-out pictures. Empty looks next to the wallpaper.\nTry: leave empty."
@@ -9335,7 +9341,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "pc",
    "since": "2.3.0",
    "earlier": [],
    "tip": "One cut-out picture to use, with Source set to File.\nTry: a PNG with a transparent background."
@@ -9741,7 +9747,7 @@
    ],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "place",
    "since": "2.5.20",
    "earlier": [],
    "tip": "Which screens' wallpaper moves.\nEvery screen: all of them together.\nThe main screen only: the others stay still, and it costs less.\nTry: The main screen only if other screens hold reference windows."
@@ -11900,7 +11906,7 @@
    ],
    "part": 8,
    "shared": true,
-   "travels": "style",
+   "travels": "key",
    "since": "2.5.21",
    "earlier": [],
    "tip": "A plain click on the visualizer plays or pauses the music. It takes that click, so desktop icons under the visualizer can't be clicked there. None = off (as it always was). With Right Click, set Right-Click Menu to Ctrl + Right-Click or Off so the menu doesn't take it"
@@ -11995,7 +12001,7 @@
    ],
    "part": 8,
    "shared": true,
-   "travels": "style",
+   "travels": "key",
    "since": "2.1.1",
    "earlier": [],
    "tip": "How this menu opens.\nRight-Click: right-click the visualizer.\nCtrl + Right-Click: only with Ctrl held, leaving a plain right-click to the desktop.\nOff: never.\nTry: Right-Click."
@@ -12012,6 +12018,7 @@
    "part": 0,
    "shared": false,
    "travels": "pc",
+   "needs": "font",
    "since": "2.3.0",
    "earlier": [],
    "tip": "The font of the right-click menu, the quick-settings panel and the Style Editor, by its name as Windows lists it (CozetteVector, scientifica, Consolas). Empty uses Tourne's menu font in Tourne Desktop, else Windows' own menu font. A name that isn't installed is ignored"
@@ -12304,7 +12311,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "place",
    "since": "2.3.0",
    "earlier": [],
    "tip": "1-based monitor index for the strip or card; 0 puts it on the visualizer's. Dragging it onto another screen sets this"
@@ -13120,7 +13127,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "key",
    "since": "2.3.0",
    "earlier": [],
    "tip": "Clicking the title opens the app that is playing.\nTry: On."

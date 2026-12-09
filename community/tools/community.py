@@ -14,8 +14,9 @@ hardware choices can never come in through here.
 
 A full style (a full=1 line) carries every setting that travels with a style (the settings list's "travels" field is
 "style"), whatever its part, plus the lyric animation inlined as anim= lines (the .ttlyrics file's lines, in order).
-Placements ("place") and hotkeys and keys ("key") stay with the person trying it and are set on their own screen, so
-they're left out even if pasted in; what stays on a PC ("pc") never comes in.
+Placements ("place") and hotkeys, keys and click actions ("key") stay with the person trying it, so they're left out
+even if pasted in; what stays on a PC ("pc": devices, folders, files, tokens, hardware) never comes in. Tourne'Table
+never writes any of those from a style, so the person's own keys and paths keep working with the new look.
 """
 import base64, json, os, re, sys
 
@@ -183,7 +184,7 @@ def clean_full(s, keys, quick):
             continue
         if t != "style":
             notes.append({"place": f"`{k}` is where a piece sits, set on your own screen when you try it",
-                          "key": f"`{k}` is a hotkey or key, everyone keeps their own",
+                          "key": f"`{k}` is a hotkey, key or click action, everyone keeps their own",
                           "pc": f"`{k}` stays on each PC (devices, paths, tokens, hardware), left out"}[t])
             continue
         if never_shared(base, v) or PATHISH.search(v) or "\n" in v:
@@ -398,7 +399,8 @@ def cmd_issue(out):
             if c.get("full"):
                 msg[0] = (f"Thanks, @{login}! **{c['name']}** reads fine as a full style: {len(c['values'])} settings"
                           + (f" and its lyric animation ({len(c['anim'])} lines)" if c.get("anim") else "") + ". Placements and "
-                          "keys aren't in it: whoever tries it sets each piece on their own screen and keeps their own keys.")
+                          "keys aren't in it: whoever tries it places each piece on their own screen and keeps their own keys, clicks and "
+                          "paths. Tourne'Table checks it against their PC first and asks about anything it needs, like a font.")
             since = needs_newer(c)
             if since:
                 msg.append(f"\nIt uses settings from Tourne'Table {since}. "

@@ -54,7 +54,7 @@ document.getElementById('get').href = `https://github.com/${REPO}/tree/main/wind
 document.getElementById('share').href = `https://github.com/${REPO}/issues/new?template=share-a-style.md&title=${encodeURIComponent('Setup: ')}`;
 document.getElementById('share').dataset.tip = 'Opens a GitHub issue to share a style (Look, Motion, Extras, as you pick in the Style Editor). Share Mine in Tourne\'Table fills it in for you.';
 document.getElementById('get').dataset.tip = 'Tourne\'Table, the desktop audio visualizer, for Windhawk. Also built into Tourne Desktop.';
-document.getElementById('sharefull').dataset.tip = 'Opens a GitHub issue to share your whole look as a full style, its lyric animation included. Where your pieces sit, your keys and anything tied to your PC are left out.';
+document.getElementById('sharefull').dataset.tip = 'Opens a GitHub issue to share your whole look as a full style, its lyric animation included.\nLeft out, and never written on anyone\'s PC: where your pieces sit, your hotkeys, keys and click actions, and anything tied to your PC (devices, folders, files, tokens, hardware).\nWhoever tries it keeps all of theirs, so their keys and paths keep working with your look. Tourne\'Table checks your style against their PC first and asks about anything it needs, like a font they don\'t have.';
 document.getElementById('sharefull').href = `https://github.com/${REPO}/issues/new?template=share-a-full-style.md&title=${encodeURIComponent('Full style: ')}`;
 
 function parse(text) {
@@ -137,7 +137,13 @@ function changes(body, s, X) {
   body.appendChild(d);
   if (s.full) {
     const n = document.createElement('div'); n.className = 'fullnote';
-    n.textContent = 'Full style: you place each piece on your own screen and keep your own keys. Tourne\'Table backs up your setup first, so you can put yours back.';
+    n.textContent = 'Full style: you keep your own keys, clicks, paths and devices, and place each piece on your own screen. Tourne\'Table backs up your setup first, so you can put yours back.';
+    const fonts = [...new Set(X.rows.filter(x => x.set && x.r.needs === 'font' && x.v).map(x => x.v))];
+    if (fonts.length) {
+      const f = document.createElement('div'); f.className = 'changes'; f.textContent = 'May ask you for: ' + fonts.map(v => 'the font ' + v).join(', ');
+      f.dataset.tip = 'This style names fonts. If one isn\'t installed on your PC, Tourne\'Table asks before it applies: use the closest one you have, pick a font, or keep yours.';
+      body.appendChild(f);
+    }
     body.appendChild(n);
   }
 }
@@ -926,7 +932,7 @@ function draw(card, t) {
 function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1600); }
 const b64 = text => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
 
-const TRY_TIP_AFTER = '\nTourne\'Table asks before anything changes, keeps a full backup of your setup, then opens "Set up this style for your screen": each piece starts in the middle of your main screen and you drag it into place, use your old spot, or keep an attached piece attached or pop it out. Put mine back undoes all of it, any time, from Backups.';
+const TRY_TIP_AFTER = '\nTourne\'Table asks before anything changes and keeps a full backup of your setup. Your hotkeys, keys, clicks, paths and devices stay as they are.\nThen "Set up this style for your screen" opens. At the top, "Needs from you" lists anything the style needs from your PC (a font you don\'t have, an effect your renderer can\'t draw, a piece it turns off that you use), each with a fix. Below, each piece starts in the middle of your main screen: drag it into place, use your old spot, or keep an attached piece attached or pop it out.\nPut mine back undoes all of it, any time, from Backups.';
 const TRY_TIP_OFF = 'Sends this style to Tourne\'Table on this PC to try it on your screen.\nTourne\'Table isn\'t answering: turn on Interaction > "Styles page can send me styles" in Tourne\'Table (off by default; it listens only on this PC, and only to this page).' + TRY_TIP_AFTER;
 const TRY_TIP_WINDHAWK = 'Sends this style to Tourne\'Table in Windhawk on this PC.' + TRY_TIP_AFTER;
 const TRY_TIP_DESKTOP = 'Sends this style to Tourne Desktop on this PC.' + TRY_TIP_AFTER;
@@ -951,7 +957,7 @@ function card(entry, text) {
   add('div', 'about', entry.about);
   const tags = add('div', 'tags');
   const TAG_TIPS = {
-    'full style': 'Every setting of this look, its lyric animation included. Never where the pieces sit or anyone\'s keys: you place each piece on your own screen, and Tourne\'Table backs up your setup first.',
+    'full style': 'Every setting of this look, its lyric animation included.\nYours stay as they are: where your pieces sit, your hotkeys, keys and clicks, your devices, folders and files. The style never writes them.\nTourne\'Table backs up your setup, checks the style against your PC, asks about anything it needs, then you place each piece.',
     'lyric animation': 'This style brings its own lyric animation (how the lyric lines come in, are sung and leave). See its lyrics plays it.',
     look: 'Look: colours, shape, bars, glow, glass and the rest of how it looks.', motion: 'Motion: how the bars react to the sound (sensitivity, smoothing, rise and fall).',
     extras: 'Extras: lyrics, the media strip or card, progress bar, Bass Line and Depth.', place: 'Place: where the pieces sit. Shared only by older styles; a full style never carries it.',

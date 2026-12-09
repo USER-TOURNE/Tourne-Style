@@ -14,8 +14,9 @@ Paste the text of your full style here (it starts with: Tourne'Table setup 1, an
 ```
 
 A full style carries every setting that makes your look: the visualizer, the Glass Frame and its reflections, the lyrics
-and their animation, the media strip, the panels' colours. It never carries where your pieces sit, your hotkeys and keys,
-or anything tied to your PC (devices, folders, keys and tokens). Whoever tries it places each piece on their own screen,
-and Tourne'Table keeps a full backup of their setup first, so they can always put theirs back.
+and their animation, the media strip, the panels' colours. It never carries where your pieces sit, your hotkeys, keys and
+click actions, or anything tied to your PC (devices, folders, files, keys and tokens). Whoever tries it keeps all of
+theirs, so their own keys and paths work with your look. Tourne'Table backs up their setup, checks your style against
+their PC and asks about anything it needs (like a font they don't have), then they place each piece on their own screen.
 
 By sharing, you let people use and change your style under [CC BY-NC-SA 4.0](../../LICENSE-CC-BY-NC-SA-4.0.txt): with credit to you, not for sale, and shared the same way. It stays yours.
