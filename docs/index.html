@@ -292,13 +292,31 @@ function look(s) {
   };
 }
 
-// A made-up wallpaper for glass previews (dusk sky, clouds, a ridge, a few lights), drawn once per size.
+// A made-up wallpaper for glass previews (dusk sky, clouds, a ridge, a few lights), drawn once per size. In the Style
+// Editor the Table hands over your own wallpaper (small, as a picture), and the glass bends that instead.
+let WALL_IMG = null;
+if (HOST) {
+  HOST.addEventListener('message', e => {
+    const u = e.data && e.data.wall;
+    if (typeof u !== 'string' || !u.startsWith('data:image/jpeg;base64,')) return;
+    const im = new Image();
+    im.onload = () => { WALL_IMG = im; walls.clear(); cards.forEach(c => c.drawn = false); };
+    im.src = u;
+  });
+  HOST.postMessage('wall');
+}
 const walls = new Map();
 function wallpaper(W, H, dpr) {
   const key = `${W}x${H}x${dpr}`;
   if (walls.has(key)) return walls.get(key);
   const c = document.createElement('canvas'); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
   const x = c.getContext('2d'); x.scale(dpr, dpr);
+  if (WALL_IMG) {  // (yours, in the Style Editor: filling the card as it fills the screen)
+    const s = Math.max(W / WALL_IMG.width, H / WALL_IMG.height), w = WALL_IMG.width * s, h = WALL_IMG.height * s;
+    x.drawImage(WALL_IMG, (W - w) / 2, (H - h) / 2, w, h);
+    walls.set(key, c);
+    return c;
+  }
   const sky = x.createLinearGradient(0, 0, 0, H);
   sky.addColorStop(0, '#1d3a52'); sky.addColorStop(.4, '#4d6f8a'); sky.addColorStop(.7, '#d99590'); sky.addColorStop(.88, '#f2b38a'); sky.addColorStop(1, '#5a3a48');
   x.fillStyle = sky; x.fillRect(0, 0, W, H);
