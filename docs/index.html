@@ -848,7 +848,7 @@ function frameCard(c, E) {
 }
 
 // The Oscilloscope as Tourne'Table works it out (2.6.0): its Test Signals made the same way (the same notes, waves,
-// timing and fall, at 48 kHz; a card whose style picks none plays Stereo Beat in place of music), then the Table's own
+// timing and fall, at 48 kHz; a card whose style picks none plays Soft Chords over Deep Bass in place of music), then the Table's own
 // steps: time window, Bass Focus, trigger and level, a peak per point, vertical gain, ballistics, and the drawing in
 // Time or Stereo XY with the graticule, phosphor, second line, edge fade and beat flash.
 const SCOPE_RATE = 48000, SCOPE_N = 256, SCOPE_RING = 8192 * 4;
@@ -871,7 +871,29 @@ const SCOPE_TUNES = {
 };
 const scopeLoops = new Map();
 function scopeLoop(id) {
-  if (!SCOPE_TUNES[id]) id = 'stereo-beat';
+  // (A style with no Test Signal is shown on music: Stereo Beat's plucks alone start at a quarter of full scale and die
+  // within a beat, which through a style's Damping drew a flat line. In its place, Soft Chords over Deep Bass, steady and
+  // at a music-like level (peaks at 80%), so a Bass Focus has bass to find too.)
+  if (!SCOPE_TUNES[id]) {
+    if (scopeLoops.has('music')) return scopeLoops.get('music');
+    // (held notes, a bar each: Deep Bass's A, D, E, C, a triangle, the louder, as in most music, so the trigger has
+    // one note to lock on; over it Soft Chords' triad an octave up, quieter, the right a little wider)
+    const rate = SCOPE_RATE, bar = rate, bass = [55, 73.42, 82.41, 65.41], loop = bass.length * bar;
+    const L = new Float32Array(loop), R = new Float32Array(loop);
+    let pk = 1e-6;
+    for (let i = 0; i < loop; i++) {
+      const n = Math.floor(i / bar), t = i / rate, f = bass[n], into = i % bar, env = Math.min(1, into / 480, (bar - into) / 480);
+      const tri = p => 1 - 4 * Math.abs((p % 1) - 0.5);
+      const low = tri(f * t), ch = Math.sin(2 * Math.PI * f * 4 * t) + Math.sin(2 * Math.PI * f * 5 * t) + Math.sin(2 * Math.PI * f * 6 * t);
+      const ch2 = Math.sin(2 * Math.PI * f * 4.01 * t) + Math.sin(2 * Math.PI * f * 5.02 * t) + Math.sin(2 * Math.PI * f * 6 * t + 0.6);
+      L[i] = env * (low + 0.12 * ch); R[i] = env * (low + 0.12 * ch2);
+      pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
+    }
+    for (let i = 0; i < loop; i++) { L[i] *= 0.8 / pk; R[i] *= 0.8 / pk; }
+    const out = { L, R, loop };
+    scopeLoops.set('music', out);
+    return out;
+  }
   if (scopeLoops.has(id)) return scopeLoops.get(id);
   const [notes, lw, rw, ratio, iv, dur] = SCOPE_TUNES[id], rate = SCOPE_RATE;
   const loop = Math.max(1, Math.floor(notes.length * iv * rate / 1000)), len = Math.floor(dur * rate);
@@ -1039,7 +1061,10 @@ function draw(card, t) {
   const laneRoom = laneOut * k, areaH = fitH - laneRoom, top = pad + (BL && BL.place === 'above' ? laneRoom : 0);
   // (Glass styles are often a screen-wide row of short bars, which at true proportions is a sliver in a
   // card: their heights get at least half the card so the glass shows.)
-  const kh = L.glass ? Math.max(k, Math.min(areaH * 0.5 / L.maxSize, 2)) : k;
+  // (An Oscilloscope the same way, more so: its line is drawn in the bars' height, often a thin strip under 20 px, so
+  // at true size a card showed a flat line. Its height gets at least 70% of the card, so the wave's shape shows.)
+  const kh = L.shape === 'oscilloscope' ? Math.max(k, areaH * 0.7 / L.maxSize)
+    : L.glass ? Math.max(k, Math.min(areaH * 0.5 / L.maxSize, 2)) : k;
   const bw = L.barW * k, gp = L.gap * k, mh = L.maxSize * kh, left = (W - fullW * k) / 2, base = top + areaH;
   if (L.panel) { ctx.fillStyle = css(L.panel); ctx.fillRect(left - 8, base - mh - 8, fullW * k + 16, mh + 16); }
   if (L.edge) { ctx.strokeStyle = css(L.edge); ctx.lineWidth = 1; ctx.strokeRect(left - 7.5, base - mh - 7.5, fullW * k + 15, mh + 15); }
