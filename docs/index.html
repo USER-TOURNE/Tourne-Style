@@ -283,8 +283,18 @@ function look(s) {
       sx: clamp(num(V['appearance.fxShadowX'], 2), -32, 32), sy: clamp(num(V['appearance.fxShadowY'], 3), -32, 32),
       soft: clamp(num(V['appearance.fxShadowSoftness'], 4), 0, 32),
     },
-    panel: panelOn ? rgba(V['background.color'], null) : null,
-    edge: panelOn && V['background.borderSize'] !== '0' ? rgba(V['background.borderColor'], null) : null,
+    // Background: the panel round the bars, its padding (one number, or left, right, top, bottom; below zero pulls a side
+    // in) and corners (one, or top left, top right, bottom right, bottom left), its border a ring just inside its edge.
+    // Blur frosts what's behind it, and behind a card there's only its plain dark, so it shows no change here. Frame
+    // like the taskbar's segments (Tourne Desktop) draws the segments' thin frame round it in place of the border.
+    bg: (() => {
+      const quad = (v, d, neg) => { const r = String(v ?? d).split(/[\s,]+/).filter(Boolean).map(x => num(x, d)).map(x => neg ? x : Math.max(0, x));
+        return r.length >= 4 ? r.slice(0, 4) : [r[0] ?? d, r[0] ?? d, r[0] ?? d, r[0] ?? d]; };
+      const pad = quad(V['background.padding'], 24, true), rad = quad(V['background.cornerRadius'], 14, false);
+      return { on: panelOn, colour: rgba(V['background.color'], [0, 0, 0, 0x60 / 255]), pad, rad, blur: clamp(num(V['background.blur'], 0), 0, 250),
+        border: clamp(num(V['background.borderSize'], 0), 0, 100), borderC: rgba(V['background.borderColor'], [255, 255, 255, 0x40 / 255]),
+        segments: V['background.taskbarFrame'] === '1', centre: V['background.taskbarFrameCentre'] === '1' };
+    })(),
     // Glass Bars (2.3): each bar shows the wallpaper behind it, bent, frosted, tinted with its colour, edge-lit. (Its
     // rows are read when it's off too: they change nothing then, as in the Table.)
     glass: (g => pick('glass', 'glass.enabled') === '1' ? g : null)({
@@ -1263,15 +1273,19 @@ function draw(card, t) {
   const refl = L.reflect > 0 && !L.vertical && A === 'bottom' && (isBars || ['dots', 'led', 'line'].includes(shape));
   // A Bass Line below or above the bars gets its own height and gap in the fit, at the same scale as the bars.
   const BL = L.bassLine, laneOut = BL && (BL.place === 'below' || BL.place === 'above') ? BL.height + BL.gap : 0;
-  const pad = 14, fitH = H - 2 * pad;
+  const pad = 14, fitH = H - 2 * pad, G = L.bg;
   const wall = L.glass ? wallpaper(W, H, dpr) : null;
   if (wall) ctx.drawImage(wall, 0, 0, W, H);
   // The style's real proportions (bar width, gap, height in pixels), scaled to fit the card: the bars' block (Radial a
-  // square twice the bar size across), the lane beside it, the reflection's depth under it.
+  // square twice the bar size across), the panel's padding round it, the lane beside it, the reflection under it (over
+  // the panel's bottom padding).
   const fullW = n * L.barW + (n - 1) * L.gap;
   const boxW = shape === 'radial' ? 2 * L.maxSize : turned ? L.maxSize : fullW, boxH = shape === 'radial' ? 2 * L.maxSize : turned ? fullW : L.maxSize;
-  const k = Math.min((W - 2 * pad) / boxW, fitH / (boxH + laneOut + (refl ? L.maxSize * L.reflect : 0)), 2);
-  const laneRoom = laneOut * k, areaH = fitH - laneRoom - (refl ? L.maxSize * L.reflect * k : 0), top = pad + (BL && BL.place === 'above' ? laneRoom : 0);
+  const framed = G.on || G.segments, [pL, pR, pT, pB] = framed ? G.pad.map(v => Math.max(v, -boxW)) : [0, 0, 0, 0];
+  const above = Math.max(0, pT) + (BL && BL.place === 'above' ? laneOut : 0);
+  const below = Math.max(Math.max(0, pB), refl ? L.maxSize * L.reflect : 0) + (BL && BL.place === 'below' ? laneOut : 0);
+  const k = Math.min((W - 2 * pad) / Math.max(1, boxW + Math.max(0, pL) + Math.max(0, pR)), fitH / (above + boxH + below), 2);
+  const areaH = fitH - (above + below) * k;
   // (Glass styles are often a screen-wide row of short bars, which at true proportions is a sliver in a
   // card: their heights get at least half the card so the glass shows.)
   // (An Oscilloscope the same way, more so: its line is drawn in the bars' height, often a thin strip under 20 px, so
@@ -1279,18 +1293,37 @@ function draw(card, t) {
   const kh = shape === 'oscilloscope' ? Math.max(k, areaH * 0.7 / L.maxSize)
     : L.glass && !turned ? Math.max(k, Math.min(areaH * 0.5 / L.maxSize, 2)) : k;
   const bw = L.barW * k, gp = L.gap * k, mh = L.maxSize * kh, ow = F.lineW * k;
-  // The block on the card (screen): across, its bottom on the area's; turned, in the middle of it.
+  // The block on the card, the whole of it (panel, lane, reflection) in the card's middle.
   const blkW = shape === 'radial' ? boxW * k : turned ? mh : fullW * k, blkH = shape === 'radial' ? boxH * k : turned ? fullW * k : mh;
-  const bx = (W - blkW) / 2, by = turned || shape === 'radial' ? top + (areaH - blkH) / 2 : top + areaH - blkH;
-  const left = turned ? bx : (W - fullW * k) / 2, base = turned ? by + blkH : top + areaH;
-  if (L.panel) { ctx.fillStyle = css(L.panel); ctx.fillRect(bx - 8, by - 8, blkW + 16, blkH + 16); }
-  if (L.edge) { ctx.strokeStyle = css(L.edge); ctx.lineWidth = 1; ctx.strokeRect(bx - 7.5, by - 7.5, blkW + 15, blkH + 15); }
+  const bx = (W - blkW + (Math.max(0, pL) - Math.max(0, pR)) * k) / 2, by = pad + (fitH - (above + below) * k - blkH) / 2 + above * k;
+  const top = by, left = turned ? bx : bx + (blkW - fullW * k) / 2, base = by + blkH;
+  // The panel: the block and its padding, its corners, its colour, then its border (a ring inside its edge) or the
+  // taskbar segments' frame.
+  if (framed) {
+    const r0 = [bx - pL * k, by - pT * k, bx + blkW + pR * k, by + blkH + pB * k];
+    // (a side pulled in past the other is held open to a sliver, as the Table does)
+    for (const [a, b] of [[0, 2], [1, 3]]) if (r0[b] - r0[a] < 1) { const m = (r0[a] + r0[b]) / 2; r0[a] = m - 0.5; r0[b] = m + 0.5; }
+    const pw = r0[2] - r0[0], ph = r0[3] - r0[1], rad = G.rad.map(v => v * k);
+    if (G.on) { ctx.fillStyle = css(G.colour); barPath(ctx, r0[0], r0[1], pw, ph, rad); ctx.fill(); }
+    if (G.segments) {
+      // (the segments' frame as Tourne Desktop paints it for the bar: a thin line in its menus' colours, here Tourne's
+      // green, blooming 4 px out round it)
+      ctx.save(); ctx.shadowColor = 'rgba(100,170,137,0.43)'; ctx.shadowBlur = 4 * k * dpr;
+      ctx.strokeStyle = 'rgba(100,170,137,0.9)'; ctx.lineWidth = Math.max(1, k);
+      barPath(ctx, r0[0] + 0.5, r0[1] + 0.5, pw - 1, ph - 1, rad); ctx.stroke(); ctx.restore();
+    } else if (G.on && G.border > 0 && G.borderC[3] > 0) {
+      const b = Math.min(G.border * k, Math.min(pw, ph) / 2), ring = new Path2D(), fit = (r, w, h) => r.map(v => Math.max(0, Math.min(v, Math.min(w, h) / 2)));
+      ring.roundRect(r0[0], r0[1], pw, ph, fit(rad, pw, ph));
+      ring.roundRect(r0[0] + b, r0[1] + b, pw - 2 * b, ph - 2 * b, fit(rad.map(v => Math.max(0, v - b)), pw - 2 * b, ph - 2 * b));
+      ctx.fillStyle = css(G.borderC); ctx.fill(ring, 'evenodd');
+    }
+  }
   const colAt = (i, fac) => flash(L, barColour(L, i, n, fac, t), S.pulse), colOf = i => colAt(i, S.y[i]);
   const sizeOf = i => (L.idle + S.y[i] * Math.max(0, L.maxSize - L.idle)) * kh;
   // Where the lane goes: below or above the bars (in the room kept for it), along their bottom, or over all of them.
   const lane = () => {
     const lw = fullW * k, gap = BL.gap * k, lh = BL.place === 'cover' ? mh : Math.max(10, BL.height * k);
-    const ly = BL.place === 'below' ? base + gap : BL.place === 'above' ? top - gap - lh : base - lh;
+    const ly = BL.place === 'below' ? base + Math.max(0, pB) * k + gap : BL.place === 'above' ? top - Math.max(0, pT) * k - gap - lh : base - lh;
     bassLane(ctx, BL, t, left, ly, lw, lh, Math.max(1, BL.thick * k));
   };
   // Bloom takes everything past the panel; Glow and Shadow the shapes the Table gives them (bars, caps, dots, LED
