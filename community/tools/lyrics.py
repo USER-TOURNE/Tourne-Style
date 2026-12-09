@@ -212,6 +212,14 @@ def issue_text():
     body = issue.get("body") or ""
     m = re.search(r"```(?:ttlyrics)?\s*\n(.*?)```", body, re.S)
     text = m.group(1) if m else None
+    if text is not None:
+        # The sharer's look lines are part of the share even when they ended up outside the ``` lines (an issue
+        # edited after it was opened, say): they're read from the whole issue, still kept only if clean() takes them.
+        have = set(re.findall(r"(?im)^\s*(look\.[A-Za-z]+)\s*=", text))
+        extra = [l.strip() for l in re.findall(r"(?im)^\s*look\.[A-Za-z]+\s*=.*$", body)
+                 if re.match(r"\s*(look\.[A-Za-z]+)", l).group(1) not in have]
+        if extra:
+            text += "\n" + "\n".join(dict.fromkeys(extra)) + "\n"
     about = ""
     am = re.search(r"(?im)^about:\s*(.+)$", body)
     if am and "one line about" not in am.group(1):
