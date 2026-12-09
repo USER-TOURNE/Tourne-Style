@@ -56,7 +56,7 @@ html.embed ::-webkit-scrollbar-thumb { background: repeating-linear-gradient(to 
 </header>
 <main>
   <div class="grid" id="grid"></div>
-  <p class="note">Previews follow Tourne'Table's own rules: each style's colour mode, bar sizes, LED segments, beat flash, peak hold and rise and fall, played with a test track (8 bars at 128 BPM: a moving bass line, chords, a lead melody and drums, with a build and a drop); an oscilloscope plays the same track as sound at half time, so each shape holds long enough to see, whatever Test Signal the style picks. Album and accent colours stand in for your own, and the media card isn't shown. Glass styles play over the card's plain dark; on your PC the glass bends your own wallpaper. A Glass Frame shows a piece of a 1920 x 1080 screen at its real proportions, drawn the way the Table draws it over a plain dark desktop (on your PC it bends your wallpaper): a window drifts into the glass and back out and a pointer wanders near it, so you can see the glass make way. Point at the card to move the pointer yourself, drag the window, and double-click to let it drift again. The Glass Frame's reflection settings travel with a style, but the preview doesn't draw reflections: on your PC, with Tourne Desktop, the frame reflects your icons, taskbars and windows. A Bass Line follows the same test beat. A style tagged "needs 2.3" uses Tourne'Table 2.3 settings (glass bars, Bass Line, Depth); an older version applies the rest and skips those. Tourne'Table's own Community button opens this page. Animate switches between every preview moving at once and only the one under the pointer (tap one on a touch screen); it's remembered on this browser. A full style carries every setting of its look, its lyric animation included, but never where the pieces sit or anyone's keys: you place each piece on your own screen, and Tourne'Table keeps a full backup of yours first.</p>
+  <p class="note">Previews follow Tourne'Table's own rules: each style's colour mode, bar sizes, LED segments, beat flash, peak hold and rise and fall, played with a test track (8 bars at 128 BPM: a moving bass line, chords, a lead melody and drums, with a build and a drop); an oscilloscope plays the same track as sound in slow motion (half speed), so each shape holds long enough to see, whatever Test Signal the style picks. Album and accent colours stand in for your own, and the media card isn't shown. Glass styles play over the card's plain dark; on your PC the glass bends your own wallpaper. A Glass Frame shows a piece of a 1920 x 1080 screen at its real proportions, drawn the way the Table draws it over a plain dark desktop (on your PC it bends your wallpaper): a window drifts into the glass and back out and a pointer wanders near it, so you can see the glass make way. Point at the card to move the pointer yourself, drag the window, and double-click to let it drift again. The Glass Frame's reflection settings travel with a style, but the preview doesn't draw reflections: on your PC, with Tourne Desktop, the frame reflects your icons, taskbars and windows. A Bass Line follows the same test beat. A style tagged "needs 2.3" uses Tourne'Table 2.3 settings (glass bars, Bass Line, Depth); an older version applies the rest and skips those. Tourne'Table's own Community button opens this page. Animate switches between every preview moving at once and only the one under the pointer (tap one on a touch screen); it's remembered on this browser. A full style carries every setting of its look, its lyric animation included, but never where the pieces sit or anyone's keys: you place each piece on your own screen, and Tourne'Table keeps a full backup of yours first.</p>
 </main>
 <footer><span class="blk">&#9635;</span> Part of <a id="repo" href="#">Tourne'Style</a>. Styles are shared by their authors; the bot keeps only the settings Tourne'Table itself shares. <a href="https://discord.gg/5JsHEMBxvY">Discord</a> Type: <a href="fonts/OFL.txt">Departure Mono</a> by Helena Zhang (SIL OFL 1.1).</footer>
 <div class="toast" id="toast">Copied. Paste it in the Style Editor.</div>
@@ -913,8 +913,9 @@ function frameCard(c, E) {
 // steps: time window, Bass Focus, trigger and level, a peak per point, vertical gain, ballistics, and the drawing in
 // Time or Stereo XY with the graticule, phosphor, second line, edge fade and beat flash.
 const SCOPE_RATE = 48000, SCOPE_N = 256, SCOPE_RING = 8192 * 4;
-// (a scope card plays the track at half time, the same notes held twice as long: at the bars' pace its shape changed
-// four times a second, too quick to see how a sound looks. Tourne, 2026-12-09)
+// (a scope card plays in slow motion, at half speed: the same sound, its notes held twice as long and a Free trigger's
+// slide halved. At full speed its shape changed four times a second, too quick to see how a sound looks. Tourne,
+// 2026-12-09)
 const SCOPE_PACE = 0.5;
 // [notes, left wave, right wave, right ratio, interval ms, duration s]; waves: 0 sine, 1 triangle, 2 square, 3 sawtooth
 const SCOPE_TUNES = {
@@ -940,7 +941,7 @@ function scopeLoop(id) {
   // the trigger's look back at a short Window.)
   if (!SCOPE_TUNES[id]) {
     if (scopeLoops.has('music')) return scopeLoops.get('music');
-    const rate = SCOPE_RATE, loop = Math.round(PHRASE / SCOPE_PACE * rate);
+    const rate = SCOPE_RATE, loop = Math.round(PHRASE * rate);
     const L = new Float32Array(loop), R = new Float32Array(loop);
     // (every voice is a harmonic k of the bass's own phase, so it all repeats with the bass note. The voices above it
     // ride on the bass's level and are kept small enough (their k x level adds up to under the bass's) that each bass
@@ -957,7 +958,7 @@ function scopeLoop(id) {
       return amp * (h(1, 0) + top);
     };
     for (let i = 0; i < loop; i++) {
-      const g = groove(i / rate * SCOPE_PACE);
+      const g = groove(i / rate);
       ph += g.bassF / rate; ph -= Math.floor(ph);
       L[i] = mix(g, 0); R[i] = mix(g, 0.8);
       pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
@@ -1060,7 +1061,7 @@ const PHOSPHOR = { green: [[0, 255, 102], [0, 180, 216]], cyan: [[0, 242, 254], 
 // The line: Tourne'Table's ballistics on the trace (Ease at the Damping rate per frame at the style's Target FPS, Fast
 // Out Slow Back, Hold), then drawn into the block (left, top, width, height px) at scale k.
 function drawScope(ctx, L, S, t, left, top, w, h, k) {
-  const P = L.scope, N = SCOPE_N, snap = scopeTrace(P, t);
+  const P = L.scope, N = SCOPE_N, snap = scopeTrace(P, t * SCOPE_PACE);  // (in slow motion)
   // (the line starts as the first trace, not flat: a card still till hovered shows its one frame, and with Damping the
   // ease from zero drew a flat line there)
   if (!S.sd) { S.sd = Float32Array.from(snap.ys); S.sd2 = Float32Array.from(snap.xs); S.st = t; S.taken = t; }
