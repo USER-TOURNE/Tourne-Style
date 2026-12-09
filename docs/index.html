@@ -36,7 +36,7 @@
 </header>
 <main>
   <div class="grid" id="grid"></div>
-  <p class="note">Previews follow Tourne'Table's own rules: each style's colour mode, bar sizes, LED segments, beat flash, peak hold and rise and fall, played with a test beat (120 BPM). Album and accent colours stand in for your own, and the media card isn't shown. Glass styles play over a made-up wallpaper; on your PC the glass bends your own. A Glass Frame shows a piece of a 1920 x 1080 screen at its real proportions, drawn the way the Table draws it: a window drifts into the glass and back out and a pointer wanders near it, so you can see the glass make way. Point at the card to move the pointer yourself, drag the window, and double-click to let it drift again. A Bass Line follows the same test beat. A style tagged "needs 2.3" uses Tourne'Table 2.3 settings (glass bars, Bass Line, Depth); an older version applies the rest and skips those. Tourne'Table's own Community button opens this page.</p>
+  <p class="note">Previews follow Tourne'Table's own rules: each style's colour mode, bar sizes, LED segments, beat flash, peak hold and rise and fall, played with a test beat (120 BPM). Album and accent colours stand in for your own, and the media card isn't shown. Glass styles play over a made-up wallpaper; on your PC the glass bends your own. A Glass Frame shows a piece of a 1920 x 1080 screen at its real proportions, drawn the way the Table draws it over a plain dark desktop (on your PC it bends your wallpaper): a window drifts into the glass and back out and a pointer wanders near it, so you can see the glass make way. Point at the card to move the pointer yourself, drag the window, and double-click to let it drift again. Reflections aren't part of a shared style, so they don't show here: used with Tourne Desktop, the Glass Frame also reflects your icons, taskbars and windows. A Bass Line follows the same test beat. A style tagged "needs 2.3" uses Tourne'Table 2.3 settings (glass bars, Bass Line, Depth); an older version applies the rest and skips those. Tourne'Table's own Community button opens this page.</p>
 </main>
 <footer><span class="blk">&#9635;</span> Part of <a id="repo" href="#">Tourne'Style</a>. Styles are shared by their authors; the bot keeps only the settings Tourne'Table itself shares. <a href="https://discord.gg/5JsHEMBxvY">Discord</a> Type: <a href="fonts/OFL.txt">Departure Mono</a> by Helena Zhang (SIL OFL 1.1).</footer>
 <div class="toast" id="toast">Copied. Paste it in the Style Editor.</div>
@@ -627,7 +627,8 @@ function frameGL() {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); return t; };
   FG.wall = tex(0);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, wallpaper(SCR_W / 2, SCR_H / 2, 1));
+  // (behind the glass: the cards' own plain dark, as every other preview has, not a painted wallpaper)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([12, 20, 23, 255]));
   FG.data = tex(1);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   for (const n of ['uWall', 'uData', 'uOrigin', 'uView', 'uCanvas', 'fFrameRect', 'fFrame', 'fFrame2', 'fFrame3', 'fFrame4', 'fFrameTint', 'fFrameGlow', 'fFrameHi',
