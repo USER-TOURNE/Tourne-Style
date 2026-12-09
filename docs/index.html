@@ -1853,6 +1853,174 @@ function drawScope(ctx, L, S, t, left, top, w, h, k, under = ctx) {
   if (!xy && P.chans === 'both') stroke(S.sd2, col2);
 }
 
+// ---- The styles' shapes, as Tourne'Table draws them (LinePrim, BloomPrim, GonioPrim, SpecPrim, VuPrim, SparkPrim) ----
+// Line Spectrum: a Catmull-Rom curve through the bar tops (each bar's middle), filled down to the base at 35% (fainter
+// toward the base), lit along its edge (Bar Width x 0.2, at least 1.5 px) with a 5 px glow; each piece of it in its bar's
+// colour. x0, base: the block's left and bottom, card px; k its scale.
+function drawLine(ctx, L, S, colAt, x0, base, k, kh) {
+  const n = L.bars; if (n < 2) return;
+  const range = Math.max(0, L.maxSize - L.idle), val = i => (L.idle + Math.max(0, S.y[Math.max(0, Math.min(n - 1, i))]) * range) * kh;
+  const along = u => x0 + u * (L.barW + L.gap) * k + L.barW * k / 2, end = x0 + (n * (L.barW + L.gap) - L.gap) * k, mh = L.maxSize * kh;
+  const cr = (p0, p1, p2, p3, t) => 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
+  const ew = Math.max(1.5, L.barW * 0.2) * k, glow = 5 * k;
+  for (let seg = 0; seg + 1 < n; seg++) {
+    const p = [val(seg - 1), val(seg), val(seg + 1), val(seg + 2)];
+    for (let j = 0; j < 4; j++) {
+      const t0 = j / 4, t1 = (j + 1) / 4, v0 = Math.min(mh, Math.max(0, cr(...p, t0))), v1 = Math.min(mh, Math.max(0, cr(...p, t1)));
+      let u0 = along(seg + t0), u1 = along(seg + t1);
+      if (seg === 0 && j === 0) u0 = x0;
+      if (seg + 2 === n && j === 3) u1 = end;
+      const c = colAt(seg + (t0 >= 0.5 ? 1 : 0), S.y[seg]), y0 = base - v0, y1 = base - v1;
+      const g = ctx.createLinearGradient(0, Math.min(y0, y1), 0, base);
+      g.addColorStop(0, css(c, 0.35)); g.addColorStop(1, css(c, 0.35 * 0.15));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(u0, base); ctx.lineTo(u0, y0); ctx.lineTo(u1, y1); ctx.lineTo(u1, base); ctx.closePath(); ctx.fill();
+      ctx.save(); ctx.shadowColor = css(c, 0.4); ctx.shadowBlur = glow * BLUR; ctx.strokeStyle = css(c); ctx.lineWidth = ew; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(u0, y0); ctx.lineTo(u1, y1); ctx.stroke(); ctx.restore();
+    }
+  }
+}
+// Polar Bloom: Radial's bars joined into one filled flower, a wedge per bar from the middle to its tip and the next one's,
+// filled 20% at the middle to 75% at the tips, its outer edge drawn solid (Bar Width x 0.35, at least 1 px).
+function drawBloom(ctx, L, S, colAt, cx, cy, r0, k, kh) {
+  const n = L.bars; if (n < 3) return;
+  const range = Math.max(0, L.maxSize - L.idle), len = i => (L.idle + Math.max(0, S.y[i]) * range) * kh, rim = Math.max(1, L.barW * 0.35 * k);
+  const tip = i => { const a = i / n * Math.PI * 2 - Math.PI / 2, r = r0 + len(i); return [cx + Math.cos(a) * r, cy + Math.sin(a) * r, r]; };
+  for (let i = 0; i < n; i++) {
+    const [ax, ay, ri] = tip(i), [bx, by] = tip((i + 1) % n), c = colAt(i, S.y[i]);
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(1, ri));
+    g.addColorStop(0, css(c, 0.2)); g.addColorStop(1, css(c, 0.75));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ax, ay); ctx.lineTo(bx, by); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = css(c); ctx.lineWidth = rim; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+  }
+}
+// The line's colour for the Goniometer (the Table's ScopeColor): the Colour Mode's one colour, Multiband's tint, the flash.
+function lineColour(L, S, t) {
+  let col = L.mode === 'gradient' || L.mode === 'tourne' ? lerp(L.g1, L.g2, 0.5) : L.mode === 'rainbow' ? hsv((t * L.rainbowSpeed) % 360, 0.85, 1, L.c1[3]) : L.c1;
+  if (L.scope.multiband) {
+    const z = [0, 0, 0], zc = [0, 0, 0];
+    S.b.forEach((v, i) => { z[S.bands[i].zone] += v; zc[S.bands[i].zone]++; });
+    for (let j = 0; j < 3; j++) z[j] /= Math.max(1, zc[j]);
+    const tot = z[0] + z[1] + z[2];
+    col = tot > 0.001 ? [(255 * z[0] + 120 * z[1] + 90 * z[2]) / tot, (90 * z[0] + 220 * z[1] + 180 * z[2]) / tot, (60 * z[0] + 90 * z[1] + 255 * z[2]) / tot, col[3]] : [120, 220, 90, col[3]];
+  }
+  return flash(L, col, S.pulse);
+}
+// The test track's own stereo sound since the last frame (the one the oscilloscope plays, at full speed here), at the
+// style's Input Gain; the track is set about 20 dB under full scale, as music sits on a VU meter.
+function stereoSince(L, card, t) {
+  const T = scopeLoop('music'), rate = SCOPE_RATE, head = Math.floor(t * rate), from = card.sh == null || head - card.sh > rate / 4 || head < card.sh ? head - Math.round(rate / 60) : card.sh;
+  card.sh = head;
+  if (!T.gain) { let ms = 0; for (let i = 0; i < T.loop; i += 7) ms += T.L[i] * T.L[i]; T.gain = 0.1 / Math.sqrt(ms / Math.ceil(T.loop / 7)); }
+  const g = T.gain * Math.pow(10, L.an.inputDb / 20), at = i => ((i % T.loop) + T.loop) % T.loop, out = [];
+  for (let i = from; i < head; i++) out.push(T.L[at(i)] * g, T.R[at(i)] * g);
+  return out;
+}
+// Goniometer: each sample a dot at (side, mid) x sqrt 2, within 0.85 of the bar size, this frame's and the five before it
+// fading by 0.55 each; under it the correlation bar, its marker from -1 to +1.
+function drawGonio(ctx, L, S, card, t, cx, cy, k) {
+  const xy = stereoSince(L, card, t), hist = card.gh || (card.gh = []), pts = [];
+  let lr = 0, ll = 0, rr = 0;
+  const n = xy.length / 2, step = Math.max(1, Math.floor(n / 512));
+  for (let i = 0; i < n; i++) { const l = xy[2 * i], r = xy[2 * i + 1]; lr += l * r; ll += l * l; rr += r * r; if (i % step === 0) pts.push((l - r) / 2, (l + r) / 2); }
+  hist.unshift(pts); hist.length = Math.min(hist.length, 6);
+  if (ll > 0 && rr > 0) card.corr = (card.corr ?? 1) + (lr / Math.sqrt(ll * rr) - (card.corr ?? 1)) * 0.2;
+  const R = L.maxSize * 0.85 * k, dot = Math.max(0.75, L.barW * 0.2) * k, col = lineColour(L, S, t);
+  let a = 1;
+  for (const h of hist) {
+    ctx.fillStyle = css(col, a * 0.85);
+    for (let i = 0; i + 1 < h.length; i += 2) {
+      const x = cx + Math.max(-1, Math.min(1, h[i] * Math.SQRT2)) * R, y = cy - Math.max(-1, Math.min(1, h[i + 1] * Math.SQRT2)) * R;
+      ctx.beginPath(); ctx.arc(x, y, dot, 0, 7); ctx.fill();
+    }
+    a *= 0.55;
+  }
+  const ch = Math.max(2, 3) * k, y0 = cy + L.maxSize * 0.92 * k - ch;
+  ctx.fillStyle = css(col, 0.25); roundRect(ctx, cx - R, y0, 2 * R, ch, ch / 2);
+  const mx = cx + Math.max(-1, Math.min(1, card.corr ?? 1)) * R, hw = Math.max(1.5, ch / 2);
+  ctx.fillStyle = css(col); roundRect(ctx, mx - hw, y0 - 1, hw * 2, ch + 2, hw);
+}
+// VU Needles: two meters (left, right) side by side, each 1.5 x the bar size wide: a face, the scale's marks from -20 to
+// +3 VU (red past 0), the arc, the needle in the bars' colour (with the flash) moving as a real VU's (99% in 300 ms,
+// 1.5% overshoot), the pivot and a peak LED (lit at -3 dBFS, 0.6 s to go out).
+function drawVu(ctx, L, S, card, t, x0, y0, k) {
+  const xy = stereoSince(L, card, t), V = card.vu || (card.vu = { pos: [-0.03, -0.03], vel: [0, 0], led: [0, 0], t: t });
+  const dt = Math.min(0.1, Math.max(0, t - V.t)); V.t = t;
+  const ms = [0, 0], pk = [0, 0], n = xy.length / 2;
+  for (let i = 0; i < n; i++) for (let c = 0; c < 2; c++) { const v = xy[2 * i + c]; ms[c] += v * v; pk[c] = Math.max(pk[c], Math.abs(v)); }
+  for (let c = 0; c < 2; c++) {
+    const inp = n ? Math.max(-0.03, Math.min(1.08, (Math.sqrt(ms[c] / n) * 7.943 - 0.1) / (1.41254 - 0.1))) : 0;
+    if (pk[c] >= 0.708) V.led[c] = 1;
+    const steps = Math.max(1, Math.ceil(dt / 0.002)), h = dt / steps;
+    for (let s = 0; s < steps; s++) { const a = 13.1 * 13.1 * (inp - V.pos[c]) - 2 * 0.8 * 13.1 * V.vel[c]; V.vel[c] += a * h; V.pos[c] += V.vel[c] * h; }
+    V.pos[c] = Math.max(-0.04, Math.min(1.1, V.pos[c])); V.led[c] = Math.max(0, V.led[c] - dt / 0.6);
+  }
+  const w = L.maxSize * 1.5 * k, h = L.maxSize * k, gap = 8 * k, vuPos = db => (Math.pow(10, db / 20) - 0.1) / (1.41254 - 0.1), zero = vuPos(0);
+  const ink = [235, 235, 230, 0.85], red = [255, 69, 59, 0.95], marks = [-20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3], lw = Math.max(0.6, h * 0.008);
+  const line = (x1, y1, x2, y2, wd, c) => { ctx.strokeStyle = css(c); ctx.lineWidth = wd; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+  for (let m = 0; m < 2; m++) {
+    const ox = x0 + m * (w + gap), pvx = ox + w / 2, pvy = y0 + h * 0.9, R = h * 0.68, ang = p => (-48 + 96 * p) * Math.PI / 180;
+    ctx.fillStyle = 'rgba(13,13,15,0.6)'; roundRect(ctx, ox, y0, w, h, h * 0.08);
+    marks.forEach((db, j) => { const a = ang(vuPos(db)), r0 = j === 0 || j === 7 ? R * 0.84 : R * 0.9; line(pvx + Math.sin(a) * r0, pvy - Math.cos(a) * r0, pvx + Math.sin(a) * R, pvy - Math.cos(a) * R, lw * 2, db > 0 ? red : ink); });
+    for (let j = 0; j < 16; j++) {
+      const t0 = j / 16, t1 = (j + 1) / 16, hot = (t0 + t1) / 2 > zero, ra = R * 0.9;
+      line(pvx + Math.sin(ang(t0)) * ra, pvy - Math.cos(ang(t0)) * ra, pvx + Math.sin(ang(t1)) * ra, pvy - Math.cos(ang(t1)) * ra, (hot ? lw * 1.8 : lw) * 2, hot ? red : ink);
+    }
+    const a = ang(V.pos[m]), col = flash(L, L.c1, S.pulse);
+    line(pvx + Math.sin(a) * R * 0.12, pvy - Math.cos(a) * R * 0.12, pvx + Math.sin(a) * R * 1.02, pvy - Math.cos(a) * R * 1.02, Math.max(0.8, h * 0.012) * 2, [col[0], col[1], col[2], 1]);
+    const pr = h * 0.05; ctx.fillStyle = 'rgb(64,64,69)'; ctx.beginPath(); ctx.arc(pvx, pvy, pr, 0, 7); ctx.fill();
+    const lr = h * 0.045; ctx.fillStyle = css([255, 46, 31, 0.18 + 0.82 * V.led[m]]); ctx.beginPath(); ctx.arc(ox + w - h * 0.12, y0 + h * 0.12, lr, 0, 7); ctx.fill();
+  }
+}
+// Spectrogram: a row of the bars' levels every 1/60 s, one row per pixel of the bar size, newest at the top; in the
+// heat colours (black, violet, red, orange, pale yellow) with Solid, else Gradient Colour 1 to 2; beside it the legend,
+// its quarters ticked and numbered in dB (Display Floor to Ceiling).
+function specColour(L, v) {
+  v = Math.max(0, Math.min(1, v));
+  const stops = [[0, 0, 0], [64, 5, 115], [217, 38, 89], [255, 153, 26], [255, 255, 217]];
+  let c;
+  if (L.mode !== 'solid') c = lerp(L.g1, L.g2, v);
+  else { const q = Math.min(3, Math.floor(v * 4)), f = v * 4 - q; c = [...lerp([...stops[q], 1], [...stops[q + 1], 1], f)]; }
+  return [c[0], c[1], c[2], Math.min(1, v * 2.5) * L.c1[3]];
+}
+function drawSpectro(ctx, L, S, card, t, x0, y0, w, h, k) {
+  const n = L.bars, rows = Math.max(1, Math.min(256, Math.round(L.maxSize))), Sp = card.spec || (card.spec = { rows: [], acc: 0, t });
+  const dt = Math.min(0.2, Math.max(0, t - Sp.t)); Sp.t = t; Sp.acc += dt * 60;
+  let add = Math.min(8, Math.floor(Sp.acc)); Sp.acc -= add;
+  if (!Sp.rows.length) add = 1;
+  for (let r = 0; r < add; r++) Sp.rows.unshift(Array.from(S.y));
+  Sp.rows.length = Math.min(Sp.rows.length, rows);
+  const cw = w / n, rh = h / rows;
+  Sp.rows.forEach((row, r) => { for (let i = 0; i < n; i++) { const c = specColour(L, row[i]); if (c[3] <= 0.004) continue; ctx.fillStyle = css(c); ctx.fillRect(x0 + i * cw, y0 + r * rh, cw + 0.4, rh + 0.4); } });
+  const lx = x0 + w + 3 * k, lw = 6 * k;
+  for (let y = 0; y < h; y++) { const c = specColour(L, 1 - y / h); ctx.fillStyle = css([c[0], c[1], c[2], Math.max(c[3], 0.35)]); ctx.fillRect(lx, y0 + y, lw, 1.2); }
+  const px = Math.max(6, Math.min(12, L.maxSize * 0.09)) * k;
+  ctx.font = fontOf(px, 'Segoe UI'); ctx.textBaseline = 'middle';
+  for (let q = 0; q <= 4; q++) {
+    const y = y0 + h * (1 - q / 4); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(lx, Math.min(y0 + h - 1, Math.max(y0, y - 0.5)), lw, 1);
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillText(String(Math.round(L.an.floor + q / 4 * (L.an.ceil - L.an.floor))), lx + lw + 3 * k, y);
+  }
+}
+// Particles' sparks: on each beat 18 leave the tops of the louder bars, thrown no higher than the bar size, falling
+// back under gravity (900 px/s²) over 1.1 s, each in its bar's colour. Simulated in the style's own px.
+function stepSparks(L, S, card, t) {
+  const P = card.sparks || (card.sparks = { list: [], last: 0, t, rng: 2463534242 });
+  const dt = Math.min(0.1, Math.max(0, t - P.t)); P.t = t;
+  const rnd = () => { P.rng ^= P.rng << 13; P.rng >>>= 0; P.rng ^= P.rng >>> 17; P.rng ^= P.rng << 5; P.rng >>>= 0; return (P.rng & 0xFFFFFF) / 16777216; };
+  const n = L.bars, G = 900, top = L.anchor === 'top', range = Math.max(0, L.maxSize - L.idle);
+  if (S.pulse > P.last + 0.3 && n > 0) {
+    for (let q = 0; q < 18 && P.list.length < 512; q++) {
+      let i = Math.min(n - 1, Math.floor(rnd() * n));
+      for (let tr = 0; tr < 4 && S.y[i] < 0.25; tr++) i = Math.min(n - 1, Math.floor(rnd() * n));
+      const len = L.idle + S.y[i] * range, room = Math.max(0, L.maxSize - len), v = Math.sqrt(2 * G * room) * (0.45 + 0.55 * rnd());
+      P.list.push({ x: i * (L.barW + L.gap) + L.barW / 2, y: top ? len : L.maxSize - len, vx: (rnd() - 0.5) * 80, vy: top ? v : -v, life: 1, band: i, r: Math.min(15, 1.2 + 1.4 * rnd()) });
+    }
+  }
+  P.last = S.pulse;
+  const W = n * (L.barW + L.gap) - L.gap, gy = top ? 1 : -1;
+  P.list = P.list.filter(s => { s.vy -= gy * G * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt / 1.1; return s.life > 0 && s.x >= -s.r && s.y >= -s.r && s.x <= W + s.r && s.y <= L.maxSize + s.r; });
+  return P.list;
+}
+
 // ---- Text and players by the visualizer: Now Playing, the Readout, the Terminal, the media strip and card ----
 // (the test track's name, as a player would give it)
 const SONG = { title: 'Test Beat', artist: "Tourne'Table", next: 'Next up: Test Beat (the drop)' };
@@ -2066,7 +2234,10 @@ function draw(card, t) {
   // (the Terminal's grid: its characters' cells in its font, the grid its columns (or the meters' width) by its rows)
   const T = L.term, tg = shape === 'terminal' ? termGrid(card, L) : null;
   const fullW = tg ? tg.cols * tg.cw : n * L.barW + (n - 1) * L.gap;
-  const boxW = shape === 'radial' ? 2 * L.maxSize : turned ? L.maxSize : fullW, boxH = shape === 'radial' ? 2 * L.maxSize : tg ? tg.rows * tg.ch : turned ? fullW : L.maxSize;
+  // (the styles' own boxes: Radial, Polar Bloom and the Goniometer a square twice the bar size, VU Needles two meters
+  // 1.5 x the bar size wide and 8 px apart, the Spectrogram the bars plus its legend and numbers)
+  const round = ['radial', 'bloom', 'goniometer'].includes(shape), legend = shape === 'spectrogram' ? 12 + Math.max(6, Math.min(12, L.maxSize * 0.09)) * 3.4 : 0;
+  const boxW = round ? 2 * L.maxSize : shape === 'vu' ? L.maxSize * 3 + 8 : turned ? L.maxSize : fullW + legend, boxH = round ? 2 * L.maxSize : tg ? tg.rows * tg.ch : turned ? fullW : L.maxSize;
   const framed = G.on || G.segments, [pL, pR, pT, pB] = framed ? G.pad.map(v => Math.max(v, -boxW)) : [0, 0, 0, 0];
   // (Now Playing above the panel, the progress bar above or below it, the Readout outside it: room kept for each)
   const NP = L.np, PG = L.progress, PF = L.pf, pgOn = PG.on && PG.attach === 'bars';
@@ -2085,9 +2256,9 @@ function draw(card, t) {
     : L.glass && !turned ? Math.max(k, Math.min(areaH * 0.5 / L.maxSize, 2)) : k;
   const bw = L.barW * k, gp = L.gap * k, mh = (tg ? boxH : L.maxSize) * kh, ow = F.lineW * k;
   // The block on the card, the whole of it (panel, lane, reflection) in the card's middle.
-  const blkW = shape === 'radial' ? boxW * k : turned ? mh : fullW * k, blkH = shape === 'radial' ? boxH * k : turned ? fullW * k : mh;
+  const blkW = round || shape === 'vu' ? boxW * k : turned ? mh : (fullW + legend) * k, blkH = round ? boxH * k : turned ? fullW * k : mh;
   const bx = (W - blkW + (Math.max(0, pL) - Math.max(0, pR)) * k) / 2, by = pad + (fitH - (above + below) * k - blkH) / 2 + above * k;
-  const top = by, left = turned ? bx : bx + (blkW - fullW * k) / 2, base = by + blkH;
+  const top = by, left = turned ? bx : bx + (blkW - (fullW + legend) * k) / 2, base = by + blkH;
   // The panel: the block and its padding, its corners, its colour, then its border (a ring inside its edge) or the
   // taskbar segments' frame.
   if (framed) {
@@ -2150,16 +2321,16 @@ function draw(card, t) {
     ctx.restore();
   } else if (shape === 'oscilloscope') {
     drawScope(ctx, L, S, t, left, base - mh, fullW * k, mh, k, main);
-  } else if (['line', 'goniometer', 'bloom'].includes(shape)) {
-    const scope = shape === 'goniometer', mid = base - mh / 2, energy = S.y.reduce((a, v) => a + v, 0) / n;
-    const pts = [];
-    for (let i = 0; i <= 160; i++) {
-      const x = left + fullW * k * i / 160, bi = Math.min(n - 1, Math.floor(i * n / 161));
-      pts.push([x, scope ? mid + Math.sin(i * 0.31 + t * 6) * Math.sin(i * 0.05 + t) * mh * 0.45 * Math.min(1, energy * 1.6) : base - sizeOf(bi), bi]);
-    }
-    if (!scope) { ctx.beginPath(); pts.forEach(([x, y], j) => j ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.lineTo(pts[pts.length - 1][0], base); ctx.lineTo(pts[0][0], base); ctx.closePath(); const g = ctx.createLinearGradient(left, 0, left + fullW * k, 0); g.addColorStop(0, css(colOf(0), 0.5)); g.addColorStop(1, css(colOf(n - 1), 0.5)); ctx.fillStyle = g; ctx.fill(); }
-    ctx.lineWidth = Math.max(1.5, bw * 0.5);
-    for (let j = 1; j < pts.length; j++) { ctx.strokeStyle = css(colOf(pts[j][2])); ctx.beginPath(); ctx.moveTo(pts[j - 1][0], pts[j - 1][1]); ctx.lineTo(pts[j][0], pts[j][1]); ctx.stroke(); }
+  } else if (shape === 'line') {
+    drawLine(ctx, L, S, colAt, left, base, k, kh);
+  } else if (shape === 'bloom') {
+    drawBloom(ctx, L, S, colAt, bx + blkW / 2, by + blkH / 2, L.maxSize * 0.15 * k, k, kh);
+  } else if (shape === 'goniometer') {
+    drawGonio(ctx, L, S, card, t, bx + blkW / 2, by + blkH / 2, k);
+  } else if (shape === 'vu') {
+    drawVu(ctx, L, S, card, t, bx, by, k);
+  } else if (shape === 'spectrogram') {
+    drawSpectro(ctx, L, S, card, t, left, by, fullW * k, mh, k);
   } else if (shape === 'radial') {
     // Radial: spokes round the middle of its square, from 0.15 of the bar size out by each bar's size, a bar wide with
     // round ends.
@@ -2187,8 +2358,9 @@ function draw(card, t) {
     }
     ctx.restore();
   } else if (shape === 'stereo_field') {
-    // Stereo Field: left above the line, right below.
-    for (let i = 0; i < n; i++) { const h = sizeOf(i) / 2; bar(left + xAt(i), base - mh / 2 - h, bw, h * 2, L.radii.map(v => v * k), colOf(i)); }
+    // Stereo Field: the left channel up from the centre line, the right down, half a pixel either side of it (the test
+    // track's two channels carry the same music).
+    for (let i = 0; i < n; i++) { const h = sizeOf(i) / 2; if (h < 0.25) continue; bar(left + xAt(i), base - mh / 2 - 0.5 - h, bw, h, L.radii.map(v => v * k), colOf(i)); bar(left + xAt(i), base - mh / 2 + 0.5, bw, h, L.radii.map(v => v * k), colOf(i)); }
   } else {
     // Bars, as the Table's BarPrim lays them: Idle Size plus the level times the rest, at the Vertical Anchor. Then the
     // modifiers: Hollow (only a band inside the edge), Dashed (dashes and gaps from the anchor out, still as the bar
@@ -2256,6 +2428,10 @@ function draw(card, t) {
       }
       ctx.restore();
     }
+  }
+  if (shape === 'particles') {
+    // Particles: the sparks, in the bars' block, each its bar's colour at full level, fading with its life.
+    for (const sp of stepSparks(L, S, card, t)) { const c = colAt(Math.min(n - 1, sp.band), 1), r = sp.r * k; ctx.fillStyle = css(c, sp.life); ctx.beginPath(); ctx.arc(left + sp.x * k, base - mh + sp.y * kh, r, 0, 7); ctx.fill(); }
   }
   if (shapes) {
     ctx = under;
