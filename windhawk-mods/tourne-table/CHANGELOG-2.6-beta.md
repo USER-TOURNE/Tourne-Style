@@ -1,0 +1,118 @@
+# ❀ Tourne'Table 2.6 beta: what changed
+
+*Newest first.*
+
+## ❀ v2.6.0 beta (Windhawk): full styles, backups, setting a style up on your screen, the Styles page, a lab scope
+
+This is a beta with a mod id of its own (`tourne-table-2-6-beta`), so it installs beside the 2.5 beta instead of over it, with its own settings. Run one Tourne'Table at a time. Everything new starts off, or as it was before.
+
+### New: full styles
+
+- A **full style** carries every setting that makes the look and the motion: the bars, colours, glass, the lyrics and their animation, the panel's own colours, the quick choices. It never carries where your pieces sit, your keys, or anything of your PC's own (devices, folders, accounts).
+- In the Style Editor's Save menu: **Save a Full Style File**, **Copy a Full Style Code**, and **Share My Full Style to the Community** under Community.
+- Your own lyric animation goes inside the style. Trying one puts that animation in your animations folder under the style's name.
+
+### New: backups
+
+- Before you try someone's style, and before you put a backup back, I save a full backup of your setup first: every setting, your placements and your PC's own included.
+- **Backups** in the right-click menu (and the quick panel): click one to put it back (what you have then is backed up too), **Back Up Now**, **Save My Setup** (a named backup that's never removed), open the folder, or **Choose Where Backups Go**.
+- **Interaction > Backups To Keep** (10; 0 keeps them all) and **Backups Folder** (empty: Documents\Tourne'Table\Backups).
+
+### New: set a style up on your screen
+
+- **Interaction > Full Styles: Set Up for My Screen** (off). On, trying a full style gathers its pieces in the middle of your main screen and opens a small window: for each piece, **Drag it** (the arrow keys move it, Shift ten at a time), **My old spot**, and **Pop it out / Attach again** for the seeker and a strip pinned to the panel. Point at a row to see that piece outlined.
+- **Keep this style** or **Put mine back** (everything as it was, placements included). Closing asks first: closing keeps the style, and your setup from before is in Backups.
+- Lock everything in place is respected: nothing is gathered or moved.
+
+### New: the Styles page can send you a style
+
+- **Interaction > Styles Page Can Send Me Styles** (off). On, the Styles page's **Try it on my screen** reaches the Table on your PC only (127.0.0.1, port 47613), only from the Styles page, and only while it's on. Nothing listens while it's off.
+- It always asks first. Try sets the style up on your screen as above, with a backup made first.
+
+### New: what only my desktop app's copy had
+
+The Table inside my desktop app borrowed a few of the app's own parts. This build carries its own copy of each, so it's the same here.
+
+- **Instrumental picture scaling:** Lyrics' picture filters for when it's enlarged or shrunk (Lanczos, Mitchell, Catmull-Rom, crisp pixels, readable, bright, EPX) now work here too. xBR and hqx use EPX in this build.
+- **My menus' look:** the right-click menu, the quick panel, the Style Editor and the colour picker get my menus' frame (a band between two lines) in the panel's own colours, and the menu is drawn in them too. Interaction > **Panel Frame Band** is back, and **Panel Frame Line** is the frame's line again. If my desktop app is on your PC, the frame takes its shape, capitals and font from it.
+- **Hover:** an empty Panel Hover now gives my menus' hover (a faint tint with a thin edge and a small bar in the accent colour).
+- **Panel Glass is here too** (Interaction, off): the quick panel and the Style Editor show your wallpaper, blurred, through their ground, tinted with Panel Ground. **Panel Glass Tint** (25%) sets how much of the ground lies over it. The blur is made once per wallpaper and kept; nothing is read while it's off.
+- **Windows' taskbar as segments:** the taskbar's Start button, its running programs and its notification area each count as a segment, as my desktop app's bar has them (on Windows 11's own taskbar, the whole bar is one). With that, these are here now:
+  - Track Progress > **Attach To** a taskbar segment (start, middle or right), and its **Dim With the Taskbar**, which fades the seeker as the taskbar hides itself (Automatically hide the taskbar).
+  - **Frame like the taskbar's segments** for the media strip, the visualizer's background (with **Centre between the segments**) and Now Playing.
+  - The media strip's Dim with the taskbar stays out: Windows' taskbar doesn't fade when idle.
+- **Refresh Tourne'Table** in both right-click menus: stops the Table's engine (the sound it listens to and the bars' drawing) and starts it again, with your settings as they are. For when the bars freeze or stop following the music.
+- **Videos as the instrumental picture:** Lyrics > Show During Instrumentals > Picture plays a video again (.mp4, .mov, .m4v, .avi, .mkv, .webm), through Windows' own video playback, looped, only while it shows, sized by your Enlarged and Shrunk choices. Windows doesn't give a video's see-through parts, so they show solid.
+- **Cut-out Editor** on the quick panel's Depth page: cut your wallpaper's subject out by hand with the magic wand, the smart brush, the add and erase brushes, the point lasso or the pen, then feather, grow, shrink, smooth or roughen the edge, with undo and before / after. It saves name.cutout.png beside the wallpaper (the one before kept as a backup), which Depth's Source = Folder picks up. **Click to select** works here too: click the thing you want and MobileSAM finds its outline (Alt-click what isn't it). Install **MobileSAM** from the quick panel's **Models** page, under the new **Cut-outs** heading, along with onnxruntime.dll under Engines (64-bit Windows).
+- **Pickers on the settings page** (Windhawk 2): every colour setting that starts as a colour has a colour picker (those left empty to follow another colour stay text), and every font setting lists your installed fonts as you type, with a **Font dialog** button under it (Windows' font dialog, the size too where the setting has one). For that, this mod also loads into Windhawk's own window, where it does nothing else. Older Windhawk shows them as plain text as before.
+- **Scrollbars:** the Style Editor's long lists show my dotted scrollbar (lit where you are), in the panel's line and accent colours.
+- **Button sounds:** Interaction > **Button Hover Sound** and **Button Press Sound** play a sound file of your choice on the media card's buttons. Both start empty (silent).
+
+### New: Reflect the Whole Screen
+
+- Glass Frame > Reflection > **Reflect the Whole Screen** (off). With Reflect Windows or Windows' Colour above 0, the glass mirrors the whole screen as it shows, from one capture of it, instead of up to six windows each captured by itself: the wallpaper, every window and the Table's own pieces beside the glass. Only what lies beside the glass is mirrored, so the glass never reflects itself, and nothing is hidden from screenshots or screen recordings: they show everything the Table draws, as before.
+
+### New: a lab scope in the Oscilloscope
+
+I went through osc.jlcodelabs.com, a browser oscilloscope, and brought what it does into my own Oscilloscope. Appearance > Oscilloscope > **Lab Scope**:
+
+- **Mode:** Time (as before) or **Stereo XY**: the left channel across and the right up, in a square in the middle. Mono is a slanted line, wide stereo a cloud, two notes in tune a knot.
+- **Channels:** Mixed (as before), Left, Right, or **Both** as two lines, the right one in **Second Line Colour**.
+- **Trigger:** Rising (as before), Falling or Free Run, with **Trigger Level** to start each picture higher or lower on the wave.
+- **Vertical Gain:** how tall the wave is drawn.
+- **Ballistics**, the scope's own: Ease (as before, at the Damping rate), **Fast Out, Slow Back** (it jumps out to anything louder and sinks back like a meter's needle), or **Hold** (each picture stays for **Holdoff**).
+- **Phosphor:** the site's screen colours, Green, Cyan, Amber or Blue, each with its partner for the second line.
+- **Graticule:** a faint grid behind the line (ten across, eight down) or just the centre cross.
+
+The site's afterglow is already here as Change Trails, so I left that as it is.
+
+Appearance > Oscilloscope > **Test Signal** plays one of the site's fourteen test tunes (Stereo Beat, Soft Chords, Deep Bass Pulse, Bright Arpeggio, Crystal Bells, Warm Pad, Square Lead, Minor Pulse, Slow Drone, Perfect Fifths, Glass Plucks, Rising Sweep, Pulse Train, Low / High Alternation): the same notes, waves and timing, left and right apart. The whole visualizer shows it in place of what's playing, so you can try a look without music. It's silent unless you turn on **Hear It**. A test tune never goes into a style.
+
+All of it is the same in my desktop app's copy and on the Styles page: a card with an Oscilloscope style draws it the way the Table does, from the same tunes (Stereo Beat when the style picks none).
+
+### New: harder Oscilloscope Auras (Direct3D 11)
+
+- **Oscilloscope Aura** gains three modes beside Soft Ambient Glow: **Line Pulse** (a swell in Pulse Colour runs along the line, widening it by Pulse Width), **Neon Tube** (a crisp tube round the line that swells with the sound and flares on each pulse) and **Echo Lines** (each pulse sends copies of the line out above and below, fading as they go).
+- **Pulse Set Off By:** the beat, Bass Line kicks, snares or both, sound starts, any of them, or **Every set time**.
+- **Pulse From:** left to right, right to left, both ends inward, the middle outward, or **From a Peak** (a pulse starts on the line's highest crest and runs to where it falls lowest, timed by the Ballistics; **From the Swells** follows the line's loudness instead).
+- **Pulse Shape:** a swell, or a square, circle or oval that runs along the line and splits it round itself.
+- **Speed Along the Line:** faster over peaks or where the line is straight, with its own amount and smoothing. **Paced By** your music's tempo, loudness or both (through Lyrics' Pace settings), or its own time.
+- **Over the Line:** where the aura or a pulse is on the line, the line takes its colour, through a blend of your choice (the layer modes Swell Blend has).
+- **Size Follows**, for Line Pulse, its shape and the Aura each on their own: the length, the width or both grow with the tempo, the loudness or both.
+- The Aura now hugs the line where it's drawn instead of filling the panel, glows only where there's sound, and Match the Line takes the line's drawn colour (beat flash and Multiband Colouring included).
+- The Oscilloscope's settings sit on sub-pages in the quick panel: When Paused, Aura, Colours and Flow, Pulses, Line Pulse and Size, each with a tip that says what higher and lower do.
+- **Oscilloscope Line Thickness (px)** (0): the line's thickness on its own; 0 keeps half the Bar Width as before. The line also follows the **Anchor** now (top, middle or bottom) and sits on whole pixels.
+
+### New: more Change Trails
+
+- **Change Trails Width (%)** (100): lower keeps only the line's bright core in the trail, so it's thinner than the line drawing it.
+- **Change Trails Keep Their Colours** (off): each trail keeps the exact colour it was drawn in instead of mixing where trails and glow cross.
+- **Change Trails Own Colour** (off) and **Change Trails Colour**: every trail in one colour of your own.
+- **Change Trails Blend** (Normal): how trails mix with the picture and with each other, in the same layer modes.
+
+### New: the seeker on its own
+
+- Track Progress > **Attach To**: the bars (as before), a taskbar segment (start, middle or right), the media strip, or **Popped out on its own** (a small framed seeker, moved with Shift+drag). Attached anywhere but the bars, a click or drag on it always seeks.
+- **Where** (inside the part's frame as a thin line, or a small framed box above or below it), **Seeker Thickness**, **Gap**, **Popped-out Width**, **Move Every** (how often it moves along while a song plays; nothing runs while nothing plays) and **Time on Hover** (the song, the time a click would send you to, and the time left).
+
+### New: lyrics
+
+- **Glass Frame Look** (Lyrics, off): the letters become the Glass Frame's glass, bending the wallpaper and catching its light, and swelling with the music running across them. Their own shape is on a sub-page: **Letter Thickness**, **Letter Swell**, **Letter Softness**, **Letter Edge** and **Letter Bend**.
+- Lyrics > Performance: **Graphics Device** (their own, as before, or shared with the bars, so the driver has one queue to feed), **Smooth Mode** (drawn on every second, third... frame of the bars, so every step lands on a refresh) and **Skip Covered Parts** (what windows cover isn't drawn).
+- The lyrics go straight to the screen now, on the bars' window, with only the pixels they need handed over. The translation block does the same, and Depth's cut-out over them is drawn on the graphics card.
+- **Listening Engine:** the processor (whisper.cpp, as before) or the **NPU** (the same Whisper model through OpenVINO GenAI, so the processor stays free).
+- Listening drops Whisper's made-up lines (subtitle sign-offs, a lone "you").
+
+### New: Spotify
+
+- **Spotify's own lyrics, installed from the quick panel.** Models has a **Spotify** heading with **Tourne Lyrics for Spotify**: the small extension inside Spotify that More Sources: Spotify needs. Install puts it in Spicetify's Extensions folder, adds it to Spicetify's list and applies it (Spotify restarts once); Remove takes it out the same way. The Table carries the extension itself, so nothing is downloaded, and Spicetify runs as you, never with admin rights.
+- **A "you need this" box:** turning on More Sources: Spotify without the extension in Spotify explains what it is, where it goes and why it needs Spicetify, says whether Spicetify is on your PC, and offers to install the extension (or to open Spicetify's site, since I don't install Spicetify for you: it changes Spotify's own app).
+- **Connect Spotify** (Media Controls, off): Next up comes from your Spotify account through Spotify's own Web API, so it shows while Spotify is minimized or in the tray. Turning it on opens Spotify's sign-in page in your browser, read-only (what's playing and the queue). Spotify only lets an app it hasn't reviewed reach the people its maker names, so you make your own once (free, about two minutes); the first time, a box walks you through it and puts the Redirect URI on your clipboard. Paste its ID into **Spotify Client ID**. Your sign-in stays on your PC, encrypted for your Windows account, and turning Connect Spotify off forgets it.
+- **Now Playing Next Up** (Appearance, off): a line under the song with the next one in Spotify's queue, in the artist colour, while Spotify plays. Needs Connect Spotify. The strip's Next up tooltip uses your account too while it's connected, so it no longer needs Spotify's queue panel open.
+
+### Fixes
+
+- **A small drag or a snap is kept:** a nudge of 3 px or less, or a catch on a snap line, moved the visualizer without being saved, so the next start put it back a little to one side. Locking also saves the place as it shows.
+- **Less work while nothing changes:** the bars tell the Table when they want beats, Change Trails and the Bass Line lane stop when still, the bars' look is read only when it changes, the Style Editor's tiles play only while it's in front or the pointer is over them, and the lyrics' tags are drawn only when they change.
+- **Long song names in Now Playing** no longer run into what's beside them. Above the bars, the words take a new line before they'd reach the next thing on the screen (two more lines at most, then an ellipsis). Inside the panel they wrap at the bars' width.
+- **The attached seeker and tooltips:** Track Progress > **Keep on Top** (On top, under tooltips and menus, the new default; Always on top as before; Not on top). The media strip's tooltips can show over it without the two flickering.
