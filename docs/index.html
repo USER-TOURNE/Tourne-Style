@@ -443,6 +443,11 @@ function look(s) {
       height: Math.max(6, num(V['bassLine.height'], 28)), gap: num(V['bassLine.gap'], 6), thick: Math.max(0.5, num(V['bassLine.thickness'], 1.5)),
       body: rgba(V['bassLine.bodyColor'], [255, 255, 255, 1]), kick: rgba(V['bassLine.kickColor'], [255, 59, 59, 1]),
       snare: rgba(V['bassLine.snareColor'], [255, 210, 59, 1]), window: Math.max(0.25, num(V['bassLine.window'], 2)),
+      width: Math.max(0, num(V['bassLine.width'], 0)),
+      // Detection: the body band and its range, how slowly it falls, and how big a jump is a kick or a snare.
+      lowHz: num(V['bassLine.lowHz'], 30), highHz: num(V['bassLine.highHz'], 300), floorDb: num(V['bassLine.floorDb'], -85),
+      depthDb: Math.max(6, num(V['bassLine.depthDb'], 36)), boostDb: num(V['bassLine.boostDb'], 45), smoothMs: Math.max(5, num(V['bassLine.smoothMs'], 80)),
+      kickSens: clamp(num(V['bassLine.kickSens'], 60), 0, 100), snareSens: clamp(num(V['bassLine.snareSens'], 50), 0, 100), cooldownMs: Math.max(10, num(V['bassLine.cooldownMs'], 90)),
     }),
     // The Oscilloscope's rows, read as Tourne'Table reads them (2.6.0 adds the lab-scope ones).
     scope: {
@@ -749,21 +754,43 @@ function stepSim(L, S, t, bt = t) {  // (bt: the track's time, at half pace for 
 
 // The test beat's low end at any moment, on its own range as the mod's lane auto-ranges: a kick on every
 // beat (0.5 s), a snare on two and four. Worked out from the time alone, so it looks the same at any frame rate.
-function bassAt(at) {
-  const g = groove(at), snare = g.clap > 0 || g.roll > 0.3;
-  return [Math.min(1, 0.12 + 0.3 * g.bassEnv + 0.75 * g.kickEnv + 0.35 * g.clap + 0.25 * g.roll),
-    g.kick && g.since < 0.09 ? (snare ? 2 : 1) : g.roll > 0.85 ? 2 : 0];
+const LANE_DEFAULT = { lowHz: 30, highHz: 300, floorDb: -85, depthDb: 36, boostDb: 45, smoothMs: 80, kickSens: 60, snareSens: 50, cooldownMs: 90 };
+function bassAt(at, BL = LANE_DEFAULT) {
+  // The body: the track's loudest level in the body band (Low to High Edge), on the lane's own range (its top at the
+  // loudest the bass has been, no more than Max Boost under full scale; Depth under that is empty; under Floor nothing),
+  // falling over Body Release.
+  const body = a => {
+    const g = groove(a), kickF = 50 + 100 * Math.exp(-g.since * 30), lo = Math.max(10, Math.min(BL.lowHz, BL.highHz * 0.5)), hi = Math.max(lo * 1.2, BL.highHz);
+    let v = 0; for (let j = 0; j < 4; j++) v = Math.max(v, trackAt(lo * Math.pow(hi / lo, (j + 0.5) / 4), g, a, kickF));
+    const db = trackDb(v), top = Math.max(-12, -BL.boostDb);
+    return db < BL.floorDb ? 0 : Math.max(0, Math.min(1, (db - (top - BL.depthDb)) / BL.depthDb));
+  };
+  const rel = BL.smoothMs / 1000;
+  let lvl = 0; for (let j = 0; j < 5; j++) { const back = j * rel * 0.75; lvl = Math.max(lvl, body(at - back) * Math.exp(-back / rel)); }
+  // The hits: a kick (the test track's are about 20 dB over the bass's own level, 12 in the build) or a snare (a clap
+  // about 10, the build's roll rising from 4 to 12) counts when it jumps more than the Sensitivity asks (14 - 0.12 per
+  // point for kicks, 12 - 0.1 for snares; 0 is off), and never again within the Cooldown.
+  const g = groove(at), kThr = BL.kickSens > 0 ? 14 - 0.12 * BL.kickSens : Infinity, sThr = BL.snareSens > 0 ? 12 - 0.1 * BL.snareSens : Infinity;
+  const s16 = BEAT / 4, i16 = Math.floor((g.p % BAR) / s16), since16 = (g.p % BAR) - i16 * s16, cd = BL.cooldownMs / 1000;
+  let hit = 0;
+  if (g.kick && g.since < 0.09 && (g.bar >= 6 ? 12 : 20) > kThr && cd <= BEAT) hit = 1;
+  if (g.clap > 0 && g.since < 0.09 && 10 > sThr) hit = 2;
+  if (g.bar >= 6 && !hit) {
+    const every = g.bar === 7 ? s16 : BEAT / 2, step = Math.max(1, Math.ceil(cd / every)), k = Math.floor(((g.p % BAR) + 1e-6) / every), since = (g.p % BAR) - k * every;
+    if (k % step === 0 && since < 0.06 && 4 + 8 * g.rise > sThr) hit = 2;
+  }
+  return [lvl, hit];
 }
 
 // The Bass Line lane: Line (a scrolling trace), Fill (scrolling columns) or Bar (a live meter), the body in its
 // colour and each kick or snare popping up in its own, newest at the right.
 function bassLane(ctx, BL, t, x, y, w, h, lw) {
   const hist = [], steps = Math.max(24, Math.round(w / 2));
-  for (let j = 0; j <= steps; j++) { const at = t - BL.window * (1 - j / steps); hist.push([at, ...bassAt(at)]); }
+  for (let j = 0; j <= steps; j++) { const at = t - BL.window * (1 - j / steps); hist.push([at, ...bassAt(at, BL)]); }
   const xs = ([at]) => x + w * (1 - (t - at) / BL.window), ys = ([, v]) => y + h - v * h;
   const hitCol = (k, a) => css(k === 2 ? BL.snare : BL.kick, a);
   if (BL.style === 'bar') {
-    const [, v, hit] = bassAt(t);
+    const [, v, hit] = bassAt(t, BL);
     ctx.fillStyle = css(BL.body, 0.15); ctx.fillRect(x, y, w, h);
     ctx.fillStyle = hit ? hitCol(hit) : css(BL.body); ctx.fillRect(x, y, w * v, h);
     return;
@@ -884,6 +911,18 @@ function frameLook(E) {
     neckSwell: n('frame.neckSwell', 12), swellAuto: on('frame.neckSwellAuto'), neckSoft: n('frame.neckSoftness', 18), neckSpeed: n('frame.neckSpeed', 180),
     swellFade: n('frame.swellFade', 50) / 100, swellBlend: Math.max(0, FRAME_BLENDS.indexOf(E['frame.swellBlend'])),
     tuckFade: n('frame.tuckFade', 16), tuckStrength: n('frame.tuckStrength', 100) / 100,
+    // From the bars: the peak line (px) and the afterimage down to it; the flash's fade.
+    peakCaps: Math.max(0, Math.min(8, n('frame.peakCaps', 0))), afterimage: Math.max(0, Math.min(100, n('frame.afterimage', 0))) / 100,
+    beatFade: Math.max(0.03, n('frame.beatFade', 300) / 1000),
+    // Reflection: the bars' light, the pointer's glint, the window beside the glass (and its colour), how far in.
+    reflBars: n('frame.reflectBarsLight', 0) / 100, reflGlint: n('frame.reflectGlint', 0) / 100, reflWindows: n('frame.reflectWindows', 0) / 100,
+    reflWinColour: n('frame.reflectWindowColour', 0) / 100, reflReach: Math.max(4, Math.min(600, n('frame.reflectReach', 48))), reflDeeper: n('frame.reflectWindowsDeeper', 0),
+    reflWinBlend: Math.max(0, FRAME_BLENDS.indexOf(E['frame.reflectWindowsBlend'])),
+    // (applied, and the same in a card: the wallpaper's reflection and its ripple mirror the card's plain dark in itself,
+    // the window is taken live (Rate, a whole-screen capture, the faint parts' boost change nothing), the levels move
+    // every frame as Fill In Between glides them, and the card's window never fills the screen)
+    still: ['frame.reflectWallpaper', 'frame.reflectRipple', 'frame.reflectRippleSpeed', 'frame.reflectRippleIdle', 'frame.reflectScreen', 'frame.reflectRate',
+      'frame.reflectFaintBoost', 'frame.fillIn', 'frame.neckFill'].map(k => E[k]),
   };
 }
 
@@ -891,6 +930,8 @@ const FRAME_FS = `precision highp float;
 uniform sampler2D uWall, uData;
 uniform vec2 uOrigin, uView, uCanvas;
 uniform vec4 fFrameRect, fFrame, fFrame2, fFrame3, fFrame4, fFrameTint, fFrameGlow, fFrameHi, fFrameLine, fFrameBeat, fFrameBass, fFrameFx, fFrameFx2, fFrameFx3, fNeck, fTuck2;
+uniform vec4 fPeakColor, fShadowC, fRefl, fRefl2, uWin;
+uniform vec2 uMouse;
 uniform float uBars;
 uniform vec4 fNeckBox[16], fNeckW[16];
 float sat(float x) { return clamp(x, 0.0, 1.0); }
@@ -904,7 +945,8 @@ void FrameSpan(out float s0, out float s1) {
   else { s0 = 0.0; s1 = 2.0 * (sw + sh) + 4.0 * a; }
 }
 float row(float i, float r) { vec4 t = texture2D(uData, vec2((i + 0.5) / 256.0, (r + 0.5) / 4.0)); return t.r + t.g / 255.0; }
-float FrameBar(float i) { float n = max(uBars, 1.0); float k = fFrame2.y == 0.0 ? mod(mod(i, n) + n, n) : clamp(i, 0.0, n - 1.0); return sat(row(k, 0.0)); }
+bool sFramePeak = false;  // (true: the loop as the bars' held peaks shape it, for Peak Line and Afterimage)
+float FrameBar(float i) { float n = max(uBars, 1.0); float k = fFrame2.y == 0.0 ? mod(mod(i, n) + n, n) : clamp(i, 0.0, n - 1.0); return sat(row(k, sFramePeak ? 3.0 : 0.0)); }
 float FrameWave(float x) { float k = sat(x) * 255.0, i = floor(k); return mix(row(clamp(i, 0.0, 255.0), 2.0), row(clamp(i + 1.0, 0.0, 255.0), 2.0), fract(k)) * 2.0 - 1.0; }
 float FrameLevel(float t) {
   float prof = fFrame2.x, blend = fFrame.w;
@@ -1050,11 +1092,28 @@ vec4 FrameShade(vec2 p) {
   float i1, i2;
   float gx = FrameBody(p + vec2(1.0, 0.0), i1) - g, gy = FrameBody(p + vec2(0.0, 1.0), i2) - g;
   vec4 extra = vec4(0.0);
-  if (fFrameFx3.w > 0.0) {  // the shadow on the desktop
+  if (fFrameFx3.x > 0.0 || fFrameFx3.z > 0.0 || fFrameFx3.w > 0.0) {
     float slope0 = max(length(vec2(gx, gy)), 1.0), dist = g / slope0, riseNow;
     float sideDist = FramePeakBase(p, riseNow) / slope0, moving = sat(riseNow * 0.5);
     float shDist = inward < fFrame.y + fFrame.z + 2.0 ? dist : sideDist;
-    if (shDist > 0.0 && moving > 0.0) { float sh = 1.0 - sat(shDist / fFrameFx3.w); float sa = sh * sh * 0.6 * 0.35 * moving; extra = vec4(0.0, 0.0, 0.0, sa); }
+    if (fFrameFx3.w > 0.0 && shDist > 0.0 && moving > 0.0) {  // the shadow on the desktop, in the bars' Shadow Color
+      float sh = 1.0 - sat(shDist / fFrameFx3.w); float sa = sh * sh * 0.6 * max(fShadowC.w, 0.35) * moving; extra = vec4(fShadowC.xyz * sa, sa);
+    }
+    if ((fFrameFx3.x > 0.0 || fFrameFx3.z > 0.0) && dist > -1.0) {
+      float risePeak;
+      sFramePeak = true;
+      float gp = FramePeakBase(p, risePeak);
+      sFramePeak = false;
+      float dp = risePeak > 0.5 ? gp / slope0 : 1e5;
+      if (fFrameFx3.z > 0.0 && dist > 0.0 && dp < 0.0) {  // the afterimage: between the edge and its peak
+        float aa = fFrameFx3.z * 0.35 * sat(0.5 - dp) * sat(dist) * neckF;
+        extra = vec4(fFrameGlow.xyz * aa, aa) + extra * (1.0 - aa);
+      }
+      if (fFrameFx3.x > 0.0 && dist > 0.5) {  // the peak line, one pixel soft
+        float la = sat(fFrameFx3.x * 0.5 + 0.5 - abs(dp)) * fPeakColor.w * neckF;
+        extra = vec4(fPeakColor.xyz * la, la) + extra * (1.0 - la);
+      }
+    }
   }
   float slope = max(length(vec2(gx, gy)), 1.0);
   float a = sat(0.5 - g / slope) * sat(inward + 0.5);
@@ -1086,6 +1145,26 @@ vec4 FrameShade(vec2 p) {
   lit += fFrameLine.xyz * (fFrameLine.w * (0.35 * sat(1.0 + g / lw) + 0.25 * sat(1.0 - inward / lw)));
   lit += fFrameBeat.xyz * (fFrameFx.z * fFrameBeat.w * mix(rimAll, 1.0, fFrameFx2.x));
   lit += fFrameBass.xyz * (fFrameFx.y * fFrameBass.w * (0.2 + 0.8 * rimAll * rimAll));
+  // Reflections, fading over Reflection Reach in from the moving edge: the bars' own colours round the loop as light,
+  // a glint where the pointer is, and the window beside the glass mirrored in it (its colour alone, spread soft, with
+  // Windows' Colour). The wallpaper's is the plain dark mirrored in itself.
+  float reach = max(fRefl2.x, 4.0), into = max(-g, 0.0), rf = 1.0 - sat(into / reach);
+  if (fRefl.x > 0.0) {
+    vec2 c = (fFrameRect.xy + fFrameRect.zw) * 0.5;
+    float t = fract(atan(-(p.x - c.x), p.y - c.y) / 6.2831853 + 1.0);
+    lit += texture2D(uData, vec2((min(floor(t * uBars), uBars - 1.0) + 0.5) / 256.0, 1.5 / 4.0)).rgb * (fRefl.x * 0.6 * rf);
+  }
+  if (fRefl.y > 0.0) { vec2 dm = p - uMouse; float s2 = 0.75 * reach; lit += fFrameHi.xyz * (fRefl.y * 0.7 * exp(-dot(dm, dm) / (2.0 * s2 * s2))); }
+  if (fRefl.z > 0.0 || fRefl.w > 0.0) {
+    vec2 q = p + n * 2.0 * into;
+    float wr = rf; if (fRefl2.y > 0.0) wr = 1.0 - sat(into / (reach + fRefl2.y));
+    vec2 wc = clamp(q, uWin.xy, uWin.zw);
+    float inWin = step(length(q - wc), 0.5), near = exp(-length(q - wc) / max(reach * 0.5, 1.0));
+    vec3 winCol = q.y < uWin.y + 30.0 ? vec3(0.063, 0.09, 0.114) : vec3(0.118, 0.18, 0.212);
+    if (q.y > uWin.y + 55.0 && q.y < uWin.y + 180.0 && mod(q.y - uWin.y - 62.0, 34.0) < 10.0 && q.x > uWin.x + 24.0 && q.x < uWin.z - 24.0) winCol = vec3(0.39, 0.67, 0.54);
+    vec3 refl = winCol * (fRefl.z * inWin * wr) + vec3(0.118, 0.18, 0.212) * (fRefl.w * near * rf);
+    lit += fRefl2.z > 0.5 ? FrameBlend(o.xyz, refl, fRefl2.z) - o.xyz : refl;
+  }
   o.xyz = min(o.xyz + lit * a, 1.0);
   if (collar > 0.0) {
     float fade = mix(1.0, sat(-g / max(fNeck.w, 1.0)), fFrameFx2.y);
@@ -1132,7 +1211,8 @@ function frameGL() {
   FG.data = tex(1);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   for (const n of ['uWall', 'uData', 'uOrigin', 'uView', 'uCanvas', 'fFrameRect', 'fFrame', 'fFrame2', 'fFrame3', 'fFrame4', 'fFrameTint', 'fFrameGlow', 'fFrameHi',
-    'fFrameLine', 'fFrameBeat', 'fFrameBass', 'fFrameFx', 'fFrameFx2', 'fFrameFx3', 'fNeck', 'fTuck2', 'uBars', 'fNeckBox', 'fNeckW']) FG.loc[n] = gl.getUniformLocation(FG.prog, n);
+    'fFrameLine', 'fFrameBeat', 'fFrameBass', 'fFrameFx', 'fFrameFx2', 'fFrameFx3', 'fNeck', 'fTuck2', 'uBars', 'fNeckBox', 'fNeckW',
+    'fPeakColor', 'fShadowC', 'fRefl', 'fRefl2', 'uWin', 'uMouse']) FG.loc[n] = gl.getUniformLocation(FG.prog, n);
   gl.uniform1i(FG.loc.uWall, 0); gl.uniform1i(FG.loc.uData, 1);
   FG.gl = gl;
   return gl;
@@ -1173,7 +1253,7 @@ function frameStep(c, t) {
     } else c.lv[i] = cur + (to - cur) * (to > cur ? fy : fx);
   }
   // The flash: the beat pulse (lit on each beat, gone in about 0.2 s); the bass glow: the low end, quick up, slow down.
-  { const g = groove(t); c.pulse = g.kick ? Math.max(0, 1 - g.since / 0.208) : 0; }
+  { const g = groove(t); c.pulse = g.kick ? Math.max(0, 1 - g.since / F.beatFade) : 0; }
   const b = bassAt(t)[0];
   c.bass = b > c.bass ? b : c.bass + (b - c.bass) * (1 - Math.exp(-dt / 0.1));
   // The window: drifting into the glass and back out (or where it was dragged), and the pointer.
@@ -1228,6 +1308,8 @@ function frameDraw(card, t) {
   const put = (i, r, v) => { const q = Math.max(0, Math.min(65535, Math.round(Math.max(0, Math.min(1, v)) * 65535))), o = (r * 256 + i) * 4; B[o] = q >> 8; B[o + 1] = q & 255; };
   for (let i = 0; i < 256; i++) {
     put(i, 0, i < n ? card.lv[i] : 0);
+    // (the bars' held peaks through the glass's soft knee, never under the level: Peak Line and Afterimage)
+    { const c = i < n ? Math.min(1, card.sim.pk[i]) : 0; put(i, 3, i < n ? Math.max(c <= 0.75 ? c : 0.75 + 0.25 * Math.tanh((c - 0.75) / 0.25), card.lv[i]) : 0); }
     const bc = barColour(card.L, Math.min(i, n - 1), n, card.lv[Math.min(i, n - 1)] || 0, t), o = (256 + i) * 4;
     B[o] = bc[0]; B[o + 1] = bc[1]; B[o + 2] = bc[2]; B[o + 3] = 255;
     const e = card.sim.y.reduce((a, v) => a + v, 0) / n;
@@ -1250,7 +1332,11 @@ function frameDraw(card, t) {
   u4('fFrameBeat', F.beatCol); u4('fFrameBass', F.bassCol);
   u4('fFrameFx', [F.beat, card.bass * card.bass * F.bassGlow, card.pulse * F.beat, 1]);
   u4('fFrameFx2', [F.beatFill, F.swellFade, F.swellBlend, 0]);
-  u4('fFrameFx3', [0, F.colorMode, 0, F.shadow]);
+  u4('fFrameFx3', [F.peakCaps, F.colorMode, F.afterimage, F.shadow]);
+  const pc = card.L.peakColour, sc = card.L.fx.shadowC;
+  u4('fPeakColor', [pc[0] / 255, pc[1] / 255, pc[2] / 255, pc[3]]); u4('fShadowC', [sc[0] / 255, sc[1] / 255, sc[2] / 255, card.L.fx.shadow]);
+  u4('fRefl', [F.reflBars, F.reflGlint, F.reflWindows, F.reflWinColour]); u4('fRefl2', [F.reflReach, F.reflDeeper, F.reflWinBlend, 0]);
+  u4('uWin', card.win); gl.uniform2f(U.uMouse, card.mouse[0], card.mouse[1]);
   u4('fTuck2', [F.tuckFade, F.tuckStrength, 0, 0]);
   gl.uniform1f(U.uBars, n);
   const boxes = new Float32Array(64), ws = new Float32Array(64), necks = card.necks.slice(0, 16);
@@ -1991,9 +2077,9 @@ function draw(card, t) {
   const sizeOf = i => (L.idle + S.y[i] * Math.max(0, L.maxSize - L.idle)) * kh;
   // Where the lane goes: below or above the bars (in the room kept for it), along their bottom, or over all of them.
   const lane = () => {
-    const lw = fullW * k, gap = BL.gap * k, lh = BL.place === 'cover' ? mh : Math.max(10, BL.height * k);
+    const lw = BL.width > 0 && BL.place !== 'cover' ? BL.width * k : fullW * k, gap = BL.gap * k, lh = BL.place === 'cover' ? mh : Math.max(10, BL.height * k);
     const ly = BL.place === 'below' ? base + Math.max(0, pB) * k + gap : BL.place === 'above' ? top - Math.max(0, pT) * k - gap - lh : base - lh;
-    bassLane(ctx, BL, t, left, ly, lw, lh, Math.max(1, BL.thick * k));
+    bassLane(ctx, BL, t, left + (fullW * k - lw) / 2, ly, lw, lh, Math.max(1, BL.thick * k));
   };
   // Bloom takes everything past the panel; Glow and Shadow the shapes the Table gives them (bars, caps, dots, LED
   // segments, radial spokes, the oscilloscope's line: its rects and capsules), each drawn into a layer first. The
@@ -2267,6 +2353,7 @@ function card(entry, text) {
   el.appendChild(body);
   const c = { el, cv, L };
   if (L.shape === 'glass') frameCard(c, EU);
+  else frameLook(EU);  // (a Glass Frame's rows in a style of another shape: read, they change nothing there)
   // (what it sets that the preview doesn't draw yet, by group, the names when there are few)
   const undrawn = X.rows.filter(x => x.set && !used.has(x.r.key) && !NOT_A_LOOK.has(x.r.group));
   let undrawnText = '';
