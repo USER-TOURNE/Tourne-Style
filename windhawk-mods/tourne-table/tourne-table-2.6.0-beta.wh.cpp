@@ -30329,9 +30329,15 @@ void VizLyricsDestroy() {
 uint32_t VizLyricArgb(const std::wstring& s, uint32_t fallback) {
     std::wstring v = s;
     if (!v.empty() && v[0] == L'#') v.erase(0, 1);
-    if (v.size() != 6 && v.size() != 8) return fallback;
-    uint32_t n = (uint32_t)wcstoul(v.c_str(), nullptr, 16);
-    return v.size() == 6 ? 0xFF000000u | n : n;
+    if ((v.size() == 6 || v.size() == 8) && std::all_of(v.begin(), v.end(), [](wchar_t c) { return iswxdigit(c) != 0; })) {
+        uint32_t n = (uint32_t)wcstoul(v.c_str(), nullptr, 16);
+        return v.size() == 6 ? 0xFF000000u | n : n;  // (#AARRGGBB, the Table's own)
+    }
+    // Anything else the colour picker or a person writes: rgb()/rgba(), #rgb, a name. The picker saves rgba() with an
+    // opacity below 1, which read as nothing here and gave the fallback (Tourne, 2026-12-09: Highlight Colour set to
+    // rgba(46, 183, 114, 0.75) and "the highlight seems broken": it drew white).
+    if (const uint32_t c = s.empty() ? 0 : VizCssColour(s)) return c;
+    return fallback;
 }
 D2D1_COLOR_F VizLyricColor(uint32_t argb, float alpha) {
     return D2D1::ColorF(((argb >> 16) & 255) / 255.f, ((argb >> 8) & 255) / 255.f, (argb & 255) / 255.f,

@@ -121,6 +121,7 @@ All of it is the same in my desktop app's copy and on the Styles page: a card wi
 
 ### Fixes
 
+- **The lyrics' colours from the colour picker:** a colour the picker saves with opacity (rgba(...)), or written as a name or #rgb, was read as nothing and the lyrics drew white or their default instead: Highlight Colour, Outline, Glow, Beat Flash and the others now take it, opacity included.
 - **A small drag or a snap is kept:** a nudge of 3 px or less, or a catch on a snap line, moved the visualizer without being saved, so the next start put it back a little to one side. Locking also saves the place as it shows.
 - **Less work while nothing changes:** the bars tell the Table when they want beats, Change Trails and the Bass Line lane stop when still, the bars' look is read only when it changes, the Style Editor's tiles play only while it's in front or the pointer is over them, and the lyrics' tags are drawn only when they change.
 - **Long song names in Now Playing** no longer run into what's beside them. Above the bars, the words take a new line before they'd reach the next thing on the screen (two more lines at most, then an ellipsis). Inside the panel they wrap at the bars' width.

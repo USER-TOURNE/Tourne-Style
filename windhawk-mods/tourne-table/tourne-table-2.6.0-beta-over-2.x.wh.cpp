@@ -144,6 +144,7 @@ All of it is the same in my desktop app's copy and on the Styles page: a card wi
 
 ### lyrics
 
+- **Pop Colour** (Lyrics > Beat Pop, empty): the colour the playing line takes on each pop, Beat Pop and Word Pop. Depress, Emboss and Press tint the letters toward it as they pop; Inverse turns them to it instead of flipping them. Empty: as before, the pop made from the line's own colour.
 - **Glass Frame Look** (Lyrics, off): the letters become the Glass Frame's glass, bending the wallpaper and catching its light, and swelling with the music running across them. Their own shape is on a sub-page: **Letter Thickness**, **Letter Swell**, **Letter Softness**, **Letter Edge** and **Letter Bend**.
 - Lyrics > Performance: **Graphics Device** (their own, as before, or shared with the bars, so the driver has one queue to feed), **Smooth Mode** (drawn on every second, third... frame of the bars, so every step lands on a refresh) and **Skip Covered Parts** (what windows cover isn't drawn).
 - The lyrics go straight to the screen now, on the bars' window, with only the pixels they need handed over. The translation block does the same, and Depth's cut-out over them is drawn on the graphics card.
@@ -30937,9 +30938,15 @@ void VizLyricsDestroy() {
 uint32_t VizLyricArgb(const std::wstring& s, uint32_t fallback) {
     std::wstring v = s;
     if (!v.empty() && v[0] == L'#') v.erase(0, 1);
-    if (v.size() != 6 && v.size() != 8) return fallback;
-    uint32_t n = (uint32_t)wcstoul(v.c_str(), nullptr, 16);
-    return v.size() == 6 ? 0xFF000000u | n : n;
+    if ((v.size() == 6 || v.size() == 8) && std::all_of(v.begin(), v.end(), [](wchar_t c) { return iswxdigit(c) != 0; })) {
+        uint32_t n = (uint32_t)wcstoul(v.c_str(), nullptr, 16);
+        return v.size() == 6 ? 0xFF000000u | n : n;  // (#AARRGGBB, the Table's own)
+    }
+    // Anything else the colour picker or a person writes: rgb()/rgba(), #rgb, a name. The picker saves rgba() with an
+    // opacity below 1, which read as nothing here and gave the fallback (Tourne, 2026-12-09: Highlight Colour set to
+    // rgba(46, 183, 114, 0.75) and "the highlight seems broken": it drew white).
+    if (const uint32_t c = s.empty() ? 0 : VizCssColour(s)) return c;
+    return fallback;
 }
 D2D1_COLOR_F VizLyricColor(uint32_t argb, float alpha) {
     return D2D1::ColorF(((argb >> 16) & 255) / 255.f, ((argb >> 8) & 255) / 255.f, (argb & 255) / 255.f,
