@@ -9,6 +9,7 @@
 <script src="tourne.js?v=7"></script>
 <style>
   .stage { width: 100%; height: 170px; display: block; border: 0; border-bottom: 1px solid var(--edge); background: #0c1417; }
+  iframe.stage { pointer-events: none; }
   .swatches { display: flex; gap: 4px; margin-top: 8px; } .swatches span { width: 18px; height: 12px; border: 1px solid var(--edge); }
   .file { display: none; font: 12px/1.6 var(--mono); color: var(--green); background: #0c1417; border: 1px solid var(--edge); border-width: 6px 1px; border-color: #0c1417; outline: 1px solid var(--edge); padding: 0 10px; margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; box-sizing: content-box; max-height: calc(12 * 1.6em); overflow: auto; }
   .card.open .file { display: block; }
@@ -42,7 +43,7 @@
 </header>
 <main>
   <div class="grid" id="grid"></div>
-  <p class="note">Each preview is drawn the way Tourne'Table draws it on a desktop: the line before leaving, the playing line coming in word by word or letter by letter and being sung, the next one waiting, with the animation's own colours. A share made with the <a href="https://github.com/USER-TOURNE/Tourne-Style/tree/main/windhawk-mods/tourne-table">Tourne'Table 2.5.9 beta</a> or newer carries its sharer's Lyrics look (colours, font, size, glow, outline, shadow, panel, lines before and after), so its card shows what they see; older ones show the Table's default look. Taking one never changes your own look unless you pick Take its look too. Made-up lines only, sung at a steady pace; a steady beat stands in for the music, and the living wallpapers' letter effects show only in the Table (a card says when one is in it). Previews start still with animation effects off; click one to play it.</p>
+  <p class="note">Each preview is drawn the way Tourne'Table draws it on a desktop: the line before leaving, the playing line coming in word by word or letter by letter and being sung, the next one waiting, with the animation's own colours. A share made with the <a href="https://github.com/USER-TOURNE/Tourne-Style/tree/main/windhawk-mods/tourne-table">Tourne'Table 2.5.9 beta</a> or newer carries its sharer's Lyrics look (colours, font, size, glow, outline, shadow, panel, lines before and after), so its card shows what they see; older ones show the Table's default look. Taking one never changes your own look unless you pick Take its look too. Everything is drawn to the same scale as on screen, only smaller: a move of 16 px next to a 34 px line looks as big here as it does on a desktop. Made-up lines only, sung at a steady pace; a steady beat stands in for the music. With reduced motion on, previews start still; click one to play it.</p>
 </main>
 <footer><span class="blk">&#9635;</span> Part of <a id="repo" href="#">Tourne'Style</a>. Animations are shared by their authors under CC BY-NC-SA 4.0; the bot keeps only the keys Tourne'Table reads and CSS without a way online. <a href="https://discord.gg/5JsHEMBxvY">Discord</a> Type: <a href="fonts/OFL.txt">Departure Mono</a> by Helena Zhang (SIL OFL 1.1).</footer>
 <div class="toast" id="toast">Copied.</div>
@@ -80,7 +81,7 @@ const HEX = /^#([0-9a-f]{6}|[0-9a-f]{8})$/i;
 // As the Table's VizParseLyricAnim: key = value lines, # notes, the kept CSS in "#| " lines.
 function parse(text) {
   const a = { unit: 'word', 'in.ms': 420, 'in.stagger': 45, 'in.ease': 'out', 'in.opacity': 0, 'in.x': 0, 'in.y': 16, 'in.scale': 1,
-    'out.ms': 320, 'out.ease': 'out', 'out.opacity': 1, 'out.x': 0, 'out.y': -12, 'out.scale': 1, karaoke: 'on', engine: 'ours', glyph: 'none',
+    'out.ms': 320, 'out.ease': 'out', 'out.opacity': 0, 'out.x': 0, 'out.y': -12, 'out.scale': 1, karaoke: 'on', engine: 'ours', glyph: 'none',
     css: '', extras: [], inStops: [], outStops: [], colours: [], base: '', step: 'sweep', look: {} };
   for (const raw of text.split(/\r?\n/)) {
     if (raw.startsWith('#| ')) { a.css += raw.slice(3) + '\n'; continue; }
@@ -108,9 +109,9 @@ function parse(text) {
     a[k] = /^-?[\d.]+$/.test(v) ? parseFloat(v) : v.toLowerCase();
   }
   if (+a['react.beat'] > 0) a.extras.push('beat swell (a steady beat here)');
-  if (+a['react.wave'] > 0) a.extras.push('wave');
+  if (+a['react.wave'] > 0 && !(a.glyph && a.glyph !== 'none')) a.extras.push('wave');  // (a letter effect has no wave in the Table)
   if (+a.glow > 0) a.extras.push('glow');
-  if (a.glyph && a.glyph !== 'none') a.extras.push('letter effect: ' + a.glyph + ' (not drawn here)');
+  if (a.glyph && a.glyph !== 'none') a.extras.push('letter effect: ' + a.glyph);
   if (a.colours.length) a.extras.push(a.colours.length + ' sung colours');
   if (Object.keys(a.look).length) a.extras.push("the sharer's look");
   if (a.step !== 'sweep') a.extras.push(a.step === 'current' ? 'a word at a time' : 'whole words');
@@ -132,95 +133,348 @@ function animDecls(css) {
 // Nothing in a preview can reach out (its frame's policy refuses it too).
 const clean = css => css.split('\n').filter(l => !/url\(|@import|expression\(|javascript:|<\//i.test(l)).join('\n');
 
-// A transform as the Table draws a unit: moved, turned, then sized (the width and height apart).
-const tf = (x, y, s, sx, sy, turn) => `translate(${x}px,${y}px) rotate(${turn}deg) scale(${s * sx},${s * sy})`;
-// Keyframes from in. or out. keys, or from their in-between stops (at x y width height turn opacity, at in per cent).
-function moveFrames(a, way) {
-  const stops = way === 'in' ? a.inStops : a.outStops;
-  if (stops.length) {
-    return [...stops].sort((p, q) => p[0] - q[0]).map(s => {
-      const [at = 0, x = 0, y = 0, sx = 1, sy = 1, turn = 0, op = 1] = s;
-      return `${Math.min(100, Math.max(0, at))}%{opacity:${op};transform:${tf(x, y, 1, sx, sy, turn)}}`;
-    }).join('');
+// ---- The previews, drawn the way Tourne'Table draws its lyrics (its lyrics window, scaled down to the card) ----
+// The card shows the middle of the Table's lyrics window as it would be on a desktop, scaled down as a whole: the
+// font, every move in px, the wave and the look all shrink together, so nothing is bigger or smaller next to the
+// words than it is on screen. How much of the window it shows: at least 640 px at 100% scaling, wider when the
+// animation's font needs it so the longest made-up line still fits.
+function viewWidth(c) {
+  if (c.vw) return c.vw;
+  const m = scratch.tint.getContext('2d'); m.font = `${c.p.size}px ${c.p.font}`;
+  return (c.vw = Math.max(640, Math.ceil(Math.max(...LINES.map(l => m.measureText(l).width)) * 1.12 + 32)));
+}
+// A made-up song: a word sung every 0.65 s, a steady beat every 0.5 s (the beat swell's pulse jumps to full and
+// eases out in about 0.2 s, as the Table's does at 60 frames a second).
+const WORD_MS = 650, BEAT_MS = 500, PULSE_MS = 208;
+const lineWords = t => t.split(' ').length;
+const lineMs = t => WORD_MS * (lineWords(t) + 2);
+
+// As the Table's VizLyricEase: 0 linear, out, in-out, back (anything else: out).
+function ease(e, t) {
+  t = Math.min(1, Math.max(0, t));
+  if (e === 'linear') return t;
+  if (e === 'inout') return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  if (e === 'back') { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+  return 1 - Math.pow(1 - t, 3);
+}
+// In-between stops, filled as the Table reads them (each starts from the one before, never earlier than it).
+function fullStops(list) {
+  const out = [];
+  for (const n of list.slice(0, 32)) {
+    const s = out.length ? { ...out[out.length - 1] } : { at: 0, x: 0, y: 0, sx: 1, sy: 1, turn: 0, op: 1 };
+    ['at', 'x', 'y', 'sx', 'sy', 'turn', 'op'].forEach((k, i) => { if (i < n.length) s[k] = n[i]; });
+    s.at = Math.min(100, Math.max(out.length ? out[out.length - 1].at : 0, s.at)); s.op = Math.min(1, Math.max(0, s.op));
+    out.push(s);
   }
-  const g = k => a[`${way}.${k}`];
-  const n = (k, d) => (g(k) === undefined || g(k) === '' ? d : +g(k));
-  const moved = `opacity:${n('opacity', way === 'in' ? 0 : 1)};transform:${tf(n('x', 0), n('y', 0), n('scale', 1), n('sx', 1), n('sy', 1), n('turn', 0))}`;
-  const still = 'opacity:1;transform:none';
-  return way === 'in' ? `from{${moved}}to{${still}}` : `from{${still}}to{${moved}}`;
+  return out;
+}
+// As VizLyricStopAt: where the stops put a unit t of the way through, each stretch eased.
+function stopAt(stops, e, t) {
+  if (stops.length === 1) return stops[0];
+  const pc = Math.min(1, Math.max(0, t)) * 100;
+  let i = 0;
+  while (i + 2 < stops.length && pc > stops[i + 1].at) i++;
+  const p = stops[i], q = stops[i + 1], span = q.at - p.at, u = ease(e, span > 0 ? Math.min(1, Math.max(0, (pc - p.at) / span)) : 1);
+  const mix = (a, b) => a + (b - a) * u;
+  return { x: mix(p.x, q.x), y: mix(p.y, q.y), sx: mix(p.sx, q.sx), sy: mix(p.sy, q.sy), turn: mix(p.turn, q.turn), op: mix(p.op, q.op) };
 }
 
-// The made-up wallpaper the Styles cards use, so both pages look like one desktop.
-const walls = new Map();
-function wallpaper(W, H) {
-  const key = `${W}x${H}`;
-  if (walls.has(key)) return walls.get(key);
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d');
-  const sky = x.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#1d3a52'); sky.addColorStop(.4, '#4d6f8a'); sky.addColorStop(.7, '#d99590'); sky.addColorStop(.88, '#f2b38a'); sky.addColorStop(1, '#5a3a48');
-  x.fillStyle = sky; x.fillRect(0, 0, W, H);
-  for (let i = 0; i < 7; i++) { x.fillStyle = `rgba(255,255,255,${.08 + .05 * (i % 3)})`; x.beginPath(); x.ellipse((i * 97) % W, 14 + (i * 23) % (H * .35), 60, 10, 0, 0, 7); x.fill(); }
-  x.fillStyle = '#2a3340'; x.beginPath(); x.moveTo(0, H * .6);
-  for (let i = 0; i <= 12; i++) x.lineTo(W * i / 12, H * (.56 + .07 * Math.sin(i * 1.7)));
-  x.lineTo(W, H * .7); x.lineTo(0, H * .7); x.fill();
-  for (let i = 0; i < 18; i++) { x.fillStyle = i % 3 ? '#ffd27a' : '#ff6f9a'; x.beginPath(); x.arc((i * 53) % W, H * (.74 + (i * 7 % 22) / 100), 2 + i % 3, 0, 7); x.fill(); }
-  // (the desktop's dim behind the lyrics: what they're drawn over, a little darker, as on a real desktop)
-  x.fillStyle = 'rgba(8,12,14,.45)'; x.fillRect(0, 0, W, H);
-  const url = c.toDataURL('image/png');
-  walls.set(key, url);
-  return url;
+// The living wallpapers' letter effects, as the Table's VizLyricGlyphLine: put(char, glyph shown, rise in half
+// lines, tint (0 its own colour, 1 the waiting colour, 2 red, 3 green), shift in letter widths).
+const GLYPHS = ['none', 'flip', 'decode', 'bonsaidrop', 'ripple', 'split', 'type', 'focus', 'flap', 'prompt'];
+const M64 = (1n << 64n) - 1n;
+function hash01(x) {
+  x &= M64; x ^= x >> 33n; x = (x * 0xff51afd7ed558ccdn) & M64; x ^= x >> 33n; x = (x * 0xc4ceb9fe1a85ec53n) & M64; x ^= x >> 33n;
+  return Number(x >> 11n) / 9007199254740992;
+}
+const RAIN = '0123456789ABCDEF:=+*<>#%&', FLAPS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%:-./';
+function glyphLine(s, lineIndex, tt, effect, put) {
+  const n = s.length;
+  if (!n) return;
+  const squeeze = Math.min(1, 24 / Math.max(1, n - 1)), perType = Math.min(0.055, 2 / Math.max(1, n));
+  if (effect === 9) {  // prompt: typed at 38 keys a second behind a block cursor, every third line slips
+    const keys = [];
+    if (lineIndex % 3 !== 1 || n < 11) for (let i = 0; i <= n; i++) keys.push(s.slice(0, i));
+    else {
+      for (let i = 0; i <= 9; i++) keys.push(s.slice(0, i));
+      keys.push(s.slice(0, 9) + s[10]); keys.push(s.slice(0, 9) + s[10] + s[9]);
+      for (let i = 0; i < 13; i++) keys.push(keys[keys.length - 1]);
+      keys.push(s.slice(0, 9) + s[10]); keys.push(s.slice(0, 9));
+      for (let i = 10; i <= n; i++) keys.push(s.slice(0, i));
+    }
+    const k = Math.min(keys.length - 1, Math.max(0, Math.round(tt * 38))), shown = keys[k];
+    for (let c = 0; c < shown.length; c++) if (shown[c] !== ' ') put(c, shown[c], 0, 0, 0);
+    if (k + 1 < keys.length || tt % 1.1 < 0.55) put(shown.length < n ? shown.length : n - 1, '\u2588', 0, 1, shown.length < n ? 0 : 1);
+    return;
+  }
+  for (let c = 0; c < n; c++) {
+    let ch = s[c], dy = 0, tint = 0;
+    if (ch === ' ') continue;
+    const turn = c * squeeze;
+    if (effect === 1) {  // flip
+      const a = tt - turn * 0.035; if (a < 0) continue;
+      if (a < 0.035) ch = '-'; else if (a < 0.07) ch = '|';
+    } else if (effect === 2) {  // decode
+      const fr = Math.floor(tt / 0.04);
+      if (fr < Math.floor(2 * turn) + 3) ch = RAIN[Math.floor(hash01(BigInt(fr) * 7919n + BigInt(c) * 104729n) * 25)], tint = 1;
+    } else if (effect === 3) {  // drop
+      const a = tt - turn * 0.04; if (a < 0) continue;
+      const st = Math.floor(a / 0.03); if (st < 5) dy = [-3, -2, -1, 1, 0][st];
+    } else if (effect === 4) {  // ripple
+      const a = tt - turn * 0.045; if (a >= 0 && a < 0.09) dy = -1;
+    } else if (effect === 5) {  // split
+      const apart = Math.round(3 * (1 - Math.min(1, Math.max(0, tt / 0.4))) * (tt < 0.15 ? tt / 0.15 : 1));
+      if (apart > 0) { put(c, ch, 0, 2, -apart); put(c, ch, 0, 3, apart); continue; }
+    } else if (effect === 6) {  // type
+      const typed = Math.floor(tt / perType); if (c > typed) continue;
+      if (c === typed && typed < n) ch = '\u2588';
+    } else if (effect === 7) {  // focus
+      const rank = Math.abs(c - (n - 1) / 2) * Math.min(1, 12 / Math.max(1, n / 2 + 1)), a = tt - rank * 0.05;
+      if (a < 0) ch = '\u2591'; else if (a < 0.05) ch = '\u2592';
+    } else if (effect === 8) {  // split-flap
+      const to = FLAPS.indexOf(ch.toUpperCase());
+      let flips = to >= 0 ? to : Math.floor(FLAPS.length / 2);
+      while (flips < 7) flips += FLAPS.length;
+      const start = c * 0.03, dur = Math.min(1.4, Math.max(0.5, flips / 14));
+      if (tt < start) continue;
+      if (tt < start + dur) { const f = FLAPS[Math.floor((tt - start) / dur * flips) % FLAPS.length]; if (f === ' ') continue; ch = f; }
+    }
+    put(c, ch, dy, tint, 0);
+  }
 }
 
-function previewDoc(a, k) {
-  const L = { ...LOOK, ...a.look }, esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const n = LINES.length, line = LINES[k % n], at = d => LINES[((k + d) % n + n) % n];
-  const before = Math.max(0, Math.min(3, Math.round(+L.before))), after = Math.max(0, Math.min(3, Math.round(+L.after)));
-  // Sizes as the Table's (px at 100% scaling) against its default 34 px: the card's text is to its width as a 34 px line
-  // is to a desktop, and the rest grows with it.
-  const em = px => `${(+px || 0) / Math.max(10, +L.size || 34)}em`;
-  const sung = argb(L.color, LOOK.color), wait = a.base || argb(L.colorWaiting, LOOK.colorWaiting), other = argb(L.colorOther, LOOK.colorOther);
-  const shadows = [];
-  if (+L.shadow > 0) shadows.push(`${em(L.shadowX)} ${em(L.shadowY)} ${em(L.shadowSoftness)} ${argb(L.shadowColor, LOOK.shadowColor).replace(/,([\d.]+)\)$/, (m0, al) => `,${(+al * Math.min(1, +L.shadow / 100)).toFixed(3)})`)}`);
-  if (+L.glow > 0) shadows.push(`0 0 ${em(L.glowRadius)} color-mix(in srgb, currentColor ${Math.min(100, +L.glow)}%, transparent)`);
-  if (+L.bloom > 0) shadows.push(`0 0 ${em(L.bloomRadius)} color-mix(in srgb, currentColor ${Math.min(100, +L.bloom) / 2}%, transparent)`);
-  const ink = (shadows.length ? `text-shadow:${shadows.join(',')};` : '') +
-    (+L.outline > 0 ? `-webkit-text-stroke:${em(+L.outline * 2)} ${argb(L.outlineColor, LOOK.outlineColor)};paint-order:stroke fill;` : '');
-  const panel = +L.background ? `background:${argb(L.backgroundColor, LOOK.backgroundColor)};padding:${em(L.backgroundPadding)};border-radius:${em(L.backgroundCornerRadius)};` +
-    (+L.borderSize > 0 ? `border:${em(L.borderSize)} solid ${argb(L.borderColor, LOOK.borderColor)};` : '') : '';
+// #AARRGGBB (or #RRGGBB) as [r, g, b, a], a 0..1.
+function rgbaOf(v, fallback) {
+  const m = /^#([0-9a-f]{2})?([0-9a-f]{6})$/i.exec(String(v || ''));
+  if (!m) return fallback ? rgbaOf(fallback) : [0, 0, 0, 0];
+  const n = parseInt(m[2], 16);
+  return [n >> 16, (n >> 8) & 255, n & 255, m[1] === undefined ? 1 : parseInt(m[1], 16) / 255];
+}
+// karaoke.colors / karaoke.base are CSS colours (#rrggbb or #rrggbbaa).
+function rgbaCss(v) {
+  const m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(v || '');
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  return [n >> 16, (n >> 8) & 255, n & 255, m[2] ? parseInt(m[2], 16) / 255 : 1];
+}
+const fillOf = (c, alpha) => `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, c[3] * alpha)).toFixed(3)})`;
+
+// What a card needs to draw, worked out once: the look over the Table's defaults, the colours, the stops.
+function prepare(a) {
+  const L = { ...LOOK, ...a.look };
   const fontName = String(L.font || LOOK.font).replace(/["\\]/g, '');
-  let css = a.web ? clean(a.css) : '', decls = a.web ? animDecls(css) : '';
-  if (!decls) {
-    css += `@keyframes ttIn{${moveFrames(a, 'in')}}`;
-    decls = `animation:ttIn ${Math.max(1, +a['in.ms'] || 420)}ms ${EASE[a['in.ease']] || 'ease-out'} both;`;
+  return {
+    L, size: Math.max(6, +L.size || 34), font: `"${fontName}", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif`,
+    sung: rgbaOf(L.color, LOOK.color), wait: rgbaCss(a.base) || rgbaOf(L.colorWaiting, LOOK.colorWaiting), other: rgbaOf(L.colorOther, LOOK.colorOther),
+    colours: a.colours.map(rgbaCss).filter(Boolean),
+    before: Math.max(0, Math.min(3, Math.round(+L.before))), after: Math.max(0, Math.min(3, Math.round(+L.after))),
+    inStops: fullStops(a.inStops), outStops: fullStops(a.outStops), glyph: Math.max(0, GLYPHS.indexOf(a.glyph)),
+    n: (k, d) => (a[k] === undefined || a[k] === '' || !isFinite(+a[k]) ? d : +a[k]),
+  };
+}
+
+// Offscreen canvases the look is put together on (one set, reused by every card).
+const scratch = { layer: document.createElement('canvas'), tint: document.createElement('canvas'), mask: document.createElement('canvas') };
+function sized(c, w, h) {
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h);
+  return x;
+}
+function tinted(src, color, alpha) {
+  const t = scratch.tint, x = sized(t, src.width, src.height);
+  x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = fillOf(color, alpha); x.fillRect(0, 0, t.width, t.height);
+  x.globalCompositeOperation = 'source-over';
+  return t;
+}
+
+// One frame of a card: t ms since its line came in, clock in seconds, pulse 0..1 the beat now.
+function drawLyrics(c, t, clock, pulse) {
+  const cv = c.stage, a = c.a, P = c.p, L = P.L, dpr = Math.min(2, devicePixelRatio || 1);
+  const cssW = cv.clientWidth || 300, cssH = cv.clientHeight || 170;
+  if (cv.width !== Math.round(cssW * dpr) || cv.height !== Math.round(cssH * dpr)) { cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr); }
+  const out = cv.getContext('2d'); out.clearRect(0, 0, cv.width, cv.height);
+  const VW = viewWidth(c), s = cssW / VW, k2px = s * dpr, W = VW, H = cssH / s;  // (W x H: the window in the Table's px)
+  const x = sized(scratch.layer, cv.width, cv.height);
+  x.setTransform(k2px, 0, 0, k2px, 0, 0); x.textBaseline = 'top';
+  const size = P.size, lineH = size * 1.55, midY = H / 2;
+  x.font = `${size}px ${P.font}`;
+  const n = LINES.length, idx = ((c.line % n) + n) % n, at = d => LINES[((idx + d) % n + n) % n];
+  const widthOf = str => x.measureText(str).width;
+  const lineX = w => L.align === 'left' ? 0 : L.align === 'right' ? W - w : (W - w) / 2;
+  const scroll = 1 - ease('inout', t / 350);  // (the stack moves up a line when the line changes, Scroll 350 ms)
+  const beat = (+a['react.beat'] || 0) * pulse, wave = Math.min(100, Math.max(0, +a['react.wave'] || 0)), glowA = Math.min(1, Math.max(0, +a.glow || 0));
+  let hitL = 1e9, hitT = 1e9, hitR = -1e9, hitB = -1e9;
+  const tops = [];
+  let sx0 = 1, sy0 = 1, turn0 = 0;
+  // As the Table's drawText: sized (and turned) about its own middle, the animation's glow as four soft copies.
+  const text = (str, px, py, scale, color, alpha, glow) => {
+    if (!str || color[3] * alpha <= 0.003) return;
+    const w = widthOf(str), h = size * 1.33;
+    hitL = Math.min(hitL, px); hitT = Math.min(hitT, py); hitR = Math.max(hitR, px + w); hitB = Math.max(hitB, py + h);
+    x.save();
+    const mx = px + w / 2, my = py + h / 2;
+    x.translate(mx, my); if (turn0) x.rotate(turn0 * Math.PI / 180); x.scale(scale * sx0, scale * sy0); x.translate(-mx, -my);
+    if (glow > 0) {
+      x.fillStyle = fillOf(color, alpha * glow * 0.3);
+      for (const [ox, oy] of [[-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5]]) x.fillText(str, px + ox, py + oy);
+    }
+    x.fillStyle = fillOf(color, alpha); x.fillText(str, px, py);
+    x.restore();
+  };
+  const outMs = Math.max(1, Math.min(5000, P.n('out.ms', 320))), inMs = Math.max(1, Math.min(5000, P.n('in.ms', 420)));
+  const stagger = Math.max(0, Math.min(2000, P.n('in.stagger', 45)));
+  for (let k = -P.before - 1; k <= P.after; k++) {
+    const str = at(k), y = midY - size * 0.6 + (k + scroll) * lineH;
+    tops.push(y);
+    if (k < 0) {  // a line going: the leave animation, then the dim style (or gone, past the lines kept above)
+      const tt = ease(a['out.ease'], t / outMs);
+      if (k === -1 && tt < 1) {
+        let ox = P.n('out.x', 0) * tt, oy = P.n('out.y', -12) * tt, osc = 1 + (Math.min(10, Math.max(0, P.n('out.scale', 1))) - 1) * tt;
+        let oa = 1 + (Math.min(1, Math.max(0, P.n('out.opacity', 0))) - 1) * tt;
+        if (P.outStops.length) { const st = stopAt(P.outStops, a['out.ease'], t / outMs); ox = st.x; oy = st.y; osc = 1; oa = st.op; sx0 = st.sx; sy0 = st.sy; turn0 = st.turn; }
+        else { sx0 = 1 + (P.n('out.sx', 1) - 1) * tt; sy0 = 1 + (P.n('out.sy', 1) - 1) * tt; turn0 = P.n('out.turn', 0) * tt; }
+        text(str, lineX(widthOf(str)) + ox, y + oy, osc, P.sung, oa, glowA * (1 - tt));
+        sx0 = sy0 = 1; turn0 = 0;
+      } else if (-k <= P.before) text(str, lineX(widthOf(str)), y, 1, P.other, 1, 0);
+      continue;
+    }
+    if (k > 0) { text(str, lineX(widthOf(str)), y, 1, P.other, 1, 0); continue; }
+    // The playing line, unit by unit. Its words come in WORD_MS apart (after the first WORD_MS), as if timed.
+    const x0 = lineX(widthOf(str)), xOf = ch => ch > 0 ? widthOf(str.slice(0, ch)) : 0;
+    const starts = []; for (let i = 0; i < str.length;) { let j = str.indexOf(' ', i); if (j < 0) j = str.length; if (j > i) starts.push(i); i = j + 1; }
+    const wAt = starts.map((_, w) => WORD_MS * (w + 1)), wEnd = Math.min(lineMs(str), wAt[wAt.length - 1] + 900);
+    // Karaoke with Fill Follows the Singer (on as the Table comes): each word fills through its letters across its own time.
+    const sungBy = ch => {
+      if (!a.karaokeOn) return true;
+      const ms = t + 60;
+      let w = 0; while (w + 1 < starts.length && starts[w + 1] <= ch) w++;
+      if (ms < wAt[w]) return false;
+      if ((w + 1 < wAt.length && ms >= wAt[w + 1]) || ms >= wEnd) return true;
+      const wLen = Math.max(1, (w + 1 < starts.length ? starts[w + 1] - 1 : str.length) - starts[w]);
+      const along = Math.min(0.9, (ms - wAt[w]) / Math.max(60, (w + 1 < wAt.length ? wAt[w + 1] : wEnd) - wAt[w]));
+      return (ch - starts[w]) / wLen <= along;
+    };
+    const wordStart = ch => { while (ch > 0 && ch <= str.length && str[ch - 1] !== ' ') ch--; return ch; };
+    const nextWord = ch => { let j = str.indexOf(' ', Math.max(0, ch)); while (j >= 0 && j < str.length && str[j] === ' ') j++; return j < 0 || j >= str.length ? -1 : j; };
+    const lit = ch => {
+      if (!a.karaokeOn || a.step === 'sweep') return sungBy(ch);
+      if (!sungBy(wordStart(ch))) return false;
+      if (a.step === 'word') return true;
+      const nx = nextWord(ch); return nx < 0 || !sungBy(nx);
+    };
+    const litColour = ch => {
+      if (!P.colours.length) return P.sung;
+      let wi = 0; for (let i = 1; i < ch && i < str.length; i++) if (str[i - 1] === ' ' && str[i] !== ' ') wi++;
+      return P.colours[wi % P.colours.length];
+    };
+    if (P.glyph) {  // a letter effect in place of the in. keys (no wave: the Table bobs only units)
+      const gt = t / 1000 * Math.min(10, Math.max(0.1, P.n('glyph.speed', 1)));
+      glyphLine(str, idx, gt, P.glyph, (ch, shown, dyCells, tint, dxCells) => {
+        const sung = lit(ch);
+        const col = tint === 1 ? P.wait : tint === 2 ? [255, 128, 128, 1] : tint === 3 ? [82, 255, 163, 1] : sung ? litColour(ch) : P.wait;
+        text(shown, x0 + xOf(ch) + dxCells * size * 0.55, y + dyCells * size * 0.5, 1 + beat, col, 1, sung && tint === 0 ? glowA : 0);
+      });
+      continue;
+    }
+    const spans = [];
+    if (a.unit === 'line') spans.push([0, str.length]);
+    else if (a.unit === 'letter') { for (let i = 0; i < str.length; i++) if (str[i] !== ' ') spans.push([i, 1]); }
+    else starts.forEach((st, w) => spans.push([st, (w + 1 < starts.length ? starts[w + 1] - 1 : str.length) - st]));
+    const inScale = Math.min(10, Math.max(0, P.n('in.scale', 1))), inOp = Math.min(1, Math.max(0, P.n('in.opacity', 0)));
+    spans.forEach(([first, len], u) => {
+      const raw = (t - stagger * u) / inMs, tIn = ease(a['in.ease'], raw);
+      let alpha = inOp + (1 - inOp) * tIn, dx = P.n('in.x', 0) * (1 - tIn), dy = P.n('in.y', 16) * (1 - tIn), sc = inScale + (1 - inScale) * tIn + beat;
+      if (P.inStops.length) { const st = stopAt(P.inStops, a['in.ease'], raw); alpha = st.op; dx = st.x; dy = st.y; sc = 1 + beat; sx0 = st.sx; sy0 = st.sy; turn0 = st.turn; }
+      else { const isx = P.n('in.sx', 1), isy = P.n('in.sy', 1); sx0 = isx + (1 - isx) * tIn; sy0 = isy + (1 - isy) * tIn; turn0 = P.n('in.turn', 0) * (1 - tIn); }
+      if (wave > 0) dy += Math.sin(clock * 4 + u * 0.6) * wave;
+      const sung = lit(first);
+      text(str.substr(first, len), x0 + xOf(first) + dx, y + dy, sc, sung ? litColour(first) : P.wait, alpha, sung ? glowA : 0);
+      sx0 = sy0 = 1; turn0 = 0;
+    });
   }
-  // The line before: its leave animation in the sung colour, then dim back in its place (as the Table keeps it above).
-  const outMs = Math.max(1, +a['out.ms'] || 320);
-  css += `@keyframes ttOut{${moveFrames(a, 'out').replace(/\{/g, `{color:${sung};`)}}`;
-  const beat = +a['react.beat'] || 0, wave = +a['react.wave'] || 0, glow = +a.glow || 0;
-  if (beat > 0) css += `@keyframes ttBeat{0%{transform:scale(${1 + beat})}40%,100%{transform:scale(1)}}`;
-  if (wave > 0) css += `@keyframes ttWave{0%,100%{transform:translateY(${wave}px)}50%{transform:translateY(${-wave}px)}}`;
-  const stagger = +a['in.stagger'] || 0, unit = a.unit;
-  const parts = unit === 'line' ? [line] : unit === 'letter' ? [...line] : line.split(/(\s+)/).filter(Boolean);
-  let i = 0, w = 0, spans = '', open = false;  // (letters: each word's kept together, so a line breaks between words only)
-  for (const p of parts) {
-    if (/^\s+$/.test(p)) { if (open) spans += '</span>', open = false; spans += `<span>${esc(p)}</span>`; w++; continue; }
-    if (unit === 'letter' && !open) spans += '<span class="w">', open = true;
-    const bob = wave > 0 ? `<span class="b" style="animation-delay:${-(i * 0.6 / (Math.PI * 2)) * 1.571}s">${esc(p)}</span>` : esc(p);
-    spans += `<span class="u" data-w="${unit === 'line' ? 0 : w}" style="${decls.replace(/"/g, '&quot;')}animation-delay:${i * stagger}ms">${bob}</span>`;
-    i++;
+  // The Lyrics page's look over what was drawn, in the Table's order: panel, outline, shadow, bloom, glow, the
+  // words, highlight. (Its sizes are px at 100% scaling, so they shrink with the card too.)
+  const dev = v => v * k2px;
+  if (+L.background && hitR > hitL) {
+    const p = +L.backgroundPadding || 0, r = Math.max(0, +L.backgroundCornerRadius || 0);
+    out.save(); out.setTransform(k2px, 0, 0, k2px, 0, 0);
+    out.beginPath(); out.roundRect ? out.roundRect(hitL - p, hitT - p, hitR - hitL + 2 * p, hitB - hitT + 2 * p, r) : out.rect(hitL - p, hitT - p, hitR - hitL + 2 * p, hitB - hitT + 2 * p);
+    out.fillStyle = fillOf(rgbaOf(L.backgroundColor, LOOK.backgroundColor), 1); out.fill();
+    if (+L.borderSize > 0) { out.lineWidth = +L.borderSize; out.strokeStyle = fillOf(rgbaOf(L.borderColor, LOOK.borderColor), 1); out.stroke(); }
+    out.restore();
   }
-  if (open) spans += '</span>';
-  const wall = wallpaper(320, 180);
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
-<style>:root{--sung:${sung};--wait:${wait};--other:${other}}html,body{margin:0;height:100%;overflow:hidden}
-body{display:flex;flex-direction:column;justify-content:center;align-items:center;background:#0c1417 url(${wall}) center/cover;font:4.4vw/1.55 "${fontName}","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-size:${(4.4 * (+L.size || 34) / 34).toFixed(2)}vw}
-.k{display:flex;flex-direction:column;align-items:${L.align === 'left' ? 'flex-start' : L.align === 'right' ? 'flex-end' : 'center'};max-width:calc(100% - 16px);${panel}}
-.o,.l,.p{text-align:${L.align};max-width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:clip;${ink}}
-.o{color:var(--other)}.p{color:var(--other);animation:ttOut ${outMs}ms ${EASE[a['out.ease']] || 'ease-out'} backwards}
-${a.karaokeOn ? '.l{color:var(--wait)' : '.l{color:var(--sung)'}${beat > 0 ? ';animation:ttBeat 500ms ease-out infinite' : ''}}.u{display:inline-block;white-space:pre${glow > 0 ? `;text-shadow:0 0 ${6 * glow}px currentColor` : ''}}
-.w{display:inline-block;white-space:nowrap}.b{display:inline-block;animation:ttWave 1.571s ease-in-out infinite}
-${css}</style></head><body><div class="k">${Array.from({ length: before }, (_, j) => `<div class="${j === before - 1 ? 'p' : 'o'}">${esc(at(j - before))}</div>`).join('')}<div class="l">${spans}</div>${Array.from({ length: after }, (_, j) => `<div class="o">${esc(at(j + 1))}</div>`).join('')}</div></body></html>`;
+  const layer = scratch.layer;
+  if (+L.outline > 0) {
+    const w = Math.max(0.5, dev(+L.outline)), col = rgbaOf(L.outlineColor, LOOK.outlineColor), tl = tinted(layer, col, 1);
+    for (let i = 0; i < 12; i++) out.drawImage(tl, Math.cos(i * Math.PI / 6) * w, Math.sin(i * Math.PI / 6) * w);
+  }
+  if (+L.shadow > 0) {
+    const col = rgbaOf(L.shadowColor, LOOK.shadowColor), tl = tinted(layer, col, Math.min(1, +L.shadow / 100));
+    out.filter = `blur(${Math.max(0.01, dev(+L.shadowSoftness * 0.5)).toFixed(2)}px)`;
+    out.drawImage(tl, dev(+L.shadowX || 0), dev(+L.shadowY || 0)); out.filter = 'none';
+  }
+  for (const [amount, radius] of [[+L.bloom, +L.bloomRadius], [+L.glow, +L.glowRadius]]) {
+    if (!(amount > 0)) continue;
+    out.filter = `blur(${Math.max(0.5, dev(radius * 0.5)).toFixed(2)}px)`;
+    for (let left = Math.min(2, amount / 50); left > 0; left -= 1) { out.globalAlpha = Math.min(1, left); out.drawImage(layer, 0, 0); }
+    out.globalAlpha = 1; out.filter = 'none';
+  }
+  out.drawImage(layer, 0, 0);
+  if (+L.highlight > 0) {
+    const tl = tinted(layer, rgbaOf(L.highlightColor, LOOK.highlightColor), 1), al = Math.min(1, +L.highlight / 100);
+    const mx = sized(scratch.mask, tl.width, tl.height);  // (strongest at the top of each line, gone by its middle)
+    mx.setTransform(k2px, 0, 0, k2px, 0, 0);
+    for (const top of tops) {
+      const g = mx.createLinearGradient(0, top + size * 0.15, 0, top + size * 0.75);
+      g.addColorStop(0, `rgba(0,0,0,${al})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      mx.fillStyle = g; mx.fillRect(0, top, W, size * 1.4);
+    }
+    const tx = tl.getContext('2d');
+    tx.globalCompositeOperation = 'destination-in'; tx.drawImage(scratch.mask, 0, 0); tx.globalCompositeOperation = 'source-over';
+    out.drawImage(tl, 0, 0);
+  }
+}
+
+// ---- The web engine: the shared CSS run as the Table's web view runs it (a page of its own, no scripts) ----
+// As the Table's lyrics page: the lines in a column, the ones round the playing line smaller (0.72) in the Other
+// colour, the playing line's units carrying the CSS animation one after another, the line going fading out where it was.
+function webDoc(c, k) {
+  const a = c.a, P = c.p, L = P.L, esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const n = LINES.length, line = LINES[k % n], at = d => LINES[((k + d) % n + n) % n];
+  let css = clean(a.css), decls = animDecls(css);
+  if (!decls) {  // (no CSS animation kept: the keys, as CSS, as the Table makes them)
+    css += `@keyframes ttIn{from{opacity:${P.n('in.opacity', 0)};transform:translate(${P.n('in.x', 0)}px,${P.n('in.y', 16)}px) scale(${P.n('in.scale', 1)})}to{opacity:1;transform:none}}`;
+    decls = `animation:ttIn ${Math.round(P.n('in.ms', 420))}ms ${EASE[a['in.ease']] || 'ease-out'} both;`;
+  }
+  const kind = a.unit === 'line' ? 0 : a.unit === 'letter' ? 2 : 1, stagger = Math.round(P.n('in.stagger', 45));
+  const parts = kind === 0 ? [[line, 0]] : kind === 2 ? [...line].map((ch, i) => [ch, i]) : [...line.matchAll(/(\s+)|([^\s]+)/g)].map(m => [m[0], m.index]);
+  let u = 0, spans = '';
+  for (const [p, i] of parts) {
+    if (kind !== 0 && /^\s+$/.test(p)) { spans += `<span>${esc(p)}</span>`; continue; }
+    spans += `<span class="u" data-at="${i}" style="${decls.replace(/"/g, '&quot;')}animation-delay:${u * stagger}ms">${esc(p)}</span>`;
+    u++;
+  }
+  const cssC = col => fillOf(col, 1), size = P.size, font = P.font.replace(/"/g, "'");
+  const ln = (t, cls, sz, col) => `<div class="ln ${cls}" style="font-size:${sz}px;color:${cssC(col)}">${t}</div>`;
+  const prev = c.prevText ? `<div class="ln leaving" style="font-size:${size}px;color:${cssC(P.sung)};animation:ttLeave ${Math.round(P.n('out.ms', 320))}ms ease-out forwards">${esc(c.prevText)}</div>` : '';
+  const zoom = ((c.stage.clientWidth || 300) / viewWidth(c)).toFixed(4);
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;width:100%;height:100%;pointer-events:none;user-select:none}
+html{zoom:${zoom}}#box{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;font-family:${font};text-align:${L.align}}
+.ln{white-space:pre;line-height:1.55;padding:0 8px;overflow:visible}.cur{position:relative}.u{display:inline-block;white-space:pre}
+.leaving{position:absolute;left:0;right:0;top:0}@keyframes ttLeave{from{opacity:1}to{opacity:0}}
+${css}</style></head><body><div id="box">${Array.from({ length: P.before }, (_, j) => ln(esc(at(j - P.before)), 'other', size * 0.72, P.other)).join('')}<div class="ln cur" style="font-size:${size}px;color:${cssC(a.karaokeOn ? P.wait : P.sung)}">${spans}${prev}</div>${Array.from({ length: P.after }, (_, j) => ln(esc(at(j + 1)), 'other', size * 0.72, P.other)).join('')}</div></body></html>`;
+}
+// The web page's karaoke: a word lit whole once it starts.
+function webSing(c, t) {
+  let d = null;
+  try { d = c.stage.contentDocument; } catch {}
+  if (!d) return;
+  const line = LINES[c.line % LINES.length], starts = [...line.matchAll(/\S+/g)].map(m => m.index);
+  let sungTo = 0;
+  starts.forEach((st, w) => { if (WORD_MS * (w + 1) <= t) sungTo = w + 1 < starts.length ? starts[w + 1] : 1e9; });
+  const col = fillOf(c.p.sung, 1), wait = fillOf(c.p.wait, 1);
+  d.querySelectorAll('.cur > .u').forEach(u => { u.style.color = !c.a.karaokeOn || +u.dataset.at < sungTo ? col : wait; });
 }
 
 function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1600); }
@@ -235,10 +489,13 @@ function card(entry, text) {
   const h1 = document.createElement('span'), h2 = document.createElement('span');
   h1.textContent = `▣ ${String(cards.length + 1).padStart(2, '0')} // ${a.web ? 'web' : 'ours'}`; h2.className = 'live'; h2.textContent = '[ PLAYING ]';
   head.append(h1, h2); el.appendChild(head);
-  // A frame of its own with no scripts and a policy that refuses anything from outside.
-  // (allow-same-origin without allow-scripts: nothing in it runs, and this page lights its words as they're sung)
-  const stage = document.createElement('iframe'); stage.className = 'stage'; stage.setAttribute('sandbox', 'allow-same-origin'); stage.setAttribute('title', entry.name + ' preview');
-  stage.setAttribute('aria-hidden', 'true'); stage.tabIndex = -1; el.appendChild(stage);
+  // Our engine: drawn on a canvas here, as the Table draws it. The web engine: its CSS in a frame of its own with no
+  // scripts and a policy that refuses anything from outside (allow-same-origin without allow-scripts: nothing in it
+  // runs, and this page lights its words as they're sung).
+  let stage;
+  if (a.web) { stage = document.createElement('iframe'); stage.setAttribute('sandbox', 'allow-same-origin'); stage.setAttribute('title', entry.name + ' preview'); stage.tabIndex = -1; }
+  else stage = document.createElement('canvas');
+  stage.className = 'stage'; stage.setAttribute('aria-hidden', 'true'); el.appendChild(stage);
   const body = document.createElement('div'); body.className = 'body';
   const add = (tag, cls, txt) => { const e = document.createElement(tag); e.className = cls; if (txt != null) e.textContent = txt; body.appendChild(e); return e; };
   add('div', 'name', entry.name);
@@ -262,32 +519,18 @@ function card(entry, text) {
   show.onclick = () => { el.classList.toggle('open'); show.textContent = el.classList.contains('open') ? 'Hide file' : 'File'; };
   actions.append(copy, dl, show);
   el.appendChild(body);
-  const c = { el, stage, a, line: cards.length % LINES.length, sung: 0, words: 0 };
+  const c = { el, stage, a, p: prepare(a), line: cards.length % LINES.length, since: 0, prevText: '' };
   cards.push(c);
   return el;
 }
 
 // Each preview: a made-up line comes in (its animation) as the one before leaves, its words are sung one by one,
 // the next one comes.
-function step(c) {
-  const k = c.line % LINES.length;
-  c.words = LINES[k].split(/\s+/).length;
-  c.sung = 0;
-  c.stage.srcdoc = previewDoc(c.a, k);
+function step(c, now) {
+  c.since = now;
+  if (c.a.web) c.stage.srcdoc = webDoc(c, c.line % LINES.length);
 }
-// The sung colour by the word's place, taking turns (karaoke.colors), or the Lyrics page's; karaoke.step: sweep and
-// word light every word sung so far, current only the one being sung.
-function sing(c) {
-  let d = null;
-  try { d = c.stage.contentDocument; } catch {}
-  if (!d) return;
-  const a = c.a, cur = c.sung - 1;
-  d.querySelectorAll('.u').forEach(u => {
-    const wi = +u.dataset.w;  // (the word's place in the line)
-    const lit = !a.karaokeOn || (a.step === 'current' ? wi === cur : wi <= cur);
-    u.style.color = lit ? (a.colours.length ? a.colours[wi % a.colours.length] : 'var(--sung)') : 'var(--wait)';
-  });
-}
+function next(c, now) { c.prevText = LINES[c.line % LINES.length]; c.line++; step(c, now); }
 
 function setState(count, state) { document.getElementById('count').textContent = count; document.getElementById('state').textContent = state; }
 
@@ -302,18 +545,29 @@ async function load() {
   const texts = await Promise.all(entries.map(e => fetch(RAW + e.file).then(r => r.ok ? r.text() : '').catch(() => '')));
   entries.forEach((e, i) => { const c = card(e, texts[i]); if (c) grid.appendChild(c); });
   setState(`${cards.length} animation${cards.length === 1 ? '' : 's'}, live from the repo`, '[ LIVE ]');
+  // Reduced motion: each card stands still, its line in and sung, until it's clicked.
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const seen = new Set();
+  const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
+  const start = performance.now();
   cards.forEach(c => {
-    step(c);
-    if (reduced) c.stage.addEventListener('load', () => { c.sung = 99; sing(c); }, { once: true });
-    c.el.addEventListener('click', e => { if (!e.target.closest('.actions')) { c.playing = true; c.line++; step(c); } });
+    io.observe(c.el);
+    step(c, start);
+    c.el.addEventListener('click', e => { if (!e.target.closest('.actions')) { c.playing = true; next(c, performance.now()); } });
   });
-  // A word sung every 0.65 s (its colour only: the animation runs once, as the line comes in), then the next line.
-  setInterval(() => cards.forEach(c => {
-    if ((reduced && !c.playing) || c.el.style.display === 'none') return;
-    c.sung++;
-    if (c.sung > c.words + 1) { c.line++; step(c); } else sing(c);
-  }), 650);
+  function frame(now) {
+    cards.forEach(c => {
+      if (!seen.has(c.el) || c.el.style.display === 'none') return;
+      const still = reduced && !c.playing;
+      let t = now - c.since;
+      if (!still && t >= lineMs(LINES[c.line % LINES.length])) { next(c, now); t = 0; }
+      const tt = still ? 1e6 : t;
+      if (c.a.web) webSing(c, tt);
+      else drawLyrics(c, tt, still ? 0 : now / 1000, still ? 0 : Math.max(0, 1 - ((now - start) % BEAT_MS) / PULSE_MS));
+    });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 }
 document.getElementById('q').addEventListener('input', e => {
   const q = e.target.value.trim().toLowerCase();
