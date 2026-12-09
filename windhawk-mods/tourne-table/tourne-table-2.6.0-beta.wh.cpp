@@ -3389,6 +3389,9 @@ look at, you can throw something in the hat. Entirely optional, genuinely apprec
     - stylesPageSend: false
       $name: Styles Page Can Send Me Styles
       $description: Lets the Styles page (user-tourne.github.io) send a style to try on your screen, or to open in Studio beside yours. It listens on this PC only (127.0.0.1, port 47613), only to the Styles page, and only while this is on, and it always asks you before anything changes. Your browser may ask once whether the page can reach this PC
+    - stylePanelColors: false
+      $name: Styles Take Panel Colours
+      $description: Lets a style you try or load set your panel's colours and Panel Glass (the quick panel, the Style Editor and the colour picker) when it carries them. Off, a style never changes them, and yours stay as they are
   $name: Interaction
 - media_controls:
     - monitor: 0
@@ -27332,10 +27335,1698 @@ D2D1_RENDER_TARGET_TYPE VizLyricsTargetType();
 //   page, no dev tools, menus, zoom or dialogs. The animation's CSS goes in as a style's text, never as markup.
 // - It sits where the lyrics window would (that window hidden meanwhile), click-through, never taking focus, kept
 //   out of nothing (the lyrics are meant to be seen and recorded).
-#if 0  // (WebView2's SDK header: not in Windhawk)
-#include "third_party/webview2/WebView2.h"
-#define VIZ_LYRICS_WEB 1
+// ---- Microsoft's WebView2 SDK header (WebView2.h), the parts the Table uses, written in for Windhawk ----
+/*
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * The name of Microsoft Corporation, or the names of its contributors 
+may not be used to endorse or promote products derived from this
+software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+*/
+#include <rpc.h>
+#include <rpcndr.h>
+#include <objidl.h>
+#include <oaidl.h>
+#if __has_include(<eventtoken.h>)
+#include <eventtoken.h>
+#else
+typedef struct EventRegistrationToken { __int64 value; } EventRegistrationToken;
 #endif
+typedef interface ICoreWebView2 ICoreWebView2;
+typedef interface ICoreWebView2AcceleratorKeyPressedEventArgs ICoreWebView2AcceleratorKeyPressedEventArgs;
+typedef interface ICoreWebView2AcceleratorKeyPressedEventArgs2 ICoreWebView2AcceleratorKeyPressedEventArgs2;
+typedef interface ICoreWebView2AcceleratorKeyPressedEventHandler ICoreWebView2AcceleratorKeyPressedEventHandler;
+typedef interface ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler;
+typedef interface ICoreWebView2BasicAuthenticationRequestedEventArgs ICoreWebView2BasicAuthenticationRequestedEventArgs;
+typedef interface ICoreWebView2BasicAuthenticationRequestedEventHandler ICoreWebView2BasicAuthenticationRequestedEventHandler;
+typedef interface ICoreWebView2BasicAuthenticationResponse ICoreWebView2BasicAuthenticationResponse;
+typedef interface ICoreWebView2BrowserExtension ICoreWebView2BrowserExtension;
+typedef interface ICoreWebView2BrowserExtensionEnableCompletedHandler ICoreWebView2BrowserExtensionEnableCompletedHandler;
+typedef interface ICoreWebView2BrowserExtensionList ICoreWebView2BrowserExtensionList;
+typedef interface ICoreWebView2BrowserExtensionRemoveCompletedHandler ICoreWebView2BrowserExtensionRemoveCompletedHandler;
+typedef interface ICoreWebView2BrowserProcessExitedEventArgs ICoreWebView2BrowserProcessExitedEventArgs;
+typedef interface ICoreWebView2BrowserProcessExitedEventHandler ICoreWebView2BrowserProcessExitedEventHandler;
+typedef interface ICoreWebView2BytesReceivedChangedEventHandler ICoreWebView2BytesReceivedChangedEventHandler;
+typedef interface ICoreWebView2CallDevToolsProtocolMethodCompletedHandler ICoreWebView2CallDevToolsProtocolMethodCompletedHandler;
+typedef interface ICoreWebView2CapturePreviewCompletedHandler ICoreWebView2CapturePreviewCompletedHandler;
+typedef interface ICoreWebView2Certificate ICoreWebView2Certificate;
+typedef interface ICoreWebView2ClearBrowsingDataCompletedHandler ICoreWebView2ClearBrowsingDataCompletedHandler;
+typedef interface ICoreWebView2ClearServerCertificateErrorActionsCompletedHandler ICoreWebView2ClearServerCertificateErrorActionsCompletedHandler;
+typedef interface ICoreWebView2ClientCertificate ICoreWebView2ClientCertificate;
+typedef interface ICoreWebView2ClientCertificateCollection ICoreWebView2ClientCertificateCollection;
+typedef interface ICoreWebView2ClientCertificateRequestedEventArgs ICoreWebView2ClientCertificateRequestedEventArgs;
+typedef interface ICoreWebView2ClientCertificateRequestedEventHandler ICoreWebView2ClientCertificateRequestedEventHandler;
+typedef interface ICoreWebView2CompositionController ICoreWebView2CompositionController;
+typedef interface ICoreWebView2CompositionController2 ICoreWebView2CompositionController2;
+typedef interface ICoreWebView2CompositionController3 ICoreWebView2CompositionController3;
+typedef interface ICoreWebView2CompositionController4 ICoreWebView2CompositionController4;
+typedef interface ICoreWebView2CompositionController5 ICoreWebView2CompositionController5;
+typedef interface ICoreWebView2ContainsFullScreenElementChangedEventHandler ICoreWebView2ContainsFullScreenElementChangedEventHandler;
+typedef interface ICoreWebView2ContentLoadingEventArgs ICoreWebView2ContentLoadingEventArgs;
+typedef interface ICoreWebView2ContentLoadingEventHandler ICoreWebView2ContentLoadingEventHandler;
+typedef interface ICoreWebView2ContextMenuItem ICoreWebView2ContextMenuItem;
+typedef interface ICoreWebView2ContextMenuItemCollection ICoreWebView2ContextMenuItemCollection;
+typedef interface ICoreWebView2ContextMenuRequestedEventArgs ICoreWebView2ContextMenuRequestedEventArgs;
+typedef interface ICoreWebView2ContextMenuRequestedEventHandler ICoreWebView2ContextMenuRequestedEventHandler;
+typedef interface ICoreWebView2ContextMenuTarget ICoreWebView2ContextMenuTarget;
+typedef interface ICoreWebView2Controller ICoreWebView2Controller;
+typedef interface ICoreWebView2Controller2 ICoreWebView2Controller2;
+typedef interface ICoreWebView2Controller3 ICoreWebView2Controller3;
+typedef interface ICoreWebView2Controller4 ICoreWebView2Controller4;
+typedef interface ICoreWebView2ControllerOptions ICoreWebView2ControllerOptions;
+typedef interface ICoreWebView2ControllerOptions2 ICoreWebView2ControllerOptions2;
+typedef interface ICoreWebView2ControllerOptions3 ICoreWebView2ControllerOptions3;
+typedef interface ICoreWebView2ControllerOptions4 ICoreWebView2ControllerOptions4;
+typedef interface ICoreWebView2Cookie ICoreWebView2Cookie;
+typedef interface ICoreWebView2CookieList ICoreWebView2CookieList;
+typedef interface ICoreWebView2CookieManager ICoreWebView2CookieManager;
+typedef interface ICoreWebView2CreateCoreWebView2CompositionControllerCompletedHandler ICoreWebView2CreateCoreWebView2CompositionControllerCompletedHandler;
+typedef interface ICoreWebView2CreateCoreWebView2ControllerCompletedHandler ICoreWebView2CreateCoreWebView2ControllerCompletedHandler;
+typedef interface ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler;
+typedef interface ICoreWebView2CursorChangedEventHandler ICoreWebView2CursorChangedEventHandler;
+typedef interface ICoreWebView2CustomItemSelectedEventHandler ICoreWebView2CustomItemSelectedEventHandler;
+typedef interface ICoreWebView2CustomSchemeRegistration ICoreWebView2CustomSchemeRegistration;
+typedef interface ICoreWebView2DOMContentLoadedEventArgs ICoreWebView2DOMContentLoadedEventArgs;
+typedef interface ICoreWebView2DOMContentLoadedEventHandler ICoreWebView2DOMContentLoadedEventHandler;
+typedef interface ICoreWebView2DedicatedWorker ICoreWebView2DedicatedWorker;
+typedef interface ICoreWebView2DedicatedWorkerCreatedEventArgs ICoreWebView2DedicatedWorkerCreatedEventArgs;
+typedef interface ICoreWebView2DedicatedWorkerCreatedEventHandler ICoreWebView2DedicatedWorkerCreatedEventHandler;
+typedef interface ICoreWebView2DedicatedWorkerDedicatedWorkerCreatedEventHandler ICoreWebView2DedicatedWorkerDedicatedWorkerCreatedEventHandler;
+typedef interface ICoreWebView2DedicatedWorkerDestroyingEventHandler ICoreWebView2DedicatedWorkerDestroyingEventHandler;
+typedef interface ICoreWebView2DedicatedWorkerWebMessageReceivedEventHandler ICoreWebView2DedicatedWorkerWebMessageReceivedEventHandler;
+typedef interface ICoreWebView2Deferral ICoreWebView2Deferral;
+typedef interface ICoreWebView2DevToolsProtocolEventReceivedEventArgs ICoreWebView2DevToolsProtocolEventReceivedEventArgs;
+typedef interface ICoreWebView2DevToolsProtocolEventReceivedEventArgs2 ICoreWebView2DevToolsProtocolEventReceivedEventArgs2;
+typedef interface ICoreWebView2DevToolsProtocolEventReceivedEventHandler ICoreWebView2DevToolsProtocolEventReceivedEventHandler;
+typedef interface ICoreWebView2DevToolsProtocolEventReceiver ICoreWebView2DevToolsProtocolEventReceiver;
+typedef interface ICoreWebView2DocumentTitleChangedEventHandler ICoreWebView2DocumentTitleChangedEventHandler;
+typedef interface ICoreWebView2DownloadOperation ICoreWebView2DownloadOperation;
+typedef interface ICoreWebView2DownloadStartingEventArgs ICoreWebView2DownloadStartingEventArgs;
+typedef interface ICoreWebView2DownloadStartingEventHandler ICoreWebView2DownloadStartingEventHandler;
+typedef interface ICoreWebView2DragStartingEventArgs ICoreWebView2DragStartingEventArgs;
+typedef interface ICoreWebView2DragStartingEventHandler ICoreWebView2DragStartingEventHandler;
+typedef interface ICoreWebView2Environment ICoreWebView2Environment;
+typedef interface ICoreWebView2Environment10 ICoreWebView2Environment10;
+typedef interface ICoreWebView2Environment11 ICoreWebView2Environment11;
+typedef interface ICoreWebView2Environment12 ICoreWebView2Environment12;
+typedef interface ICoreWebView2Environment13 ICoreWebView2Environment13;
+typedef interface ICoreWebView2Environment14 ICoreWebView2Environment14;
+typedef interface ICoreWebView2Environment15 ICoreWebView2Environment15;
+typedef interface ICoreWebView2Environment2 ICoreWebView2Environment2;
+typedef interface ICoreWebView2Environment3 ICoreWebView2Environment3;
+typedef interface ICoreWebView2Environment4 ICoreWebView2Environment4;
+typedef interface ICoreWebView2Environment5 ICoreWebView2Environment5;
+typedef interface ICoreWebView2Environment6 ICoreWebView2Environment6;
+typedef interface ICoreWebView2Environment7 ICoreWebView2Environment7;
+typedef interface ICoreWebView2Environment8 ICoreWebView2Environment8;
+typedef interface ICoreWebView2Environment9 ICoreWebView2Environment9;
+typedef interface ICoreWebView2EnvironmentOptions ICoreWebView2EnvironmentOptions;
+typedef interface ICoreWebView2EnvironmentOptions2 ICoreWebView2EnvironmentOptions2;
+typedef interface ICoreWebView2EnvironmentOptions3 ICoreWebView2EnvironmentOptions3;
+typedef interface ICoreWebView2EnvironmentOptions4 ICoreWebView2EnvironmentOptions4;
+typedef interface ICoreWebView2EnvironmentOptions5 ICoreWebView2EnvironmentOptions5;
+typedef interface ICoreWebView2EnvironmentOptions6 ICoreWebView2EnvironmentOptions6;
+typedef interface ICoreWebView2EnvironmentOptions7 ICoreWebView2EnvironmentOptions7;
+typedef interface ICoreWebView2EnvironmentOptions8 ICoreWebView2EnvironmentOptions8;
+typedef interface ICoreWebView2EstimatedEndTimeChangedEventHandler ICoreWebView2EstimatedEndTimeChangedEventHandler;
+typedef interface ICoreWebView2ExecuteScriptCompletedHandler ICoreWebView2ExecuteScriptCompletedHandler;
+typedef interface ICoreWebView2ExecuteScriptResult ICoreWebView2ExecuteScriptResult;
+typedef interface ICoreWebView2ExecuteScriptWithResultCompletedHandler ICoreWebView2ExecuteScriptWithResultCompletedHandler;
+typedef interface ICoreWebView2FaviconChangedEventHandler ICoreWebView2FaviconChangedEventHandler;
+typedef interface ICoreWebView2File ICoreWebView2File;
+typedef interface ICoreWebView2FileSystemHandle ICoreWebView2FileSystemHandle;
+typedef interface ICoreWebView2Find ICoreWebView2Find;
+typedef interface ICoreWebView2FindActiveMatchIndexChangedEventHandler ICoreWebView2FindActiveMatchIndexChangedEventHandler;
+typedef interface ICoreWebView2FindMatchCountChangedEventHandler ICoreWebView2FindMatchCountChangedEventHandler;
+typedef interface ICoreWebView2FindOptions ICoreWebView2FindOptions;
+typedef interface ICoreWebView2FindStartCompletedHandler ICoreWebView2FindStartCompletedHandler;
+typedef interface ICoreWebView2FocusChangedEventHandler ICoreWebView2FocusChangedEventHandler;
+typedef interface ICoreWebView2Frame ICoreWebView2Frame;
+typedef interface ICoreWebView2Frame2 ICoreWebView2Frame2;
+typedef interface ICoreWebView2Frame3 ICoreWebView2Frame3;
+typedef interface ICoreWebView2Frame4 ICoreWebView2Frame4;
+typedef interface ICoreWebView2Frame5 ICoreWebView2Frame5;
+typedef interface ICoreWebView2Frame6 ICoreWebView2Frame6;
+typedef interface ICoreWebView2Frame7 ICoreWebView2Frame7;
+typedef interface ICoreWebView2Frame8 ICoreWebView2Frame8;
+typedef interface ICoreWebView2FrameChildFrameCreatedEventHandler ICoreWebView2FrameChildFrameCreatedEventHandler;
+typedef interface ICoreWebView2FrameContentLoadingEventHandler ICoreWebView2FrameContentLoadingEventHandler;
+typedef interface ICoreWebView2FrameCreatedEventArgs ICoreWebView2FrameCreatedEventArgs;
+typedef interface ICoreWebView2FrameCreatedEventHandler ICoreWebView2FrameCreatedEventHandler;
+typedef interface ICoreWebView2FrameDOMContentLoadedEventHandler ICoreWebView2FrameDOMContentLoadedEventHandler;
+typedef interface ICoreWebView2FrameDedicatedWorkerCreatedEventHandler ICoreWebView2FrameDedicatedWorkerCreatedEventHandler;
+typedef interface ICoreWebView2FrameDestroyedEventHandler ICoreWebView2FrameDestroyedEventHandler;
+typedef interface ICoreWebView2FrameInfo ICoreWebView2FrameInfo;
+typedef interface ICoreWebView2FrameInfo2 ICoreWebView2FrameInfo2;
+typedef interface ICoreWebView2FrameInfoCollection ICoreWebView2FrameInfoCollection;
+typedef interface ICoreWebView2FrameInfoCollectionIterator ICoreWebView2FrameInfoCollectionIterator;
+typedef interface ICoreWebView2FrameNameChangedEventHandler ICoreWebView2FrameNameChangedEventHandler;
+typedef interface ICoreWebView2FrameNavigationCompletedEventHandler ICoreWebView2FrameNavigationCompletedEventHandler;
+typedef interface ICoreWebView2FrameNavigationStartingEventHandler ICoreWebView2FrameNavigationStartingEventHandler;
+typedef interface ICoreWebView2FramePermissionRequestedEventHandler ICoreWebView2FramePermissionRequestedEventHandler;
+typedef interface ICoreWebView2FrameScreenCaptureStartingEventHandler ICoreWebView2FrameScreenCaptureStartingEventHandler;
+typedef interface ICoreWebView2FrameWebMessageReceivedEventHandler ICoreWebView2FrameWebMessageReceivedEventHandler;
+typedef interface ICoreWebView2GetCookiesCompletedHandler ICoreWebView2GetCookiesCompletedHandler;
+typedef interface ICoreWebView2GetFaviconCompletedHandler ICoreWebView2GetFaviconCompletedHandler;
+typedef interface ICoreWebView2GetNonDefaultPermissionSettingsCompletedHandler ICoreWebView2GetNonDefaultPermissionSettingsCompletedHandler;
+typedef interface ICoreWebView2GetProcessExtendedInfosCompletedHandler ICoreWebView2GetProcessExtendedInfosCompletedHandler;
+typedef interface ICoreWebView2GetServiceWorkerRegistrationsCompletedHandler ICoreWebView2GetServiceWorkerRegistrationsCompletedHandler;
+typedef interface ICoreWebView2GetSharedWorkersCompletedHandler ICoreWebView2GetSharedWorkersCompletedHandler;
+typedef interface ICoreWebView2HistoryChangedEventHandler ICoreWebView2HistoryChangedEventHandler;
+typedef interface ICoreWebView2HttpHeadersCollectionIterator ICoreWebView2HttpHeadersCollectionIterator;
+typedef interface ICoreWebView2HttpRequestHeaders ICoreWebView2HttpRequestHeaders;
+typedef interface ICoreWebView2HttpResponseHeaders ICoreWebView2HttpResponseHeaders;
+typedef interface ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler;
+typedef interface ICoreWebView2IsDocumentPlayingAudioChangedEventHandler ICoreWebView2IsDocumentPlayingAudioChangedEventHandler;
+typedef interface ICoreWebView2IsMutedChangedEventHandler ICoreWebView2IsMutedChangedEventHandler;
+typedef interface ICoreWebView2LaunchingExternalUriSchemeEventArgs ICoreWebView2LaunchingExternalUriSchemeEventArgs;
+typedef interface ICoreWebView2LaunchingExternalUriSchemeEventHandler ICoreWebView2LaunchingExternalUriSchemeEventHandler;
+typedef interface ICoreWebView2MoveFocusRequestedEventArgs ICoreWebView2MoveFocusRequestedEventArgs;
+typedef interface ICoreWebView2MoveFocusRequestedEventHandler ICoreWebView2MoveFocusRequestedEventHandler;
+typedef interface ICoreWebView2NavigationCompletedEventArgs ICoreWebView2NavigationCompletedEventArgs;
+typedef interface ICoreWebView2NavigationCompletedEventArgs2 ICoreWebView2NavigationCompletedEventArgs2;
+typedef interface ICoreWebView2NavigationCompletedEventHandler ICoreWebView2NavigationCompletedEventHandler;
+typedef interface ICoreWebView2NavigationStartingEventArgs ICoreWebView2NavigationStartingEventArgs;
+typedef interface ICoreWebView2NavigationStartingEventArgs2 ICoreWebView2NavigationStartingEventArgs2;
+typedef interface ICoreWebView2NavigationStartingEventArgs3 ICoreWebView2NavigationStartingEventArgs3;
+typedef interface ICoreWebView2NavigationStartingEventHandler ICoreWebView2NavigationStartingEventHandler;
+typedef interface ICoreWebView2NewBrowserVersionAvailableEventHandler ICoreWebView2NewBrowserVersionAvailableEventHandler;
+typedef interface ICoreWebView2NewWindowRequestedEventArgs ICoreWebView2NewWindowRequestedEventArgs;
+typedef interface ICoreWebView2NewWindowRequestedEventArgs2 ICoreWebView2NewWindowRequestedEventArgs2;
+typedef interface ICoreWebView2NewWindowRequestedEventArgs3 ICoreWebView2NewWindowRequestedEventArgs3;
+typedef interface ICoreWebView2NewWindowRequestedEventHandler ICoreWebView2NewWindowRequestedEventHandler;
+typedef interface ICoreWebView2NonClientRegionChangedEventArgs ICoreWebView2NonClientRegionChangedEventArgs;
+typedef interface ICoreWebView2NonClientRegionChangedEventHandler ICoreWebView2NonClientRegionChangedEventHandler;
+typedef interface ICoreWebView2Notification ICoreWebView2Notification;
+typedef interface ICoreWebView2NotificationCloseRequestedEventHandler ICoreWebView2NotificationCloseRequestedEventHandler;
+typedef interface ICoreWebView2NotificationReceivedEventArgs ICoreWebView2NotificationReceivedEventArgs;
+typedef interface ICoreWebView2NotificationReceivedEventHandler ICoreWebView2NotificationReceivedEventHandler;
+typedef interface ICoreWebView2ObjectCollection ICoreWebView2ObjectCollection;
+typedef interface ICoreWebView2ObjectCollectionView ICoreWebView2ObjectCollectionView;
+typedef interface ICoreWebView2PermissionRequestedEventArgs ICoreWebView2PermissionRequestedEventArgs;
+typedef interface ICoreWebView2PermissionRequestedEventArgs2 ICoreWebView2PermissionRequestedEventArgs2;
+typedef interface ICoreWebView2PermissionRequestedEventArgs3 ICoreWebView2PermissionRequestedEventArgs3;
+typedef interface ICoreWebView2PermissionRequestedEventHandler ICoreWebView2PermissionRequestedEventHandler;
+typedef interface ICoreWebView2PermissionSetting ICoreWebView2PermissionSetting;
+typedef interface ICoreWebView2PermissionSettingCollectionView ICoreWebView2PermissionSettingCollectionView;
+typedef interface ICoreWebView2PointerInfo ICoreWebView2PointerInfo;
+typedef interface ICoreWebView2PrintCompletedHandler ICoreWebView2PrintCompletedHandler;
+typedef interface ICoreWebView2PrintSettings ICoreWebView2PrintSettings;
+typedef interface ICoreWebView2PrintSettings2 ICoreWebView2PrintSettings2;
+typedef interface ICoreWebView2PrintToPdfCompletedHandler ICoreWebView2PrintToPdfCompletedHandler;
+typedef interface ICoreWebView2PrintToPdfStreamCompletedHandler ICoreWebView2PrintToPdfStreamCompletedHandler;
+typedef interface ICoreWebView2ProcessExtendedInfo ICoreWebView2ProcessExtendedInfo;
+typedef interface ICoreWebView2ProcessExtendedInfoCollection ICoreWebView2ProcessExtendedInfoCollection;
+typedef interface ICoreWebView2ProcessFailedEventArgs ICoreWebView2ProcessFailedEventArgs;
+typedef interface ICoreWebView2ProcessFailedEventArgs2 ICoreWebView2ProcessFailedEventArgs2;
+typedef interface ICoreWebView2ProcessFailedEventArgs3 ICoreWebView2ProcessFailedEventArgs3;
+typedef interface ICoreWebView2ProcessFailedEventHandler ICoreWebView2ProcessFailedEventHandler;
+typedef interface ICoreWebView2ProcessInfo ICoreWebView2ProcessInfo;
+typedef interface ICoreWebView2ProcessInfoCollection ICoreWebView2ProcessInfoCollection;
+typedef interface ICoreWebView2ProcessInfosChangedEventHandler ICoreWebView2ProcessInfosChangedEventHandler;
+typedef interface ICoreWebView2Profile ICoreWebView2Profile;
+typedef interface ICoreWebView2Profile2 ICoreWebView2Profile2;
+typedef interface ICoreWebView2Profile3 ICoreWebView2Profile3;
+typedef interface ICoreWebView2Profile4 ICoreWebView2Profile4;
+typedef interface ICoreWebView2Profile5 ICoreWebView2Profile5;
+typedef interface ICoreWebView2Profile6 ICoreWebView2Profile6;
+typedef interface ICoreWebView2Profile7 ICoreWebView2Profile7;
+typedef interface ICoreWebView2Profile8 ICoreWebView2Profile8;
+typedef interface ICoreWebView2Profile9 ICoreWebView2Profile9;
+typedef interface ICoreWebView2ProfileAddBrowserExtensionCompletedHandler ICoreWebView2ProfileAddBrowserExtensionCompletedHandler;
+typedef interface ICoreWebView2ProfileDeletedEventHandler ICoreWebView2ProfileDeletedEventHandler;
+typedef interface ICoreWebView2ProfileGetBrowserExtensionsCompletedHandler ICoreWebView2ProfileGetBrowserExtensionsCompletedHandler;
+typedef interface ICoreWebView2RasterizationScaleChangedEventHandler ICoreWebView2RasterizationScaleChangedEventHandler;
+typedef interface ICoreWebView2RegionRectCollectionView ICoreWebView2RegionRectCollectionView;
+typedef interface ICoreWebView2SaveAsUIShowingEventArgs ICoreWebView2SaveAsUIShowingEventArgs;
+typedef interface ICoreWebView2SaveAsUIShowingEventHandler ICoreWebView2SaveAsUIShowingEventHandler;
+typedef interface ICoreWebView2SaveFileSecurityCheckStartingEventArgs ICoreWebView2SaveFileSecurityCheckStartingEventArgs;
+typedef interface ICoreWebView2SaveFileSecurityCheckStartingEventHandler ICoreWebView2SaveFileSecurityCheckStartingEventHandler;
+typedef interface ICoreWebView2ScreenCaptureStartingEventArgs ICoreWebView2ScreenCaptureStartingEventArgs;
+typedef interface ICoreWebView2ScreenCaptureStartingEventHandler ICoreWebView2ScreenCaptureStartingEventHandler;
+typedef interface ICoreWebView2ScriptDialogOpeningEventArgs ICoreWebView2ScriptDialogOpeningEventArgs;
+typedef interface ICoreWebView2ScriptDialogOpeningEventHandler ICoreWebView2ScriptDialogOpeningEventHandler;
+typedef interface ICoreWebView2ScriptException ICoreWebView2ScriptException;
+typedef interface ICoreWebView2ServerCertificateErrorDetectedEventArgs ICoreWebView2ServerCertificateErrorDetectedEventArgs;
+typedef interface ICoreWebView2ServerCertificateErrorDetectedEventHandler ICoreWebView2ServerCertificateErrorDetectedEventHandler;
+typedef interface ICoreWebView2ServiceWorker ICoreWebView2ServiceWorker;
+typedef interface ICoreWebView2ServiceWorkerActivatedEventArgs ICoreWebView2ServiceWorkerActivatedEventArgs;
+typedef interface ICoreWebView2ServiceWorkerActivatedEventHandler ICoreWebView2ServiceWorkerActivatedEventHandler;
+typedef interface ICoreWebView2ServiceWorkerDestroyingEventHandler ICoreWebView2ServiceWorkerDestroyingEventHandler;
+typedef interface ICoreWebView2ServiceWorkerManager ICoreWebView2ServiceWorkerManager;
+typedef interface ICoreWebView2ServiceWorkerRegisteredEventArgs ICoreWebView2ServiceWorkerRegisteredEventArgs;
+typedef interface ICoreWebView2ServiceWorkerRegisteredEventHandler ICoreWebView2ServiceWorkerRegisteredEventHandler;
+typedef interface ICoreWebView2ServiceWorkerRegistration ICoreWebView2ServiceWorkerRegistration;
+typedef interface ICoreWebView2ServiceWorkerRegistrationCollectionView ICoreWebView2ServiceWorkerRegistrationCollectionView;
+typedef interface ICoreWebView2ServiceWorkerRegistrationUnregisteringEventHandler ICoreWebView2ServiceWorkerRegistrationUnregisteringEventHandler;
+typedef interface ICoreWebView2ServiceWorkerWebMessageReceivedEventHandler ICoreWebView2ServiceWorkerWebMessageReceivedEventHandler;
+typedef interface ICoreWebView2SetPermissionStateCompletedHandler ICoreWebView2SetPermissionStateCompletedHandler;
+typedef interface ICoreWebView2Settings ICoreWebView2Settings;
+typedef interface ICoreWebView2Settings2 ICoreWebView2Settings2;
+typedef interface ICoreWebView2Settings3 ICoreWebView2Settings3;
+typedef interface ICoreWebView2Settings4 ICoreWebView2Settings4;
+typedef interface ICoreWebView2Settings5 ICoreWebView2Settings5;
+typedef interface ICoreWebView2Settings6 ICoreWebView2Settings6;
+typedef interface ICoreWebView2Settings7 ICoreWebView2Settings7;
+typedef interface ICoreWebView2Settings8 ICoreWebView2Settings8;
+typedef interface ICoreWebView2Settings9 ICoreWebView2Settings9;
+typedef interface ICoreWebView2SharedBuffer ICoreWebView2SharedBuffer;
+typedef interface ICoreWebView2SharedWorker ICoreWebView2SharedWorker;
+typedef interface ICoreWebView2SharedWorkerCollectionView ICoreWebView2SharedWorkerCollectionView;
+typedef interface ICoreWebView2SharedWorkerCreatedEventArgs ICoreWebView2SharedWorkerCreatedEventArgs;
+typedef interface ICoreWebView2SharedWorkerCreatedEventHandler ICoreWebView2SharedWorkerCreatedEventHandler;
+typedef interface ICoreWebView2SharedWorkerDestroyingEventHandler ICoreWebView2SharedWorkerDestroyingEventHandler;
+typedef interface ICoreWebView2SharedWorkerManager ICoreWebView2SharedWorkerManager;
+typedef interface ICoreWebView2ShowSaveAsUICompletedHandler ICoreWebView2ShowSaveAsUICompletedHandler;
+typedef interface ICoreWebView2SourceChangedEventArgs ICoreWebView2SourceChangedEventArgs;
+typedef interface ICoreWebView2SourceChangedEventHandler ICoreWebView2SourceChangedEventHandler;
+typedef interface ICoreWebView2StateChangedEventHandler ICoreWebView2StateChangedEventHandler;
+typedef interface ICoreWebView2StatusBarTextChangedEventHandler ICoreWebView2StatusBarTextChangedEventHandler;
+typedef interface ICoreWebView2StringCollection ICoreWebView2StringCollection;
+typedef interface ICoreWebView2TrySuspendCompletedHandler ICoreWebView2TrySuspendCompletedHandler;
+typedef interface ICoreWebView2WebMessageReceivedEventArgs ICoreWebView2WebMessageReceivedEventArgs;
+typedef interface ICoreWebView2WebMessageReceivedEventArgs2 ICoreWebView2WebMessageReceivedEventArgs2;
+typedef interface ICoreWebView2WebMessageReceivedEventHandler ICoreWebView2WebMessageReceivedEventHandler;
+typedef interface ICoreWebView2WebResourceRequest ICoreWebView2WebResourceRequest;
+typedef interface ICoreWebView2WebResourceRequestedEventArgs ICoreWebView2WebResourceRequestedEventArgs;
+typedef interface ICoreWebView2WebResourceRequestedEventArgs2 ICoreWebView2WebResourceRequestedEventArgs2;
+typedef interface ICoreWebView2WebResourceRequestedEventHandler ICoreWebView2WebResourceRequestedEventHandler;
+typedef interface ICoreWebView2WebResourceResponse ICoreWebView2WebResourceResponse;
+typedef interface ICoreWebView2WebResourceResponseReceivedEventArgs ICoreWebView2WebResourceResponseReceivedEventArgs;
+typedef interface ICoreWebView2WebResourceResponseReceivedEventHandler ICoreWebView2WebResourceResponseReceivedEventHandler;
+typedef interface ICoreWebView2WebResourceResponseView ICoreWebView2WebResourceResponseView;
+typedef interface ICoreWebView2WebResourceResponseViewGetContentCompletedHandler ICoreWebView2WebResourceResponseViewGetContentCompletedHandler;
+typedef interface ICoreWebView2WindowCloseRequestedEventHandler ICoreWebView2WindowCloseRequestedEventHandler;
+typedef interface ICoreWebView2WindowFeatures ICoreWebView2WindowFeatures;
+typedef interface ICoreWebView2ZoomFactorChangedEventHandler ICoreWebView2ZoomFactorChangedEventHandler;
+typedef interface ICoreWebView2_10 ICoreWebView2_10;
+typedef interface ICoreWebView2_11 ICoreWebView2_11;
+typedef interface ICoreWebView2_12 ICoreWebView2_12;
+typedef interface ICoreWebView2_13 ICoreWebView2_13;
+typedef interface ICoreWebView2_14 ICoreWebView2_14;
+typedef interface ICoreWebView2_15 ICoreWebView2_15;
+typedef interface ICoreWebView2_16 ICoreWebView2_16;
+typedef interface ICoreWebView2_17 ICoreWebView2_17;
+typedef interface ICoreWebView2_18 ICoreWebView2_18;
+typedef interface ICoreWebView2_19 ICoreWebView2_19;
+typedef interface ICoreWebView2_2 ICoreWebView2_2;
+typedef interface ICoreWebView2_20 ICoreWebView2_20;
+typedef interface ICoreWebView2_21 ICoreWebView2_21;
+typedef interface ICoreWebView2_22 ICoreWebView2_22;
+typedef interface ICoreWebView2_23 ICoreWebView2_23;
+typedef interface ICoreWebView2_24 ICoreWebView2_24;
+typedef interface ICoreWebView2_25 ICoreWebView2_25;
+typedef interface ICoreWebView2_26 ICoreWebView2_26;
+typedef interface ICoreWebView2_27 ICoreWebView2_27;
+typedef interface ICoreWebView2_28 ICoreWebView2_28;
+typedef interface ICoreWebView2_29 ICoreWebView2_29;
+typedef interface ICoreWebView2_3 ICoreWebView2_3;
+typedef interface ICoreWebView2_4 ICoreWebView2_4;
+typedef interface ICoreWebView2_5 ICoreWebView2_5;
+typedef interface ICoreWebView2_6 ICoreWebView2_6;
+typedef interface ICoreWebView2_7 ICoreWebView2_7;
+typedef interface ICoreWebView2_8 ICoreWebView2_8;
+typedef interface ICoreWebView2_9 ICoreWebView2_9;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_BOUNDS_MODE
+    {
+        COREWEBVIEW2_BOUNDS_MODE_USE_RAW_PIXELS	= 0,
+        COREWEBVIEW2_BOUNDS_MODE_USE_RASTERIZATION_SCALE	= ( COREWEBVIEW2_BOUNDS_MODE_USE_RAW_PIXELS + 1 ) 
+    } 	COREWEBVIEW2_BOUNDS_MODE;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_BROWSER_PROCESS_EXIT_KIND
+    {
+        COREWEBVIEW2_BROWSER_PROCESS_EXIT_KIND_NORMAL	= 0,
+        COREWEBVIEW2_BROWSER_PROCESS_EXIT_KIND_FAILED	= ( COREWEBVIEW2_BROWSER_PROCESS_EXIT_KIND_NORMAL + 1 ) 
+    } 	COREWEBVIEW2_BROWSER_PROCESS_EXIT_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_BROWSING_DATA_KINDS
+    {
+        COREWEBVIEW2_BROWSING_DATA_KINDS_FILE_SYSTEMS	= 0x1,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_INDEXED_DB	= 0x2,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_LOCAL_STORAGE	= 0x4,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_WEB_SQL	= 0x8,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_CACHE_STORAGE	= 0x10,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_DOM_STORAGE	= 0x20,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES	= 0x40,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_SITE	= 0x80,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE	= 0x100,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_DOWNLOAD_HISTORY	= 0x200,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_GENERAL_AUTOFILL	= 0x400,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_PASSWORD_AUTOSAVE	= 0x800,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY	= 0x1000,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_SETTINGS	= 0x2000,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_PROFILE	= 0x4000,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_SERVICE_WORKERS	= 0x8000
+    } 	COREWEBVIEW2_BROWSING_DATA_KINDS;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT
+    {
+        COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG	= 0,
+        COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_JPEG	= ( COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG + 1 ) 
+    } 	COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_CHANNEL_SEARCH_KIND
+    {
+        COREWEBVIEW2_CHANNEL_SEARCH_KIND_MOST_STABLE	= 0,
+        COREWEBVIEW2_CHANNEL_SEARCH_KIND_LEAST_STABLE	= ( COREWEBVIEW2_CHANNEL_SEARCH_KIND_MOST_STABLE + 1 ) 
+    } 	COREWEBVIEW2_CHANNEL_SEARCH_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_CLIENT_CERTIFICATE_KIND
+    {
+        COREWEBVIEW2_CLIENT_CERTIFICATE_KIND_SMART_CARD	= 0,
+        COREWEBVIEW2_CLIENT_CERTIFICATE_KIND_PIN	= ( COREWEBVIEW2_CLIENT_CERTIFICATE_KIND_SMART_CARD + 1 ) ,
+        COREWEBVIEW2_CLIENT_CERTIFICATE_KIND_OTHER	= ( COREWEBVIEW2_CLIENT_CERTIFICATE_KIND_PIN + 1 ) 
+    } 	COREWEBVIEW2_CLIENT_CERTIFICATE_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND
+    {
+        COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_COMMAND	= 0,
+        COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_CHECK_BOX	= ( COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_COMMAND + 1 ) ,
+        COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_RADIO	= ( COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_CHECK_BOX + 1 ) ,
+        COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_SEPARATOR	= ( COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_RADIO + 1 ) ,
+        COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_SUBMENU	= ( COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_SEPARATOR + 1 ) 
+    } 	COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND
+    {
+        COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_PAGE	= 0,
+        COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_IMAGE	= ( COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_PAGE + 1 ) ,
+        COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_SELECTED_TEXT	= ( COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_IMAGE + 1 ) ,
+        COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_AUDIO	= ( COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_SELECTED_TEXT + 1 ) ,
+        COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_VIDEO	= ( COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_AUDIO + 1 ) 
+    } 	COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_COOKIE_SAME_SITE_KIND
+    {
+        COREWEBVIEW2_COOKIE_SAME_SITE_KIND_NONE	= 0,
+        COREWEBVIEW2_COOKIE_SAME_SITE_KIND_LAX	= ( COREWEBVIEW2_COOKIE_SAME_SITE_KIND_NONE + 1 ) ,
+        COREWEBVIEW2_COOKIE_SAME_SITE_KIND_STRICT	= ( COREWEBVIEW2_COOKIE_SAME_SITE_KIND_LAX + 1 ) 
+    } 	COREWEBVIEW2_COOKIE_SAME_SITE_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT
+    {
+        COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT_TOP_LEFT	= 0,
+        COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT_TOP_RIGHT	= ( COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT_TOP_LEFT + 1 ) ,
+        COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT_BOTTOM_LEFT	= ( COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT_TOP_RIGHT + 1 ) ,
+        COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT_BOTTOM_RIGHT	= ( COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT_BOTTOM_LEFT + 1 ) 
+    } 	COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON
+    {
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NONE	= 0,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_FAILED	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NONE + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_ACCESS_DENIED	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_FAILED + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_NO_SPACE	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_ACCESS_DENIED + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_NAME_TOO_LONG	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_NO_SPACE + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_TOO_LARGE	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_NAME_TOO_LONG + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_MALICIOUS	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_TOO_LARGE + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_TRANSIENT_ERROR	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_MALICIOUS + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_BLOCKED_BY_POLICY	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_TRANSIENT_ERROR + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_SECURITY_CHECK_FAILED	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_BLOCKED_BY_POLICY + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_TOO_SHORT	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_SECURITY_CHECK_FAILED + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_HASH_MISMATCH	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_TOO_SHORT + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_FAILED	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_HASH_MISMATCH + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_TIMEOUT	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_FAILED + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_DISCONNECTED	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_TIMEOUT + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_SERVER_DOWN	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_DISCONNECTED + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_INVALID_REQUEST	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_SERVER_DOWN + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_FAILED	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_INVALID_REQUEST + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_NO_RANGE	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_FAILED + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_BAD_CONTENT	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_NO_RANGE + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_UNAUTHORIZED	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_BAD_CONTENT + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_CERTIFICATE_PROBLEM	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_UNAUTHORIZED + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_FORBIDDEN	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_CERTIFICATE_PROBLEM + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_UNEXPECTED_RESPONSE	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_FORBIDDEN + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_CONTENT_LENGTH_MISMATCH	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_UNEXPECTED_RESPONSE + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_CROSS_ORIGIN_REDIRECT	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_CONTENT_LENGTH_MISMATCH + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_CANCELED	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_CROSS_ORIGIN_REDIRECT + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_SHUTDOWN	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_CANCELED + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_PAUSED	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_SHUTDOWN + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_DOWNLOAD_PROCESS_CRASHED	= ( COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_PAUSED + 1 ) 
+    } 	COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_DOWNLOAD_STATE
+    {
+        COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS	= 0,
+        COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED	= ( COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS + 1 ) ,
+        COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED	= ( COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED + 1 ) 
+    } 	COREWEBVIEW2_DOWNLOAD_STATE;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_FAVICON_IMAGE_FORMAT
+    {
+        COREWEBVIEW2_FAVICON_IMAGE_FORMAT_PNG	= 0,
+        COREWEBVIEW2_FAVICON_IMAGE_FORMAT_JPEG	= ( COREWEBVIEW2_FAVICON_IMAGE_FORMAT_PNG + 1 ) 
+    } 	COREWEBVIEW2_FAVICON_IMAGE_FORMAT;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_FILE_SYSTEM_HANDLE_KIND
+    {
+        COREWEBVIEW2_FILE_SYSTEM_HANDLE_KIND_FILE	= 0,
+        COREWEBVIEW2_FILE_SYSTEM_HANDLE_KIND_DIRECTORY	= ( COREWEBVIEW2_FILE_SYSTEM_HANDLE_KIND_FILE + 1 ) 
+    } 	COREWEBVIEW2_FILE_SYSTEM_HANDLE_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_FILE_SYSTEM_HANDLE_PERMISSION
+    {
+        COREWEBVIEW2_FILE_SYSTEM_HANDLE_PERMISSION_READ_ONLY	= 0,
+        COREWEBVIEW2_FILE_SYSTEM_HANDLE_PERMISSION_READ_WRITE	= ( COREWEBVIEW2_FILE_SYSTEM_HANDLE_PERMISSION_READ_ONLY + 1 ) 
+    } 	COREWEBVIEW2_FILE_SYSTEM_HANDLE_PERMISSION;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_FRAME_KIND
+    {
+        COREWEBVIEW2_FRAME_KIND_UNKNOWN	= 0,
+        COREWEBVIEW2_FRAME_KIND_MAIN_FRAME	= ( COREWEBVIEW2_FRAME_KIND_UNKNOWN + 1 ) ,
+        COREWEBVIEW2_FRAME_KIND_IFRAME	= ( COREWEBVIEW2_FRAME_KIND_MAIN_FRAME + 1 ) ,
+        COREWEBVIEW2_FRAME_KIND_EMBED	= ( COREWEBVIEW2_FRAME_KIND_IFRAME + 1 ) ,
+        COREWEBVIEW2_FRAME_KIND_OBJECT	= ( COREWEBVIEW2_FRAME_KIND_EMBED + 1 ) 
+    } 	COREWEBVIEW2_FRAME_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND
+    {
+        COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY	= 0,
+        COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW	= ( COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY + 1 ) ,
+        COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS	= ( COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW + 1 ) 
+    } 	COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_KEY_EVENT_KIND
+    {
+        COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN	= 0,
+        COREWEBVIEW2_KEY_EVENT_KIND_KEY_UP	= ( COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN + 1 ) ,
+        COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN	= ( COREWEBVIEW2_KEY_EVENT_KIND_KEY_UP + 1 ) ,
+        COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_UP	= ( COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN + 1 ) 
+    } 	COREWEBVIEW2_KEY_EVENT_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL
+    {
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL	= 0,
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW	= ( COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL + 1 ) 
+    } 	COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_MOUSE_EVENT_KIND
+    {
+        COREWEBVIEW2_MOUSE_EVENT_KIND_HORIZONTAL_WHEEL	= 526,
+        COREWEBVIEW2_MOUSE_EVENT_KIND_LEFT_BUTTON_DOUBLE_CLICK	= 515,
+        COREWEBVIEW2_MOUSE_EVENT_KIND_LEFT_BUTTON_DOWN	= 513,
+        COREWEBVIEW2_MOUSE_EVENT_KIND_LEFT_BUTTON_UP	= 514,
+        COREWEBVIEW2_MOUSE_EVENT_KIND_LEAVE	= 675,
+        COREWEBVIEW2_MOUSE_EVENT_KIND_MIDDLE_BUTTON_DOUBLE_CLICK	= 521,
+        COREWEBVIEW2_MOUSE_EVENT_KIND_MIDDLE_BUTTON_DOWN	= 519,
+        COREWEBVIEW2_MOUSE_EVENT_KIND_MIDDLE_BUTTON_UP	= 520,
+        COREWEBVIEW2_MOUSE_EVENT_KIND_MOVE	= 512,
+        COREWEBVIEW2_MOUSE_EVENT_KIND_RIGHT_BUTTON_DOUBLE_CLICK	= 518,
+        COREWEBVIEW2_MOUSE_EVENT_KIND_RIGHT_BUTTON_DOWN	= 516,
+        COREWEBVIEW2_MOUSE_EVENT_KIND_RIGHT_BUTTON_UP	= 517,
+        COREWEBVIEW2_MOUSE_EVENT_KIND_WHEEL	= 522,
+        COREWEBVIEW2_MOUSE_EVENT_KIND_X_BUTTON_DOUBLE_CLICK	= 525,
+        COREWEBVIEW2_MOUSE_EVENT_KIND_X_BUTTON_DOWN	= 523,
+        COREWEBVIEW2_MOUSE_EVENT_KIND_X_BUTTON_UP	= 524,
+        COREWEBVIEW2_MOUSE_EVENT_KIND_NON_CLIENT_RIGHT_BUTTON_DOWN	= 164,
+        COREWEBVIEW2_MOUSE_EVENT_KIND_NON_CLIENT_RIGHT_BUTTON_UP	= 165
+    } 	COREWEBVIEW2_MOUSE_EVENT_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS
+    {
+        COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_NONE	= 0,
+        COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_LEFT_BUTTON	= 0x1,
+        COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_RIGHT_BUTTON	= 0x2,
+        COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_SHIFT	= 0x4,
+        COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_CONTROL	= 0x8,
+        COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_MIDDLE_BUTTON	= 0x10,
+        COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_X_BUTTON1	= 0x20,
+        COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_X_BUTTON2	= 0x40
+    } 	COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_MOVE_FOCUS_REASON
+    {
+        COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC	= 0,
+        COREWEBVIEW2_MOVE_FOCUS_REASON_NEXT	= ( COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC + 1 ) ,
+        COREWEBVIEW2_MOVE_FOCUS_REASON_PREVIOUS	= ( COREWEBVIEW2_MOVE_FOCUS_REASON_NEXT + 1 ) 
+    } 	COREWEBVIEW2_MOVE_FOCUS_REASON;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_NAVIGATION_KIND
+    {
+        COREWEBVIEW2_NAVIGATION_KIND_RELOAD	= 0,
+        COREWEBVIEW2_NAVIGATION_KIND_BACK_OR_FORWARD	= ( COREWEBVIEW2_NAVIGATION_KIND_RELOAD + 1 ) ,
+        COREWEBVIEW2_NAVIGATION_KIND_NEW_DOCUMENT	= ( COREWEBVIEW2_NAVIGATION_KIND_BACK_OR_FORWARD + 1 ) 
+    } 	COREWEBVIEW2_NAVIGATION_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_NON_CLIENT_REGION_KIND
+    {
+        COREWEBVIEW2_NON_CLIENT_REGION_KIND_NOWHERE	= 0,
+        COREWEBVIEW2_NON_CLIENT_REGION_KIND_CLIENT	= 1,
+        COREWEBVIEW2_NON_CLIENT_REGION_KIND_CAPTION	= 2,
+        COREWEBVIEW2_NON_CLIENT_REGION_KIND_MINIMIZE	= 8,
+        COREWEBVIEW2_NON_CLIENT_REGION_KIND_MAXIMIZE	= 9,
+        COREWEBVIEW2_NON_CLIENT_REGION_KIND_CLOSE	= 20
+    } 	COREWEBVIEW2_NON_CLIENT_REGION_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_PDF_TOOLBAR_ITEMS
+    {
+        COREWEBVIEW2_PDF_TOOLBAR_ITEMS_NONE	= 0,
+        COREWEBVIEW2_PDF_TOOLBAR_ITEMS_SAVE	= 0x1,
+        COREWEBVIEW2_PDF_TOOLBAR_ITEMS_PRINT	= 0x2,
+        COREWEBVIEW2_PDF_TOOLBAR_ITEMS_SAVE_AS	= 0x4,
+        COREWEBVIEW2_PDF_TOOLBAR_ITEMS_ZOOM_IN	= 0x8,
+        COREWEBVIEW2_PDF_TOOLBAR_ITEMS_ZOOM_OUT	= 0x10,
+        COREWEBVIEW2_PDF_TOOLBAR_ITEMS_ROTATE	= 0x20,
+        COREWEBVIEW2_PDF_TOOLBAR_ITEMS_FIT_PAGE	= 0x40,
+        COREWEBVIEW2_PDF_TOOLBAR_ITEMS_PAGE_LAYOUT	= 0x80,
+        COREWEBVIEW2_PDF_TOOLBAR_ITEMS_BOOKMARKS	= 0x100,
+        COREWEBVIEW2_PDF_TOOLBAR_ITEMS_PAGE_SELECTOR	= 0x200,
+        COREWEBVIEW2_PDF_TOOLBAR_ITEMS_SEARCH	= 0x400,
+        COREWEBVIEW2_PDF_TOOLBAR_ITEMS_FULL_SCREEN	= 0x800,
+        COREWEBVIEW2_PDF_TOOLBAR_ITEMS_MORE_SETTINGS	= 0x1000
+    } 	COREWEBVIEW2_PDF_TOOLBAR_ITEMS;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_PERMISSION_KIND
+    {
+        COREWEBVIEW2_PERMISSION_KIND_UNKNOWN_PERMISSION	= 0,
+        COREWEBVIEW2_PERMISSION_KIND_MICROPHONE	= ( COREWEBVIEW2_PERMISSION_KIND_UNKNOWN_PERMISSION + 1 ) ,
+        COREWEBVIEW2_PERMISSION_KIND_CAMERA	= ( COREWEBVIEW2_PERMISSION_KIND_MICROPHONE + 1 ) ,
+        COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION	= ( COREWEBVIEW2_PERMISSION_KIND_CAMERA + 1 ) ,
+        COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS	= ( COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION + 1 ) ,
+        COREWEBVIEW2_PERMISSION_KIND_OTHER_SENSORS	= ( COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS + 1 ) ,
+        COREWEBVIEW2_PERMISSION_KIND_CLIPBOARD_READ	= ( COREWEBVIEW2_PERMISSION_KIND_OTHER_SENSORS + 1 ) ,
+        COREWEBVIEW2_PERMISSION_KIND_MULTIPLE_AUTOMATIC_DOWNLOADS	= ( COREWEBVIEW2_PERMISSION_KIND_CLIPBOARD_READ + 1 ) ,
+        COREWEBVIEW2_PERMISSION_KIND_FILE_READ_WRITE	= ( COREWEBVIEW2_PERMISSION_KIND_MULTIPLE_AUTOMATIC_DOWNLOADS + 1 ) ,
+        COREWEBVIEW2_PERMISSION_KIND_AUTOPLAY	= ( COREWEBVIEW2_PERMISSION_KIND_FILE_READ_WRITE + 1 ) ,
+        COREWEBVIEW2_PERMISSION_KIND_LOCAL_FONTS	= ( COREWEBVIEW2_PERMISSION_KIND_AUTOPLAY + 1 ) ,
+        COREWEBVIEW2_PERMISSION_KIND_MIDI_SYSTEM_EXCLUSIVE_MESSAGES	= ( COREWEBVIEW2_PERMISSION_KIND_LOCAL_FONTS + 1 ) ,
+        COREWEBVIEW2_PERMISSION_KIND_WINDOW_MANAGEMENT	= ( COREWEBVIEW2_PERMISSION_KIND_MIDI_SYSTEM_EXCLUSIVE_MESSAGES + 1 ) ,
+        COREWEBVIEW2_PERMISSION_KIND_PERSISTENT_STORAGE	= ( COREWEBVIEW2_PERMISSION_KIND_WINDOW_MANAGEMENT + 1 ) 
+    } 	COREWEBVIEW2_PERMISSION_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_PERMISSION_STATE
+    {
+        COREWEBVIEW2_PERMISSION_STATE_DEFAULT	= 0,
+        COREWEBVIEW2_PERMISSION_STATE_ALLOW	= ( COREWEBVIEW2_PERMISSION_STATE_DEFAULT + 1 ) ,
+        COREWEBVIEW2_PERMISSION_STATE_DENY	= ( COREWEBVIEW2_PERMISSION_STATE_ALLOW + 1 ) 
+    } 	COREWEBVIEW2_PERMISSION_STATE;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_POINTER_EVENT_KIND
+    {
+        COREWEBVIEW2_POINTER_EVENT_KIND_ACTIVATE	= 587,
+        COREWEBVIEW2_POINTER_EVENT_KIND_DOWN	= 582,
+        COREWEBVIEW2_POINTER_EVENT_KIND_ENTER	= 585,
+        COREWEBVIEW2_POINTER_EVENT_KIND_LEAVE	= 586,
+        COREWEBVIEW2_POINTER_EVENT_KIND_UP	= 583,
+        COREWEBVIEW2_POINTER_EVENT_KIND_UPDATE	= 581
+    } 	COREWEBVIEW2_POINTER_EVENT_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_PREFERRED_COLOR_SCHEME
+    {
+        COREWEBVIEW2_PREFERRED_COLOR_SCHEME_AUTO	= 0,
+        COREWEBVIEW2_PREFERRED_COLOR_SCHEME_LIGHT	= ( COREWEBVIEW2_PREFERRED_COLOR_SCHEME_AUTO + 1 ) ,
+        COREWEBVIEW2_PREFERRED_COLOR_SCHEME_DARK	= ( COREWEBVIEW2_PREFERRED_COLOR_SCHEME_LIGHT + 1 ) 
+    } 	COREWEBVIEW2_PREFERRED_COLOR_SCHEME;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_PRINT_COLLATION
+    {
+        COREWEBVIEW2_PRINT_COLLATION_DEFAULT	= 0,
+        COREWEBVIEW2_PRINT_COLLATION_COLLATED	= ( COREWEBVIEW2_PRINT_COLLATION_DEFAULT + 1 ) ,
+        COREWEBVIEW2_PRINT_COLLATION_UNCOLLATED	= ( COREWEBVIEW2_PRINT_COLLATION_COLLATED + 1 ) 
+    } 	COREWEBVIEW2_PRINT_COLLATION;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_PRINT_COLOR_MODE
+    {
+        COREWEBVIEW2_PRINT_COLOR_MODE_DEFAULT	= 0,
+        COREWEBVIEW2_PRINT_COLOR_MODE_COLOR	= ( COREWEBVIEW2_PRINT_COLOR_MODE_DEFAULT + 1 ) ,
+        COREWEBVIEW2_PRINT_COLOR_MODE_GRAYSCALE	= ( COREWEBVIEW2_PRINT_COLOR_MODE_COLOR + 1 ) 
+    } 	COREWEBVIEW2_PRINT_COLOR_MODE;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_PRINT_DIALOG_KIND
+    {
+        COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER	= 0,
+        COREWEBVIEW2_PRINT_DIALOG_KIND_SYSTEM	= ( COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER + 1 ) 
+    } 	COREWEBVIEW2_PRINT_DIALOG_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_PRINT_DUPLEX
+    {
+        COREWEBVIEW2_PRINT_DUPLEX_DEFAULT	= 0,
+        COREWEBVIEW2_PRINT_DUPLEX_ONE_SIDED	= ( COREWEBVIEW2_PRINT_DUPLEX_DEFAULT + 1 ) ,
+        COREWEBVIEW2_PRINT_DUPLEX_TWO_SIDED_LONG_EDGE	= ( COREWEBVIEW2_PRINT_DUPLEX_ONE_SIDED + 1 ) ,
+        COREWEBVIEW2_PRINT_DUPLEX_TWO_SIDED_SHORT_EDGE	= ( COREWEBVIEW2_PRINT_DUPLEX_TWO_SIDED_LONG_EDGE + 1 ) 
+    } 	COREWEBVIEW2_PRINT_DUPLEX;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_PRINT_MEDIA_SIZE
+    {
+        COREWEBVIEW2_PRINT_MEDIA_SIZE_DEFAULT	= 0,
+        COREWEBVIEW2_PRINT_MEDIA_SIZE_CUSTOM	= ( COREWEBVIEW2_PRINT_MEDIA_SIZE_DEFAULT + 1 ) 
+    } 	COREWEBVIEW2_PRINT_MEDIA_SIZE;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_PRINT_ORIENTATION
+    {
+        COREWEBVIEW2_PRINT_ORIENTATION_PORTRAIT	= 0,
+        COREWEBVIEW2_PRINT_ORIENTATION_LANDSCAPE	= ( COREWEBVIEW2_PRINT_ORIENTATION_PORTRAIT + 1 ) 
+    } 	COREWEBVIEW2_PRINT_ORIENTATION;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_PRINT_STATUS
+    {
+        COREWEBVIEW2_PRINT_STATUS_SUCCEEDED	= 0,
+        COREWEBVIEW2_PRINT_STATUS_PRINTER_UNAVAILABLE	= ( COREWEBVIEW2_PRINT_STATUS_SUCCEEDED + 1 ) ,
+        COREWEBVIEW2_PRINT_STATUS_OTHER_ERROR	= ( COREWEBVIEW2_PRINT_STATUS_PRINTER_UNAVAILABLE + 1 ) 
+    } 	COREWEBVIEW2_PRINT_STATUS;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_PROCESS_FAILED_KIND
+    {
+        COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED	= 0,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED	= ( COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED + 1 ) ,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE	= ( COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED + 1 ) ,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED	= ( COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE + 1 ) ,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_UTILITY_PROCESS_EXITED	= ( COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED + 1 ) ,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_SANDBOX_HELPER_PROCESS_EXITED	= ( COREWEBVIEW2_PROCESS_FAILED_KIND_UTILITY_PROCESS_EXITED + 1 ) ,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_GPU_PROCESS_EXITED	= ( COREWEBVIEW2_PROCESS_FAILED_KIND_SANDBOX_HELPER_PROCESS_EXITED + 1 ) ,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_PPAPI_PLUGIN_PROCESS_EXITED	= ( COREWEBVIEW2_PROCESS_FAILED_KIND_GPU_PROCESS_EXITED + 1 ) ,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_PPAPI_BROKER_PROCESS_EXITED	= ( COREWEBVIEW2_PROCESS_FAILED_KIND_PPAPI_PLUGIN_PROCESS_EXITED + 1 ) ,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_UNKNOWN_PROCESS_EXITED	= ( COREWEBVIEW2_PROCESS_FAILED_KIND_PPAPI_BROKER_PROCESS_EXITED + 1 ) 
+    } 	COREWEBVIEW2_PROCESS_FAILED_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_PROCESS_FAILED_REASON
+    {
+        COREWEBVIEW2_PROCESS_FAILED_REASON_UNEXPECTED	= 0,
+        COREWEBVIEW2_PROCESS_FAILED_REASON_UNRESPONSIVE	= ( COREWEBVIEW2_PROCESS_FAILED_REASON_UNEXPECTED + 1 ) ,
+        COREWEBVIEW2_PROCESS_FAILED_REASON_TERMINATED	= ( COREWEBVIEW2_PROCESS_FAILED_REASON_UNRESPONSIVE + 1 ) ,
+        COREWEBVIEW2_PROCESS_FAILED_REASON_CRASHED	= ( COREWEBVIEW2_PROCESS_FAILED_REASON_TERMINATED + 1 ) ,
+        COREWEBVIEW2_PROCESS_FAILED_REASON_LAUNCH_FAILED	= ( COREWEBVIEW2_PROCESS_FAILED_REASON_CRASHED + 1 ) ,
+        COREWEBVIEW2_PROCESS_FAILED_REASON_OUT_OF_MEMORY	= ( COREWEBVIEW2_PROCESS_FAILED_REASON_LAUNCH_FAILED + 1 ) ,
+        COREWEBVIEW2_PROCESS_FAILED_REASON_PROFILE_DELETED	= ( COREWEBVIEW2_PROCESS_FAILED_REASON_OUT_OF_MEMORY + 1 ) ,
+        COREWEBVIEW2_PROCESS_FAILED_REASON_NORMAL_EXIT	= ( COREWEBVIEW2_PROCESS_FAILED_REASON_PROFILE_DELETED + 1 ) ,
+        COREWEBVIEW2_PROCESS_FAILED_REASON_ABNORMAL_EXIT	= ( COREWEBVIEW2_PROCESS_FAILED_REASON_NORMAL_EXIT + 1 ) ,
+        COREWEBVIEW2_PROCESS_FAILED_REASON_INTEGRITY_FAILURE	= ( COREWEBVIEW2_PROCESS_FAILED_REASON_ABNORMAL_EXIT + 1 ) 
+    } 	COREWEBVIEW2_PROCESS_FAILED_REASON;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_PROCESS_KIND
+    {
+        COREWEBVIEW2_PROCESS_KIND_BROWSER	= 0,
+        COREWEBVIEW2_PROCESS_KIND_RENDERER	= ( COREWEBVIEW2_PROCESS_KIND_BROWSER + 1 ) ,
+        COREWEBVIEW2_PROCESS_KIND_UTILITY	= ( COREWEBVIEW2_PROCESS_KIND_RENDERER + 1 ) ,
+        COREWEBVIEW2_PROCESS_KIND_SANDBOX_HELPER	= ( COREWEBVIEW2_PROCESS_KIND_UTILITY + 1 ) ,
+        COREWEBVIEW2_PROCESS_KIND_GPU	= ( COREWEBVIEW2_PROCESS_KIND_SANDBOX_HELPER + 1 ) ,
+        COREWEBVIEW2_PROCESS_KIND_PPAPI_PLUGIN	= ( COREWEBVIEW2_PROCESS_KIND_GPU + 1 ) ,
+        COREWEBVIEW2_PROCESS_KIND_PPAPI_BROKER	= ( COREWEBVIEW2_PROCESS_KIND_PPAPI_PLUGIN + 1 ) 
+    } 	COREWEBVIEW2_PROCESS_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_RELEASE_CHANNELS
+    {
+        COREWEBVIEW2_RELEASE_CHANNELS_NONE	= 0,
+        COREWEBVIEW2_RELEASE_CHANNELS_STABLE	= 0x1,
+        COREWEBVIEW2_RELEASE_CHANNELS_BETA	= 0x2,
+        COREWEBVIEW2_RELEASE_CHANNELS_DEV	= 0x4,
+        COREWEBVIEW2_RELEASE_CHANNELS_CANARY	= 0x8
+    } 	COREWEBVIEW2_RELEASE_CHANNELS;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_SAVE_AS_KIND
+    {
+        COREWEBVIEW2_SAVE_AS_KIND_DEFAULT	= 0,
+        COREWEBVIEW2_SAVE_AS_KIND_HTML_ONLY	= ( COREWEBVIEW2_SAVE_AS_KIND_DEFAULT + 1 ) ,
+        COREWEBVIEW2_SAVE_AS_KIND_SINGLE_FILE	= ( COREWEBVIEW2_SAVE_AS_KIND_HTML_ONLY + 1 ) ,
+        COREWEBVIEW2_SAVE_AS_KIND_COMPLETE	= ( COREWEBVIEW2_SAVE_AS_KIND_SINGLE_FILE + 1 ) 
+    } 	COREWEBVIEW2_SAVE_AS_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_SAVE_AS_UI_RESULT
+    {
+        COREWEBVIEW2_SAVE_AS_UI_RESULT_SUCCESS	= 0,
+        COREWEBVIEW2_SAVE_AS_UI_RESULT_INVALID_PATH	= ( COREWEBVIEW2_SAVE_AS_UI_RESULT_SUCCESS + 1 ) ,
+        COREWEBVIEW2_SAVE_AS_UI_RESULT_FILE_ALREADY_EXISTS	= ( COREWEBVIEW2_SAVE_AS_UI_RESULT_INVALID_PATH + 1 ) ,
+        COREWEBVIEW2_SAVE_AS_UI_RESULT_KIND_NOT_SUPPORTED	= ( COREWEBVIEW2_SAVE_AS_UI_RESULT_FILE_ALREADY_EXISTS + 1 ) ,
+        COREWEBVIEW2_SAVE_AS_UI_RESULT_CANCELLED	= ( COREWEBVIEW2_SAVE_AS_UI_RESULT_KIND_NOT_SUPPORTED + 1 ) 
+    } 	COREWEBVIEW2_SAVE_AS_UI_RESULT;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_SCRIPT_DIALOG_KIND
+    {
+        COREWEBVIEW2_SCRIPT_DIALOG_KIND_ALERT	= 0,
+        COREWEBVIEW2_SCRIPT_DIALOG_KIND_CONFIRM	= ( COREWEBVIEW2_SCRIPT_DIALOG_KIND_ALERT + 1 ) ,
+        COREWEBVIEW2_SCRIPT_DIALOG_KIND_PROMPT	= ( COREWEBVIEW2_SCRIPT_DIALOG_KIND_CONFIRM + 1 ) ,
+        COREWEBVIEW2_SCRIPT_DIALOG_KIND_BEFOREUNLOAD	= ( COREWEBVIEW2_SCRIPT_DIALOG_KIND_PROMPT + 1 ) 
+    } 	COREWEBVIEW2_SCRIPT_DIALOG_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_SCROLLBAR_STYLE
+    {
+        COREWEBVIEW2_SCROLLBAR_STYLE_DEFAULT	= 0,
+        COREWEBVIEW2_SCROLLBAR_STYLE_FLUENT_OVERLAY	= ( COREWEBVIEW2_SCROLLBAR_STYLE_DEFAULT + 1 ) 
+    } 	COREWEBVIEW2_SCROLLBAR_STYLE;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_SERVER_CERTIFICATE_ERROR_ACTION
+    {
+        COREWEBVIEW2_SERVER_CERTIFICATE_ERROR_ACTION_ALWAYS_ALLOW	= 0,
+        COREWEBVIEW2_SERVER_CERTIFICATE_ERROR_ACTION_CANCEL	= ( COREWEBVIEW2_SERVER_CERTIFICATE_ERROR_ACTION_ALWAYS_ALLOW + 1 ) ,
+        COREWEBVIEW2_SERVER_CERTIFICATE_ERROR_ACTION_DEFAULT	= ( COREWEBVIEW2_SERVER_CERTIFICATE_ERROR_ACTION_CANCEL + 1 ) 
+    } 	COREWEBVIEW2_SERVER_CERTIFICATE_ERROR_ACTION;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_SHARED_BUFFER_ACCESS
+    {
+        COREWEBVIEW2_SHARED_BUFFER_ACCESS_READ_ONLY	= 0,
+        COREWEBVIEW2_SHARED_BUFFER_ACCESS_READ_WRITE	= ( COREWEBVIEW2_SHARED_BUFFER_ACCESS_READ_ONLY + 1 ) 
+    } 	COREWEBVIEW2_SHARED_BUFFER_ACCESS;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_TEXT_DIRECTION_KIND
+    {
+        COREWEBVIEW2_TEXT_DIRECTION_KIND_DEFAULT	= 0,
+        COREWEBVIEW2_TEXT_DIRECTION_KIND_LEFT_TO_RIGHT	= ( COREWEBVIEW2_TEXT_DIRECTION_KIND_DEFAULT + 1 ) ,
+        COREWEBVIEW2_TEXT_DIRECTION_KIND_RIGHT_TO_LEFT	= ( COREWEBVIEW2_TEXT_DIRECTION_KIND_LEFT_TO_RIGHT + 1 ) 
+    } 	COREWEBVIEW2_TEXT_DIRECTION_KIND;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_TRACKING_PREVENTION_LEVEL
+    {
+        COREWEBVIEW2_TRACKING_PREVENTION_LEVEL_NONE	= 0,
+        COREWEBVIEW2_TRACKING_PREVENTION_LEVEL_BASIC	= ( COREWEBVIEW2_TRACKING_PREVENTION_LEVEL_NONE + 1 ) ,
+        COREWEBVIEW2_TRACKING_PREVENTION_LEVEL_BALANCED	= ( COREWEBVIEW2_TRACKING_PREVENTION_LEVEL_BASIC + 1 ) ,
+        COREWEBVIEW2_TRACKING_PREVENTION_LEVEL_STRICT	= ( COREWEBVIEW2_TRACKING_PREVENTION_LEVEL_BALANCED + 1 ) 
+    } 	COREWEBVIEW2_TRACKING_PREVENTION_LEVEL;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_WEB_ERROR_STATUS
+    {
+        COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN	= 0,
+        COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_COMMON_NAME_IS_INCORRECT	= ( COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN + 1 ) ,
+        COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_EXPIRED	= ( COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_COMMON_NAME_IS_INCORRECT + 1 ) ,
+        COREWEBVIEW2_WEB_ERROR_STATUS_CLIENT_CERTIFICATE_CONTAINS_ERRORS	= ( COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_EXPIRED + 1 ) ,
+        COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_REVOKED	= ( COREWEBVIEW2_WEB_ERROR_STATUS_CLIENT_CERTIFICATE_CONTAINS_ERRORS + 1 ) ,
+        COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_IS_INVALID	= ( COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_REVOKED + 1 ) ,
+        COREWEBVIEW2_WEB_ERROR_STATUS_SERVER_UNREACHABLE	= ( COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_IS_INVALID + 1 ) ,
+        COREWEBVIEW2_WEB_ERROR_STATUS_TIMEOUT	= ( COREWEBVIEW2_WEB_ERROR_STATUS_SERVER_UNREACHABLE + 1 ) ,
+        COREWEBVIEW2_WEB_ERROR_STATUS_ERROR_HTTP_INVALID_SERVER_RESPONSE	= ( COREWEBVIEW2_WEB_ERROR_STATUS_TIMEOUT + 1 ) ,
+        COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_ABORTED	= ( COREWEBVIEW2_WEB_ERROR_STATUS_ERROR_HTTP_INVALID_SERVER_RESPONSE + 1 ) ,
+        COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_RESET	= ( COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_ABORTED + 1 ) ,
+        COREWEBVIEW2_WEB_ERROR_STATUS_DISCONNECTED	= ( COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_RESET + 1 ) ,
+        COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT	= ( COREWEBVIEW2_WEB_ERROR_STATUS_DISCONNECTED + 1 ) ,
+        COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED	= ( COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT + 1 ) ,
+        COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED	= ( COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED + 1 ) ,
+        COREWEBVIEW2_WEB_ERROR_STATUS_REDIRECT_FAILED	= ( COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED + 1 ) ,
+        COREWEBVIEW2_WEB_ERROR_STATUS_UNEXPECTED_ERROR	= ( COREWEBVIEW2_WEB_ERROR_STATUS_REDIRECT_FAILED + 1 ) ,
+        COREWEBVIEW2_WEB_ERROR_STATUS_VALID_AUTHENTICATION_CREDENTIALS_REQUIRED	= ( COREWEBVIEW2_WEB_ERROR_STATUS_UNEXPECTED_ERROR + 1 ) ,
+        COREWEBVIEW2_WEB_ERROR_STATUS_VALID_PROXY_AUTHENTICATION_REQUIRED	= ( COREWEBVIEW2_WEB_ERROR_STATUS_VALID_AUTHENTICATION_CREDENTIALS_REQUIRED + 1 ) 
+    } 	COREWEBVIEW2_WEB_ERROR_STATUS;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_WEB_RESOURCE_CONTEXT
+    {
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL	= 0,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT	= ( COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL + 1 ) ,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_STYLESHEET	= ( COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT + 1 ) ,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE	= ( COREWEBVIEW2_WEB_RESOURCE_CONTEXT_STYLESHEET + 1 ) ,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA	= ( COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE + 1 ) ,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FONT	= ( COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA + 1 ) ,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SCRIPT	= ( COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FONT + 1 ) ,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST	= ( COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SCRIPT + 1 ) ,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FETCH	= ( COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST + 1 ) ,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_TEXT_TRACK	= ( COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FETCH + 1 ) ,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_EVENT_SOURCE	= ( COREWEBVIEW2_WEB_RESOURCE_CONTEXT_TEXT_TRACK + 1 ) ,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_WEBSOCKET	= ( COREWEBVIEW2_WEB_RESOURCE_CONTEXT_EVENT_SOURCE + 1 ) ,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MANIFEST	= ( COREWEBVIEW2_WEB_RESOURCE_CONTEXT_WEBSOCKET + 1 ) ,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SIGNED_EXCHANGE	= ( COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MANIFEST + 1 ) ,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_PING	= ( COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SIGNED_EXCHANGE + 1 ) ,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_CSP_VIOLATION_REPORT	= ( COREWEBVIEW2_WEB_RESOURCE_CONTEXT_PING + 1 ) ,
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_OTHER	= ( COREWEBVIEW2_WEB_RESOURCE_CONTEXT_CSP_VIOLATION_REPORT + 1 ) 
+    } 	COREWEBVIEW2_WEB_RESOURCE_CONTEXT;
+typedef /* [v1_enum] */ 
+enum COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS
+    {
+        COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_NONE	= 0,
+        COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_DOCUMENT	= 0x1,
+        COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_SHARED_WORKER	= 0x2,
+        COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_SERVICE_WORKER	= 0x4,
+        COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_ALL	= 0xffffffff
+    } 	COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS;
+typedef struct COREWEBVIEW2_COLOR
+    {
+    BYTE A;
+    BYTE R;
+    BYTE G;
+    BYTE B;
+    } 	COREWEBVIEW2_COLOR;
+typedef struct COREWEBVIEW2_PHYSICAL_KEY_STATUS
+    {
+    UINT32 RepeatCount;
+    UINT32 ScanCode;
+    BOOL IsExtendedKey;
+    BOOL IsMenuKeyDown;
+    BOOL WasKeyDown;
+    BOOL IsKeyReleased;
+    } 	COREWEBVIEW2_PHYSICAL_KEY_STATUS;
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2 = {0x76eceacb,0x0462,0x4d94,{0xac,0x83,0x42,0x3a,0x67,0x93,0x77,0x5e}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2CompositionController = {0x3df9b733,0xb9ae,0x4a15,{0x86,0xb4,0xeb,0x9e,0xe9,0x82,0x64,0x69}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2Controller = {0x4d00c0d1,0x9434,0x4eb6,{0x80,0x78,0x86,0x97,0xa5,0x60,0x33,0x4f}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2Controller2 = {0xc979903e,0xd4ca,0x4228,{0x92,0xeb,0x47,0xee,0x3f,0xa9,0x6e,0xab}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2CreateCoreWebView2CompositionControllerCompletedHandler = {0x02fab84b,0x1428,0x4fb7,{0xad,0x45,0x1b,0x2e,0x64,0x73,0x61,0x84}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2CreateCoreWebView2ControllerCompletedHandler = {0x6c4819f3,0xc9b7,0x4260,{0x81,0x27,0xc9,0xf5,0xbd,0xe7,0xf6,0x8c}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler = {0x4e8a3389,0xc9d8,0x4bd2,{0xb6,0xb5,0x12,0x4f,0xee,0x6c,0xc1,0x4d}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2DownloadStartingEventArgs = {0xe99bbe21,0x43e9,0x4544,{0xa7,0x32,0x28,0x27,0x64,0xea,0xfa,0x60}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2DownloadStartingEventHandler = {0xefedc989,0xc396,0x41ca,{0x83,0xf7,0x07,0xf8,0x45,0xa5,0x57,0x24}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2Environment = {0xb96d755e,0x0319,0x4e92,{0xa2,0x96,0x23,0x43,0x6f,0x46,0xa1,0xfc}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2Environment2 = {0x41f3632b,0x5ef4,0x404f,{0xad,0x82,0x2d,0x60,0x6c,0x5a,0x9a,0x21}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2Environment3 = {0x80a22ae3,0xbe7c,0x4ce2,{0xaf,0xe1,0x5a,0x50,0x05,0x6c,0xde,0xeb}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2EnvironmentOptions = {0x2fde08a8,0x1e9a,0x4766,{0x8c,0x05,0x95,0xa9,0xce,0xb9,0xd1,0xc5}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2NavigationStartingEventArgs = {0x5b495469,0xe119,0x438a,{0x9b,0x18,0x76,0x04,0xf2,0x5f,0x2e,0x49}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2NavigationStartingEventHandler = {0x9adbe429,0xf36d,0x432b,{0x9d,0xdc,0xf8,0x88,0x1f,0xbd,0x76,0xe3}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2NewWindowRequestedEventArgs = {0x34acb11c,0xfc37,0x4418,{0x91,0x32,0xf9,0xc2,0x1d,0x1e,0xaf,0xb9}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2NewWindowRequestedEventHandler = {0xd4c185fe,0xc81c,0x4989,{0x97,0xaf,0x2d,0x3f,0xa7,0xab,0x56,0x51}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2PermissionRequestedEventArgs = {0x973ae2ef,0xff18,0x4894,{0x8f,0xb2,0x3c,0x75,0x8f,0x04,0x68,0x10}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2PermissionRequestedEventHandler = {0x15e1c6a3,0xc72a,0x4df3,{0x91,0xd7,0xd0,0x97,0xfb,0xec,0x6b,0xfd}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2Settings = {0xe562e4f0,0xd7fa,0x43ac,{0x8d,0x71,0xc0,0x51,0x50,0x49,0x9f,0x00}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2TrySuspendCompletedHandler = {0x00f206a7,0x9d17,0x4605,{0x91,0xf6,0x4e,0x8e,0x4d,0xe1,0x92,0xe3}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2WebMessageReceivedEventArgs = {0x0f99a40c,0xe962,0x4207,{0x9e,0x92,0xe3,0xd5,0x42,0xef,0xf8,0x49}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2WebMessageReceivedEventHandler = {0x57213f19,0x00e6,0x49fa,{0x8e,0x07,0x89,0x8e,0xa0,0x1e,0xcb,0xd2}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2WebResourceRequest = {0x97055cd4,0x512c,0x4264,{0x8b,0x5f,0xe3,0xf4,0x46,0xce,0xa6,0xa5}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2WebResourceRequestedEventArgs = {0x453e667f,0x12c7,0x49d4,{0xbe,0x6d,0xdd,0xbe,0x79,0x56,0xf5,0x7a}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2WebResourceRequestedEventHandler = {0xab00b74c,0x15f1,0x4646,{0x80,0xe8,0xe7,0x63,0x41,0xd2,0x5d,0x71}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2WebResourceResponse = {0xaafcc94f,0xfa27,0x48fd,{0x97,0xdf,0x83,0x0e,0xf7,0x5a,0xae,0xc9}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2_2 = {0x9E8F0CF8,0xE670,0x4B5E,{0xB2,0xBC,0x73,0xE0,0x61,0xE3,0x18,0x4C}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2_3 = {0xA0D6DF20,0x3B92,0x416D,{0xAA,0x0C,0x43,0x7A,0x9C,0x72,0x78,0x57}};
+EXTERN_C __declspec(selectany) const IID IID_ICoreWebView2_4 = {0x20d02d59,0x6df2,0x42dc,{0xbd,0x06,0xf9,0x8a,0x69,0x4b,0x13,0x02}};
+    MIDL_INTERFACE("76eceacb-0462-4d94-ac83-423a6793775e")
+    ICoreWebView2 : public IUnknown
+    {
+    public:
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Settings( 
+            /* [retval][out] */ ICoreWebView2Settings **settings) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Source( 
+            /* [retval][out] */ LPWSTR *uri) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE Navigate( 
+            /* [in] */ LPCWSTR uri) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE NavigateToString( 
+            /* [in] */ LPCWSTR htmlContent) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_NavigationStarting( 
+            /* [in] */ ICoreWebView2NavigationStartingEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_NavigationStarting( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_ContentLoading( 
+            /* [in] */ ICoreWebView2ContentLoadingEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_ContentLoading( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_SourceChanged( 
+            /* [in] */ ICoreWebView2SourceChangedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_SourceChanged( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_HistoryChanged( 
+            /* [in] */ ICoreWebView2HistoryChangedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_HistoryChanged( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_NavigationCompleted( 
+            /* [in] */ ICoreWebView2NavigationCompletedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_NavigationCompleted( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_FrameNavigationStarting( 
+            /* [in] */ ICoreWebView2NavigationStartingEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_FrameNavigationStarting( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_FrameNavigationCompleted( 
+            /* [in] */ ICoreWebView2NavigationCompletedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_FrameNavigationCompleted( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_ScriptDialogOpening( 
+            /* [in] */ ICoreWebView2ScriptDialogOpeningEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_ScriptDialogOpening( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_PermissionRequested( 
+            /* [in] */ ICoreWebView2PermissionRequestedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_PermissionRequested( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_ProcessFailed( 
+            /* [in] */ ICoreWebView2ProcessFailedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_ProcessFailed( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE AddScriptToExecuteOnDocumentCreated( 
+            /* [in] */ LPCWSTR javaScript,
+            /* [in] */ ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler *handler) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE RemoveScriptToExecuteOnDocumentCreated( 
+            /* [in] */ LPCWSTR id) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE ExecuteScript( 
+            /* [in] */ LPCWSTR javaScript,
+            /* [in] */ ICoreWebView2ExecuteScriptCompletedHandler *handler) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE CapturePreview( 
+            /* [in] */ COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT imageFormat,
+            /* [in] */ IStream *imageStream,
+            /* [in] */ ICoreWebView2CapturePreviewCompletedHandler *handler) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE Reload( void) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE PostWebMessageAsJson( 
+            /* [in] */ LPCWSTR webMessageAsJson) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE PostWebMessageAsString( 
+            /* [in] */ LPCWSTR webMessageAsString) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_WebMessageReceived( 
+            /* [in] */ ICoreWebView2WebMessageReceivedEventHandler *handler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_WebMessageReceived( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE CallDevToolsProtocolMethod( 
+            /* [in] */ LPCWSTR methodName,
+            /* [in] */ LPCWSTR parametersAsJson,
+            /* [in] */ ICoreWebView2CallDevToolsProtocolMethodCompletedHandler *handler) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_BrowserProcessId( 
+            /* [retval][out] */ UINT32 *value) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_CanGoBack( 
+            /* [retval][out] */ BOOL *canGoBack) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_CanGoForward( 
+            /* [retval][out] */ BOOL *canGoForward) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE GoBack( void) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE GoForward( void) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE GetDevToolsProtocolEventReceiver( 
+            /* [in] */ LPCWSTR eventName,
+            /* [retval][out] */ ICoreWebView2DevToolsProtocolEventReceiver **receiver) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE Stop( void) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_NewWindowRequested( 
+            /* [in] */ ICoreWebView2NewWindowRequestedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_NewWindowRequested( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_DocumentTitleChanged( 
+            /* [in] */ ICoreWebView2DocumentTitleChangedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_DocumentTitleChanged( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_DocumentTitle( 
+            /* [retval][out] */ LPWSTR *title) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE AddHostObjectToScript( 
+            /* [in] */ LPCWSTR name,
+            /* [in] */ VARIANT *object) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE RemoveHostObjectFromScript( 
+            /* [in] */ LPCWSTR name) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE OpenDevToolsWindow( void) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_ContainsFullScreenElementChanged( 
+            /* [in] */ ICoreWebView2ContainsFullScreenElementChangedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_ContainsFullScreenElementChanged( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_ContainsFullScreenElement( 
+            /* [retval][out] */ BOOL *containsFullScreenElement) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_WebResourceRequested( 
+            /* [in] */ ICoreWebView2WebResourceRequestedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_WebResourceRequested( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE AddWebResourceRequestedFilter( 
+            /* [in] */ const LPCWSTR uri,
+            /* [in] */ const COREWEBVIEW2_WEB_RESOURCE_CONTEXT resourceContext) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE RemoveWebResourceRequestedFilter( 
+            /* [in] */ const LPCWSTR uri,
+            /* [in] */ const COREWEBVIEW2_WEB_RESOURCE_CONTEXT resourceContext) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_WindowCloseRequested( 
+            /* [in] */ ICoreWebView2WindowCloseRequestedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_WindowCloseRequested( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+    };
+    MIDL_INTERFACE("3df9b733-b9ae-4a15-86b4-eb9ee9826469")
+    ICoreWebView2CompositionController : public IUnknown
+    {
+    public:
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_RootVisualTarget( 
+            /* [retval][out] */ IUnknown **target) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_RootVisualTarget( 
+            /* [in] */ IUnknown *target) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE SendMouseInput( 
+            /* [in] */ COREWEBVIEW2_MOUSE_EVENT_KIND eventKind,
+            /* [in] */ COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS virtualKeys,
+            /* [in] */ UINT32 mouseData,
+            /* [in] */ POINT point) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE SendPointerInput( 
+            /* [in] */ COREWEBVIEW2_POINTER_EVENT_KIND eventKind,
+            /* [in] */ ICoreWebView2PointerInfo *pointerInfo) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Cursor( 
+            /* [retval][out] */ HCURSOR *cursor) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_SystemCursorId( 
+            /* [retval][out] */ UINT32 *systemCursorId) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_CursorChanged( 
+            /* [in] */ ICoreWebView2CursorChangedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_CursorChanged( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+    };
+    MIDL_INTERFACE("4d00c0d1-9434-4eb6-8078-8697a560334f")
+    ICoreWebView2Controller : public IUnknown
+    {
+    public:
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_IsVisible( 
+            /* [retval][out] */ BOOL *isVisible) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_IsVisible( 
+            /* [in] */ BOOL isVisible) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Bounds( 
+            /* [retval][out] */ RECT *bounds) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_Bounds( 
+            /* [in] */ RECT bounds) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_ZoomFactor( 
+            /* [retval][out] */ double *zoomFactor) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_ZoomFactor( 
+            /* [in] */ double zoomFactor) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_ZoomFactorChanged( 
+            /* [in] */ ICoreWebView2ZoomFactorChangedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_ZoomFactorChanged( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE SetBoundsAndZoomFactor( 
+            /* [in] */ RECT bounds,
+            /* [in] */ double zoomFactor) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE MoveFocus( 
+            /* [in] */ COREWEBVIEW2_MOVE_FOCUS_REASON reason) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_MoveFocusRequested( 
+            /* [in] */ ICoreWebView2MoveFocusRequestedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_MoveFocusRequested( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_GotFocus( 
+            /* [in] */ ICoreWebView2FocusChangedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_GotFocus( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_LostFocus( 
+            /* [in] */ ICoreWebView2FocusChangedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_LostFocus( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_AcceleratorKeyPressed( 
+            /* [in] */ ICoreWebView2AcceleratorKeyPressedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_AcceleratorKeyPressed( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_ParentWindow( 
+            /* [retval][out] */ HWND *parentWindow) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_ParentWindow( 
+            /* [in] */ HWND parentWindow) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE NotifyParentWindowPositionChanged( void) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE Close( void) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_CoreWebView2( 
+            /* [retval][out] */ ICoreWebView2 **coreWebView2) = 0;
+        
+    };
+    MIDL_INTERFACE("c979903e-d4ca-4228-92eb-47ee3fa96eab")
+    ICoreWebView2Controller2 : public ICoreWebView2Controller
+    {
+    public:
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_DefaultBackgroundColor( 
+            /* [retval][out] */ COREWEBVIEW2_COLOR *value) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_DefaultBackgroundColor( 
+            /* [in] */ COREWEBVIEW2_COLOR value) = 0;
+        
+    };
+    MIDL_INTERFACE("02fab84b-1428-4fb7-ad45-1b2e64736184")
+    ICoreWebView2CreateCoreWebView2CompositionControllerCompletedHandler : public IUnknown
+    {
+    public:
+        virtual HRESULT STDMETHODCALLTYPE Invoke( 
+            /* [in] */ HRESULT errorCode,
+            /* [in] */ ICoreWebView2CompositionController *result) = 0;
+        
+    };
+    MIDL_INTERFACE("6c4819f3-c9b7-4260-8127-c9f5bde7f68c")
+    ICoreWebView2CreateCoreWebView2ControllerCompletedHandler : public IUnknown
+    {
+    public:
+        virtual HRESULT STDMETHODCALLTYPE Invoke( 
+            /* [in] */ HRESULT errorCode,
+            /* [in] */ ICoreWebView2Controller *result) = 0;
+        
+    };
+    MIDL_INTERFACE("4e8a3389-c9d8-4bd2-b6b5-124fee6cc14d")
+    ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler : public IUnknown
+    {
+    public:
+        virtual HRESULT STDMETHODCALLTYPE Invoke( 
+            /* [in] */ HRESULT errorCode,
+            /* [in] */ ICoreWebView2Environment *result) = 0;
+        
+    };
+    MIDL_INTERFACE("e99bbe21-43e9-4544-a732-282764eafa60")
+    ICoreWebView2DownloadStartingEventArgs : public IUnknown
+    {
+    public:
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_DownloadOperation( 
+            /* [retval][out] */ ICoreWebView2DownloadOperation **downloadOperation) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Cancel( 
+            /* [retval][out] */ BOOL *cancel) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_Cancel( 
+            /* [in] */ BOOL cancel) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_ResultFilePath( 
+            /* [retval][out] */ LPWSTR *resultFilePath) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_ResultFilePath( 
+            /* [in] */ LPCWSTR resultFilePath) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Handled( 
+            /* [retval][out] */ BOOL *handled) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_Handled( 
+            /* [in] */ BOOL handled) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE GetDeferral( 
+            /* [retval][out] */ ICoreWebView2Deferral **deferral) = 0;
+        
+    };
+    MIDL_INTERFACE("efedc989-c396-41ca-83f7-07f845a55724")
+    ICoreWebView2DownloadStartingEventHandler : public IUnknown
+    {
+    public:
+        virtual HRESULT STDMETHODCALLTYPE Invoke( 
+            /* [in] */ ICoreWebView2 *sender,
+            /* [in] */ ICoreWebView2DownloadStartingEventArgs *args) = 0;
+        
+    };
+    MIDL_INTERFACE("b96d755e-0319-4e92-a296-23436f46a1fc")
+    ICoreWebView2Environment : public IUnknown
+    {
+    public:
+        virtual HRESULT STDMETHODCALLTYPE CreateCoreWebView2Controller( 
+            HWND parentWindow,
+            ICoreWebView2CreateCoreWebView2ControllerCompletedHandler *handler) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE CreateWebResourceResponse( 
+            /* [in] */ IStream *content,
+            /* [in] */ int statusCode,
+            /* [in] */ LPCWSTR reasonPhrase,
+            /* [in] */ LPCWSTR headers,
+            /* [retval][out] */ ICoreWebView2WebResourceResponse **response) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_BrowserVersionString( 
+            /* [retval][out] */ LPWSTR *versionInfo) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_NewBrowserVersionAvailable( 
+            /* [in] */ ICoreWebView2NewBrowserVersionAvailableEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_NewBrowserVersionAvailable( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+    };
+    MIDL_INTERFACE("41f3632b-5ef4-404f-ad82-2d606c5a9a21")
+    ICoreWebView2Environment2 : public ICoreWebView2Environment
+    {
+    public:
+        virtual HRESULT STDMETHODCALLTYPE CreateWebResourceRequest( 
+            /* [in] */ LPCWSTR uri,
+            /* [in] */ LPCWSTR Method,
+            /* [in] */ IStream *postData,
+            /* [in] */ LPCWSTR Headers,
+            /* [retval][out] */ ICoreWebView2WebResourceRequest **value) = 0;
+        
+    };
+    MIDL_INTERFACE("80a22ae3-be7c-4ce2-afe1-5a50056cdeeb")
+    ICoreWebView2Environment3 : public ICoreWebView2Environment2
+    {
+    public:
+        virtual HRESULT STDMETHODCALLTYPE CreateCoreWebView2CompositionController( 
+            /* [in] */ HWND ParentWindow,
+            /* [in] */ ICoreWebView2CreateCoreWebView2CompositionControllerCompletedHandler *handler) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE CreateCoreWebView2PointerInfo( 
+            /* [retval][out] */ ICoreWebView2PointerInfo **value) = 0;
+        
+    };
+    MIDL_INTERFACE("2fde08a8-1e9a-4766-8c05-95a9ceb9d1c5")
+    ICoreWebView2EnvironmentOptions : public IUnknown
+    {
+    public:
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_AdditionalBrowserArguments( 
+            /* [retval][out] */ LPWSTR *value) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_AdditionalBrowserArguments( 
+            /* [in] */ LPCWSTR value) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Language( 
+            /* [retval][out] */ LPWSTR *value) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_Language( 
+            /* [in] */ LPCWSTR value) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_TargetCompatibleBrowserVersion( 
+            /* [retval][out] */ LPWSTR *value) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_TargetCompatibleBrowserVersion( 
+            /* [in] */ LPCWSTR value) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_AllowSingleSignOnUsingOSPrimaryAccount( 
+            /* [retval][out] */ BOOL *allow) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_AllowSingleSignOnUsingOSPrimaryAccount( 
+            /* [in] */ BOOL allow) = 0;
+        
+    };
+    MIDL_INTERFACE("5b495469-e119-438a-9b18-7604f25f2e49")
+    ICoreWebView2NavigationStartingEventArgs : public IUnknown
+    {
+    public:
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Uri( 
+            /* [retval][out] */ LPWSTR *uri) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_IsUserInitiated( 
+            /* [retval][out] */ BOOL *isUserInitiated) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_IsRedirected( 
+            /* [retval][out] */ BOOL *isRedirected) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_RequestHeaders( 
+            /* [retval][out] */ ICoreWebView2HttpRequestHeaders **requestHeaders) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Cancel( 
+            /* [retval][out] */ BOOL *cancel) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_Cancel( 
+            /* [in] */ BOOL cancel) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_NavigationId( 
+            /* [retval][out] */ UINT64 *navigationId) = 0;
+        
+    };
+    MIDL_INTERFACE("9adbe429-f36d-432b-9ddc-f8881fbd76e3")
+    ICoreWebView2NavigationStartingEventHandler : public IUnknown
+    {
+    public:
+        virtual HRESULT STDMETHODCALLTYPE Invoke( 
+            /* [in] */ ICoreWebView2 *sender,
+            /* [in] */ ICoreWebView2NavigationStartingEventArgs *args) = 0;
+        
+    };
+    MIDL_INTERFACE("34acb11c-fc37-4418-9132-f9c21d1eafb9")
+    ICoreWebView2NewWindowRequestedEventArgs : public IUnknown
+    {
+    public:
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Uri( 
+            /* [retval][out] */ LPWSTR *uri) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_NewWindow( 
+            /* [in] */ ICoreWebView2 *newWindow) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_NewWindow( 
+            /* [retval][out] */ ICoreWebView2 **newWindow) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_Handled( 
+            /* [in] */ BOOL handled) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Handled( 
+            /* [retval][out] */ BOOL *handled) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_IsUserInitiated( 
+            /* [retval][out] */ BOOL *isUserInitiated) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE GetDeferral( 
+            /* [retval][out] */ ICoreWebView2Deferral **deferral) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_WindowFeatures( 
+            /* [retval][out] */ ICoreWebView2WindowFeatures **value) = 0;
+        
+    };
+    MIDL_INTERFACE("d4c185fe-c81c-4989-97af-2d3fa7ab5651")
+    ICoreWebView2NewWindowRequestedEventHandler : public IUnknown
+    {
+    public:
+        virtual HRESULT STDMETHODCALLTYPE Invoke( 
+            /* [in] */ ICoreWebView2 *sender,
+            /* [in] */ ICoreWebView2NewWindowRequestedEventArgs *args) = 0;
+        
+    };
+    MIDL_INTERFACE("973ae2ef-ff18-4894-8fb2-3c758f046810")
+    ICoreWebView2PermissionRequestedEventArgs : public IUnknown
+    {
+    public:
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Uri( 
+            /* [retval][out] */ LPWSTR *uri) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_PermissionKind( 
+            /* [retval][out] */ COREWEBVIEW2_PERMISSION_KIND *permissionKind) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_IsUserInitiated( 
+            /* [retval][out] */ BOOL *isUserInitiated) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_State( 
+            /* [retval][out] */ COREWEBVIEW2_PERMISSION_STATE *state) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_State( 
+            /* [in] */ COREWEBVIEW2_PERMISSION_STATE state) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE GetDeferral( 
+            /* [retval][out] */ ICoreWebView2Deferral **deferral) = 0;
+        
+    };
+    MIDL_INTERFACE("15e1c6a3-c72a-4df3-91d7-d097fbec6bfd")
+    ICoreWebView2PermissionRequestedEventHandler : public IUnknown
+    {
+    public:
+        virtual HRESULT STDMETHODCALLTYPE Invoke( 
+            /* [in] */ ICoreWebView2 *sender,
+            /* [in] */ ICoreWebView2PermissionRequestedEventArgs *args) = 0;
+        
+    };
+    MIDL_INTERFACE("e562e4f0-d7fa-43ac-8d71-c05150499f00")
+    ICoreWebView2Settings : public IUnknown
+    {
+    public:
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_IsScriptEnabled( 
+            /* [retval][out] */ BOOL *isScriptEnabled) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_IsScriptEnabled( 
+            /* [in] */ BOOL isScriptEnabled) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_IsWebMessageEnabled( 
+            /* [retval][out] */ BOOL *isWebMessageEnabled) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_IsWebMessageEnabled( 
+            /* [in] */ BOOL isWebMessageEnabled) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_AreDefaultScriptDialogsEnabled( 
+            /* [retval][out] */ BOOL *areDefaultScriptDialogsEnabled) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_AreDefaultScriptDialogsEnabled( 
+            /* [in] */ BOOL areDefaultScriptDialogsEnabled) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_IsStatusBarEnabled( 
+            /* [retval][out] */ BOOL *isStatusBarEnabled) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_IsStatusBarEnabled( 
+            /* [in] */ BOOL isStatusBarEnabled) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_AreDevToolsEnabled( 
+            /* [retval][out] */ BOOL *areDevToolsEnabled) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_AreDevToolsEnabled( 
+            /* [in] */ BOOL areDevToolsEnabled) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_AreDefaultContextMenusEnabled( 
+            /* [retval][out] */ BOOL *enabled) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_AreDefaultContextMenusEnabled( 
+            /* [in] */ BOOL enabled) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_AreHostObjectsAllowed( 
+            /* [retval][out] */ BOOL *allowed) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_AreHostObjectsAllowed( 
+            /* [in] */ BOOL allowed) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_IsZoomControlEnabled( 
+            /* [retval][out] */ BOOL *enabled) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_IsZoomControlEnabled( 
+            /* [in] */ BOOL enabled) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_IsBuiltInErrorPageEnabled( 
+            /* [retval][out] */ BOOL *enabled) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_IsBuiltInErrorPageEnabled( 
+            /* [in] */ BOOL enabled) = 0;
+        
+    };
+    MIDL_INTERFACE("00f206a7-9d17-4605-91f6-4e8e4de192e3")
+    ICoreWebView2TrySuspendCompletedHandler : public IUnknown
+    {
+    public:
+        virtual HRESULT STDMETHODCALLTYPE Invoke( 
+            /* [in] */ HRESULT errorCode,
+            /* [in] */ BOOL result) = 0;
+        
+    };
+    MIDL_INTERFACE("0f99a40c-e962-4207-9e92-e3d542eff849")
+    ICoreWebView2WebMessageReceivedEventArgs : public IUnknown
+    {
+    public:
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Source( 
+            /* [retval][out] */ LPWSTR *value) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_WebMessageAsJson( 
+            /* [retval][out] */ LPWSTR *value) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE TryGetWebMessageAsString( 
+            /* [retval][out] */ LPWSTR *value) = 0;
+        
+    };
+    MIDL_INTERFACE("57213f19-00e6-49fa-8e07-898ea01ecbd2")
+    ICoreWebView2WebMessageReceivedEventHandler : public IUnknown
+    {
+    public:
+        virtual HRESULT STDMETHODCALLTYPE Invoke( 
+            /* [in] */ ICoreWebView2 *sender,
+            /* [in] */ ICoreWebView2WebMessageReceivedEventArgs *args) = 0;
+        
+    };
+    MIDL_INTERFACE("97055cd4-512c-4264-8b5f-e3f446cea6a5")
+    ICoreWebView2WebResourceRequest : public IUnknown
+    {
+    public:
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Uri( 
+            /* [retval][out] */ LPWSTR *uri) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_Uri( 
+            /* [in] */ LPCWSTR uri) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Method( 
+            /* [retval][out] */ LPWSTR *method) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_Method( 
+            /* [in] */ LPCWSTR method) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Content( 
+            /* [retval][out] */ IStream **content) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_Content( 
+            /* [in] */ IStream *content) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Headers( 
+            /* [retval][out] */ ICoreWebView2HttpRequestHeaders **headers) = 0;
+        
+    };
+    MIDL_INTERFACE("453e667f-12c7-49d4-be6d-ddbe7956f57a")
+    ICoreWebView2WebResourceRequestedEventArgs : public IUnknown
+    {
+    public:
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Request( 
+            /* [retval][out] */ ICoreWebView2WebResourceRequest **request) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Response( 
+            /* [retval][out] */ ICoreWebView2WebResourceResponse **response) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_Response( 
+            /* [in] */ ICoreWebView2WebResourceResponse *response) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE GetDeferral( 
+            /* [retval][out] */ ICoreWebView2Deferral **deferral) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_ResourceContext( 
+            /* [retval][out] */ COREWEBVIEW2_WEB_RESOURCE_CONTEXT *context) = 0;
+        
+    };
+    MIDL_INTERFACE("ab00b74c-15f1-4646-80e8-e76341d25d71")
+    ICoreWebView2WebResourceRequestedEventHandler : public IUnknown
+    {
+    public:
+        virtual HRESULT STDMETHODCALLTYPE Invoke( 
+            /* [in] */ ICoreWebView2 *sender,
+            /* [in] */ ICoreWebView2WebResourceRequestedEventArgs *args) = 0;
+        
+    };
+    MIDL_INTERFACE("aafcc94f-fa27-48fd-97df-830ef75aaec9")
+    ICoreWebView2WebResourceResponse : public IUnknown
+    {
+    public:
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Content( 
+            /* [retval][out] */ IStream **content) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_Content( 
+            /* [in] */ IStream *content) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Headers( 
+            /* [retval][out] */ ICoreWebView2HttpResponseHeaders **headers) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_StatusCode( 
+            /* [retval][out] */ int *statusCode) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_StatusCode( 
+            /* [in] */ int statusCode) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_ReasonPhrase( 
+            /* [retval][out] */ LPWSTR *reasonPhrase) = 0;
+        
+        virtual /* [propput] */ HRESULT STDMETHODCALLTYPE put_ReasonPhrase( 
+            /* [in] */ LPCWSTR reasonPhrase) = 0;
+        
+    };
+    MIDL_INTERFACE("9E8F0CF8-E670-4B5E-B2BC-73E061E3184C")
+    ICoreWebView2_2 : public ICoreWebView2
+    {
+    public:
+        virtual HRESULT STDMETHODCALLTYPE add_WebResourceResponseReceived( 
+            /* [in] */ ICoreWebView2WebResourceResponseReceivedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_WebResourceResponseReceived( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE NavigateWithWebResourceRequest( 
+            /* [in] */ ICoreWebView2WebResourceRequest *request) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_DOMContentLoaded( 
+            /* [in] */ ICoreWebView2DOMContentLoadedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_DOMContentLoaded( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_CookieManager( 
+            /* [retval][out] */ ICoreWebView2CookieManager **cookieManager) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_Environment( 
+            /* [retval][out] */ ICoreWebView2Environment **environment) = 0;
+        
+    };
+    MIDL_INTERFACE("A0D6DF20-3B92-416D-AA0C-437A9C727857")
+    ICoreWebView2_3 : public ICoreWebView2_2
+    {
+    public:
+        virtual HRESULT STDMETHODCALLTYPE TrySuspend( 
+            /* [in] */ ICoreWebView2TrySuspendCompletedHandler *handler) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE Resume( void) = 0;
+        
+        virtual /* [propget] */ HRESULT STDMETHODCALLTYPE get_IsSuspended( 
+            /* [retval][out] */ BOOL *isSuspended) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE SetVirtualHostNameToFolderMapping( 
+            /* [in] */ LPCWSTR hostName,
+            /* [in] */ LPCWSTR folderPath,
+            /* [in] */ COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND accessKind) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE ClearVirtualHostNameToFolderMapping( 
+            /* [in] */ LPCWSTR hostName) = 0;
+        
+    };
+    MIDL_INTERFACE("20d02d59-6df2-42dc-bd06-f98a694b1302")
+    ICoreWebView2_4 : public ICoreWebView2_3
+    {
+    public:
+        virtual HRESULT STDMETHODCALLTYPE add_FrameCreated( 
+            /* [in] */ ICoreWebView2FrameCreatedEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_FrameCreated( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE add_DownloadStarting( 
+            /* [in] */ ICoreWebView2DownloadStartingEventHandler *eventHandler,
+            /* [out] */ EventRegistrationToken *token) = 0;
+        
+        virtual HRESULT STDMETHODCALLTYPE remove_DownloadStarting( 
+            /* [in] */ EventRegistrationToken token) = 0;
+        
+    };
+// ---- end of WebView2.h's parts ----
+#define VIZ_LYRICS_WEB 1
 
 struct VizLyrWebFrame {
     bool show = false;
@@ -37726,7 +39417,38 @@ void VizCardSetVolume(float level) {
 // it, with its own owner window, so its hover, repaint and motion never wait behind a frame; the drawing thread keeps
 // drawing and handling messages meanwhile, then acts on the pick as before (the call still returns it). Nothing is
 // kept when no menu is open. Menus that send their pick to the owner (no TPM_RETURNCMD) stay where they are.
+//
+// Tips beside a menu's items (Tourne, 2026-12-09: "submenus like these getting tooltips"): while g_menuTipTo is set,
+// the window it names is told which item the pointer is on (WM_APP_MENU_TIP: wParam the item's id, lParam a new RECT,
+// the item on the screen, for it to delete; 0 and no rect when none is), from the menu's owner, whichever thread.
+std::atomic<HWND> g_menuTipTo{nullptr};
+constexpr UINT WM_APP_MENU_TIP = WM_APP + 0x361;
+void VizMenuTipTell(WPARAM wp, LPARAM lp) {
+    HWND to = g_menuTipTo.load();
+    if (!to) return;
+    HMENU m = (HMENU)lp;
+    const UINT item = LOWORD(wp), flags = HIWORD(wp);
+    if (m && flags != 0xFFFF && !(flags & (MF_POPUP | MF_SEPARATOR)))
+        for (int i = 0, n = GetMenuItemCount(m); i < n; i++)
+            if (GetMenuItemID(m, i) == item) {
+                RECT r{};
+                if (GetMenuItemRect(nullptr, m, (UINT)i, &r)) return (void)PostMessageW(to, WM_APP_MENU_TIP, item, (LPARAM) new RECT(r));
+                break;
+            }
+    PostMessageW(to, WM_APP_MENU_TIP, 0, 0);
+}
 namespace {
+// The menu's owner, for as long as the menu is open: the item under the pointer for tips, and the menu raised in
+// front once it's on screen. A menu opened over a window kept on top (a pinned editor) sat behind it, with only its
+// edge showing (Tourne, 2026-12-09: "submenus open behind the editor"); every menu opened from a window had it.
+LRESULT CALLBACK VizMenuOwnerProc(HWND w, UINT m, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR raised) {
+    if (m == WM_MENUSELECT) VizMenuTipTell(wp, lp);
+    if (m == WM_ENTERIDLE && wp == MSGF_MENU && lp && (HWND)lp != *(HWND*)raised) {
+        *(HWND*)raised = (HWND)lp;  // (once per menu window: idle comes often)
+        SetWindowPos((HWND)lp, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+    return DefSubclassProc(w, m, wp, lp);
+}
 struct VizMenuJob {
     HMENU menu = nullptr;
     UINT flags = 0;
@@ -37738,7 +39460,13 @@ struct VizMenuJob {
 UINT VizTrackMenuHere(HMENU menu, UINT flags, int x, int y, HWND owner) {
     using Styled = UINT (*)(HMENU, UINT, int, int, HWND);
     static Styled styled = (Styled)WhDesktopProc("TourneStyledMenu");
-    return styled ? styled(menu, flags, x, y, owner) : (UINT)TrackPopupMenuEx(menu, flags, x, y, owner, nullptr);
+    if (styled) return styled(menu, flags, x, y, owner);
+    HWND raised = nullptr;
+    const bool hooked = owner && GetWindowThreadProcessId(owner, nullptr) == GetCurrentThreadId() &&
+                        SetWindowSubclass(owner, VizMenuOwnerProc, 0x7E5E, (DWORD_PTR)&raised);
+    const UINT r = (UINT)TrackPopupMenuEx(menu, flags, x, y, owner, nullptr);
+    if (hooked) RemoveWindowSubclass(owner, VizMenuOwnerProc, 0x7E5E);
+    return r;
 }
 DWORD WINAPI VizMenuThreadProc(LPVOID param) {
     auto* job = (VizMenuJob*)param;
@@ -60407,6 +62135,8 @@ static const VizSettingInfo kSettingsInfo[] = {
      L"When you try a full style, its pieces gather in the middle of your main screen and a small window lets you drag each one, keep your old spot, or keep a piece attached or pop it out. Off, a style is tried as before", 3},
     {L"interaction.stylesPageSend", L"Interaction", L"", L"Styles Page Can Send Me Styles", 0, L"0", L"",
      L"Lets the Styles page (user-tourne.github.io) send a style to try on your screen, or to open in Studio beside yours. It listens on this PC only (127.0.0.1, port 47613), only to the Styles page, and only while this is on, and it always asks you before anything changes. Your browser may ask once whether the page can reach this PC", 3},
+    {L"interaction.stylePanelColors", L"Interaction", L"", L"Styles Take Panel Colours", 0, L"0", L"",
+     L"Lets a style you try or load set your panel's colours and Panel Glass (the quick panel, the Style Editor and the colour picker) when it carries them. Off, a style never changes them, and yours stay as they are", 3},
     {L"media_controls.monitor", L"Media Controls", L"", L"Monitor", 1, L"0", L"",
      L"1-based monitor index for the strip or card; 0 puts it on the visualizer's. Dragging it onto another screen sets this", 1},
     {L"media_controls.enabled", L"Media Controls", L"", L"Enabled", 0, L"0", L"",
@@ -61231,6 +62961,7 @@ static const VizSettingPast kSettingsPast[] = {
     {L"interaction.backupsFolder", L"2.6.0", L""},
     {L"interaction.fullStyleSetup", L"2.6.0", L""},
     {L"interaction.stylesPageSend", L"2.6.0", L""},
+    {L"interaction.stylePanelColors", L"2.6.0", L""},
     {L"media_controls.monitor", L"2.3.0", L""},
     {L"media_controls.enabled", L"2.1.1", L""},
     {L"media_controls.iconColor", L"2.1.1", L""},
@@ -67469,8 +69200,18 @@ VizSetup VizParseSetup(const std::wstring& text) {
 // and quick settings in them give way to the setup's own.
 void VizApplySetup(const VizSetup& s, unsigned parts) {
     if (!g_setupLayerLoaded) VizSetupLoad();
+    // What a style sets: the rows of its parts, never your keys and clicks or this PC's own rows (a style with Place
+    // ticked reset them to its defaults), and your panel's colours and Panel Glass only with Styles Take Panel Colours
+    // on (Tourne, 2026-12-09: a tried style turned the panel grey; "give an option for styles to take panel colors").
+    // With it on, a full style brings them too.
+    const bool panelToo = VizSettingInt(L"interaction.stylePanelColors") != 0;
+    auto takes = [&](const VizSetupKey& k) {
+        if (k.travels == kTravelKey || k.travels == kTravelPc) return false;
+        if (!wcsncmp(k.name, L"interaction.panel", 17)) return panelToo && ((k.part & parts) || s.full);
+        return (k.part & parts) != 0;
+    };
     for (const auto& k : kSetupKeys)
-        if (k.part & parts) g_setupLayer[k.name] = VizDefaultIn(k, s.build);
+        if (takes(k)) g_setupLayer[k.name] = VizDefaultIn(k, s.build);
     if (!s.newer.empty()) {
         std::wstring list;
         for (const auto& k : s.newer) list += (list.empty() ? L"" : L", ") + k;
@@ -67488,7 +69229,7 @@ void VizApplySetup(const VizSetup& s, unsigned parts) {
             std::wstring key = kv.first.substr(6);
             if (VizQuickPartOf(key) & parts) g_menuOverrides.emplace_back(key, kv.second);
         } else if (const VizSetupKey* k = VizSetupKeyOf(kv.first)) {
-            if (k->part & parts) g_setupLayer[k->name] = kv.second;
+            if (takes(*k)) g_setupLayer[k->name] = kv.second;
         }
     }
     VizSetupSave();
@@ -68022,6 +69763,7 @@ struct VizSetupStepState {
     decltype(g_menuOverrides) quick;
     bool animSet = false;
     std::wstring animWas;
+    std::wstring before;  // (everything as it was, as a full backup: what Put mine back puts back)
     // (the placements as they were)
     bool visActive = false, mediaActive = false;
     float visH = 50.f, visV = 50.f, mediaH = 50.f, mediaV = 50.f;
@@ -68099,11 +69841,15 @@ void VizStepOutline(int row) {
 // Everything as it was before the style: its settings, quick choices, animation, and every placement.
 void VizStepPutBack() {
     VizSetupStepState& S = *s_step;
-    g_setupLayer = S.layer;
-    g_menuOverrides = S.quick;
-    VizSetupSave();
-    VizSaveMenuOverrides();
     if (S.animSet) VizWriteSetting(L"lyrics.animationFile", S.animWas);
+    if (VizSetup was = S.before.empty() ? VizSetup{} : VizParseSetup(S.before); was.ok) {
+        VizApplyPersonal(was);  // (all of it, the settings page included in the two-way sync build)
+    } else {
+        g_setupLayer = S.layer;
+        g_menuOverrides = S.quick;
+        VizSetupSave();
+        VizSaveMenuOverrides();
+    }
     if (S.visMonitor != g_settings.monitor) VizWriteSetting(L"position.monitor", std::to_wstring(S.visMonitor));
     if (S.mediaMonitor != g_settings.mediaMonitor) g_settings.mediaMonitor = S.mediaMonitor, VizWriteSetting(L"media_controls.monitor", std::to_wstring(S.mediaMonitor));
     if (VizStepSetting(L"progress.popSpot") != S.popSpot) VizWriteSetting(L"progress.popSpot", S.popSpot);
@@ -68420,11 +70166,11 @@ LRESULT CALLBACK VizStepProc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
 // Opens the setup step for a full style just laid over the settings: layer, quick and the animation are what to put
 // back. Its pieces gather on the main screen first (when they aren't locked).
 void VizSetupStepOpen(const std::wstring& name, const std::map<std::wstring, std::wstring>& layer, const decltype(g_menuOverrides)& quick,
-                      bool animSet, const std::wstring& animWas) {
+                      bool animSet, const std::wstring& animWas, const std::wstring& before = L"") {
     if (s_step) VizStepEnd(true);  // (a second style while one was being set up: the first kept, its backup made)
     s_step = new VizSetupStepState();
     VizSetupStepState& S = *s_step;
-    S.name = name, S.layer = layer, S.quick = quick, S.animSet = animSet, S.animWas = animWas;
+    S.name = name, S.layer = layer, S.quick = quick, S.animSet = animSet, S.animWas = animWas, S.before = before;
     S.visActive = g_dragOverrideActive.load(), S.visH = g_dragOverrideH.load(), S.visV = g_dragOverrideV.load();
     S.mediaActive = g_mediaOverrideActive.load(), S.mediaH = g_mediaOverrideH.load(), S.mediaV = g_mediaOverrideV.load();
     S.visMonitor = g_settings.monitor, S.mediaMonitor = g_settings.mediaMonitor;
@@ -68580,12 +70326,16 @@ bool VizImportSetup(HWND owner, const std::wstring& given, unsigned boxes, bool 
     const bool backedUp = !VizBackupWrite(L"Before " + (s.name.empty() ? std::wstring(L"a style") : s.name), true).empty();
     auto layer = g_setupLayer;
     auto quick = g_menuOverrides;
+    // (everything as it is, written out as a full backup would be: what No puts back. Only the layer and the quick choices
+    // were kept before, and in the two-way sync build a tried style is written into the settings page itself at once, the
+    // layer emptied, so No put nothing back. Tourne, 2026-12-09: "hitting no ... doesnt actually put the style you had back")
+    const std::wstring before = VizExportPersonal(L"");
     VizApplySetup(s, parts);
     std::wstring animWas;
     const bool animSet = s.full && VizApplyStyleAnimation(s, &animWas);
     ApplySettingsChanged();
     if ((s.full || setupStep) && (setupStep || VizSettingInt(L"interaction.fullStyleSetup") != 0)) {  // (the setup step decides Keep or Put mine back)
-        VizSetupStepOpen(s.name, layer, quick, animSet, animWas);
+        VizSetupStepOpen(s.name, layer, quick, animSet, animWas, before);
         return true;
     }
     std::wstring ask = L"Keep " + (s.name.empty() ? std::wstring(L"this setup") : L"\"" + s.name + L"\"") +
@@ -68601,10 +70351,14 @@ bool VizImportSetup(HWND owner, const std::wstring& given, unsigned boxes, bool 
     }
     if (MessageBoxW(owner, ask.c_str(), L"Tourne'Table", MB_YESNO | MB_ICONQUESTION) == IDYES) return true;
     if (animSet) VizWriteSetting(L"lyrics.animationFile", animWas);
-    g_setupLayer = layer;
-    g_menuOverrides = quick;
-    VizSetupSave();
-    VizSaveMenuOverrides();
+    if (VizSetup was = VizParseSetup(before); was.ok) {
+        VizApplyPersonal(was);
+    } else {
+        g_setupLayer = layer;
+        g_menuOverrides = quick;
+        VizSetupSave();
+        VizSaveMenuOverrides();
+    }
     ApplySettingsChanged();
     return false;
 }
@@ -68939,27 +70693,71 @@ LRESULT Button(NMCUSTOMDRAW* cd) {
     return CDRF_SKIPDEFAULT;
 }
 
-// A slider: a thin line, the part up to the thumb in green, and a small neon block for the thumb.
+// A slider in Studio's switch look (Tourne, 2026-12-09: "give them a depressed look with our studios toggles look"):
+// a dark track on a dark slab with a neon line along the part up to the knob; the knob a dark block standing proud on
+// its own slab, with a neon line down it. With the pointer on the slider (SliderSub marks it) or while dragged, the
+// knob sinks into its slab, pressed, and its line lights.
 LRESULT Slider(NMCUSTOMDRAW* cd) {
     if (cd->dwDrawStage == CDDS_PREPAINT) return CDRF_NOTIFYITEMDRAW;
     if (cd->dwDrawStage != CDDS_ITEMPREPAINT) return CDRF_DODEFAULT;
+    const COLORREF track = RGB(0x10, 0x17, 0x1D), trackEdge = RGB(0x2A, 0x3A, 0x40), slab = RGB(0x0B, 0x11, 0x14);
+    const COLORREF knobTop = RGB(0x24, 0x36, 0x3F), knobFoot = RGB(0x16, 0x23, 0x2A), knobEdge = RGB(0x3A, 0x4C, 0x52);
     HDC dc = cd->hdc;
     RECT r = cd->rc;
+    const UINT dpi = GetDpiForWindow(cd->hdr.hwndFrom);
+    const int u = std::max(1, MulDiv(1, dpi ? dpi : 96, 96));
+    const bool pressed = GetPropW(cd->hdr.hwndFrom, L"TourneSliderHover") != nullptr || (cd->uItemState & CDIS_SELECTED);
     if (cd->dwItemSpec == TBCD_CHANNEL) {
         RECT thumb{};
         SendMessageW(cd->hdr.hwndFrom, TBM_GETTHUMBRECT, 0, (LPARAM)&thumb);
-        int mid = (r.top + r.bottom) / 2;
-        Fill(dc, {r.left, mid - 1, r.right, mid + 1}, kEdge);
-        Fill(dc, {r.left, mid - 1, (thumb.left + thumb.right) / 2, mid + 1}, kGreen);
+        const int mid = (r.top + r.bottom) / 2, at = (thumb.left + thumb.right) / 2;
+        RECT t = {r.left, mid - 3 * u, r.right, mid + 2 * u};
+        Fill(dc, {t.left, t.bottom, t.right, t.bottom + 2 * u}, slab);  // (the slab it stands on)
+        Fill(dc, t, track);
+        Fill(dc, {t.left, t.top, t.right, t.top + u}, trackEdge);
+        Fill(dc, {t.left + u, mid - u, at, mid}, pressed ? kNeon : kGreen);  // (the neon line up to the knob)
         return CDRF_SKIPDEFAULT;
     }
     if (cd->dwItemSpec == TBCD_THUMB) {
-        int w = std::max(4, (int)(r.right - r.left) / 2), mid = (r.left + r.right) / 2;
-        RECT t = {mid - w / 2, r.top + 2, mid - w / 2 + w, r.bottom - 2};
-        Fill(dc, t, (cd->uItemState & (CDIS_HOT | CDIS_SELECTED)) ? kText : kNeon);
+        const int w = std::max(6 * u, (int)(r.right - r.left) * 2 / 3), mid = (r.left + r.right) / 2;
+        const int depth = pressed ? u : 3 * u;  // (how far it stands proud; pressed, it sinks)
+        const int bottom = r.bottom - u, top = r.top + 2 * u + (3 * u - depth);
+        RECT foot = {mid - w / 2, bottom - depth, mid - w / 2 + w, bottom};
+        RECT face = {foot.left, top, foot.right, bottom - depth};
+        Fill(dc, foot, knobFoot);
+        Fill(dc, face, knobTop);
+        Fill(dc, {face.left, face.top, face.right, face.top + u}, knobEdge);
+        Fill(dc, {mid - u / 2, face.top + 2 * u, mid - u / 2 + u, face.bottom - u}, pressed ? kNeon : kGreen);  // (its line)
         return CDRF_SKIPDEFAULT;
     }
     return CDRF_SKIPDEFAULT;  // (no tics)
+}
+
+// Each slider: pressed in while the pointer is on it, and the wheel scrolls the editor's settings rather than
+// moving it (Tourne, 2026-12-09: "a scroll should just scroll the windows contents").
+LRESULT CALLBACK SliderSub(HWND w, UINT m, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR) {
+    switch (m) {
+        case WM_MOUSEWHEEL:
+        case WM_MOUSEHWHEEL:
+            return SendMessageW(GetParent(w), m, wp, lp);
+        case WM_MOUSEMOVE:
+            if (!GetPropW(w, L"TourneSliderHover")) {
+                SetPropW(w, L"TourneSliderHover", (HANDLE)1);
+                TRACKMOUSEEVENT t{sizeof(t), TME_LEAVE, w, 0};
+                TrackMouseEvent(&t);
+                InvalidateRect(w, nullptr, FALSE);
+            }
+            break;
+        case WM_MOUSELEAVE:
+            RemovePropW(w, L"TourneSliderHover");
+            InvalidateRect(w, nullptr, FALSE);
+            break;
+        case WM_NCDESTROY:
+            RemovePropW(w, L"TourneSliderHover");
+            RemoveWindowSubclass(w, SliderSub, 1);
+            break;
+    }
+    return DefSubclassProc(w, m, wp, lp);
 }
 
 // The editor's drawing messages: true when answered (with *result).
@@ -69032,6 +70830,15 @@ struct VizTile {
     float barW = 6, gap = 4, radius = 0;
     bool glass = false, peak = false;
     float y[128]{}, pk[128]{};
+    // A Glass Frame setup (family 6, shape Glass Frame), drawn as the styles page's card shows it: the bottom of a
+    // screen, the frame's rim round it and its columns rising from the edge, a window passing behind (Tourne,
+    // 2026-12-09: "the style editor still doesnt properly reflect a glass frame setup")
+    int fSide = 1;  // 0 all round, 1 bottom, 2 top, 3 left, 4 right
+    int fColumns = 48;
+    float fRadius = 12, fThick = 6, fHeight = 120, fLineW = 1.25f, fTint = 0.1f, fEdge = 0.6f;
+    BYTE fTintC[4]{255, 255, 255, 255}, fLineC[4]{255, 255, 255, 255}, fGlowC[4]{255, 255, 255, 255};
+    // An Oscilloscope: its Window and Vertical Gain, for the same stand-in wave as the styles page's cards
+    float scopeWinMs = 24, scopeGain = 1;
 };
 std::vector<VizTile> s_tilesMine, s_tilesCommunity;
 int s_tilesTab = 0;  // 0 mine, 1 community
@@ -69042,6 +70849,9 @@ std::vector<VizTile> s_communityFetched;
 std::thread s_communityThread;
 bool s_tilesRegistered = false;
 HWND s_tilesWnd = nullptr;
+constexpr UINT WM_APP_TILES_SETTINGS = WM_APP + 0x362;  // (the settings changed: My Styles' cards again)
+constexpr UINT WM_APP_TILES_CURSORS = WM_APP + 0x363;   // (the person changed their cursors: the page's again)
+void VizStyleTilesRefresh();
 bool s_tilesRunning = false;  // (the tiles' frame timer is going)
 ULONGLONG s_tilesStart = 0;
 // What the visualizer had before a tile was tried, put back when the pointer leaves.
@@ -69108,6 +70918,21 @@ void TileWorkOut(VizTile& t) {
     colour(t.peakC, get(nullptr, L"appearance.peakHoldColor", L"#FF00B4FF"));
     t.glass = get(L"glass", L"glass.enabled", L"0") == L"1";
     if (get(nullptr, L"background.enabled", L"0") == L"1") colour(t.panel, get(nullptr, L"background.color", L"#60000000"));
+    if (shape == L"glass") {
+        t.family = 6;
+        auto num = [&](const wchar_t* k, float d) { const std::wstring s = get(nullptr, k, L""); return s.empty() ? d : (float)_wtof(s.c_str()); };
+        const std::wstring side = get(nullptr, L"frame.sides", L"all");
+        t.fSide = side == L"bottom" ? 1 : side == L"top" ? 2 : side == L"left" ? 3 : side == L"right" ? 4 : 0;
+        t.fColumns = std::clamp((int)lroundf(num(L"frame.columns", 48)), 4, 128);
+        t.fRadius = num(L"frame.cornerRadius", 12), t.fThick = num(L"frame.thickness", 6), t.fHeight = num(L"frame.height", 120);
+        t.fLineW = num(L"frame.lineWidth", 1.25f), t.fTint = num(L"frame.tint", 10) / 100.f, t.fEdge = num(L"frame.edgeLight", 60) / 100.f;
+        colour(t.fTintC, get(nullptr, L"frame.tintColor", L"#FFFFFFFF"));
+        colour(t.fLineC, get(nullptr, L"frame.lineColor", L"#FFFFFFFF"));
+        colour(t.fGlowC, get(nullptr, L"frame.glowColor", L"#FFFFFFFF"));
+        t.bars = t.fColumns;
+    }
+    t.scopeWinMs = std::clamp((float)_wtof(get(nullptr, L"appearance.oscilloscopeWindowMs", L"24").c_str()), 5.f, 250.f);
+    t.scopeGain = std::clamp((float)_wtof(get(nullptr, L"appearance.oscilloscopeGain", L"100").c_str()), 10.f, 400.f) / 100.f;
 }
 
 // The styles page's test track: a kick every half second, a snare on two and four, hats, a melody.
@@ -69157,7 +70982,8 @@ void TileDraw(TileCanvas& cv, VizTile& t, int ox, int oy, int tw, int th, float 
         float f = y / (float)th;
         BYTE sky[4] = {255, (BYTE)(29 + (201 - 29) * f), (BYTE)(58 + (138 - 58) * f), (BYTE)(82 + (138 - 82) * f)};
         BYTE dark[4] = {255, 12, 20, 23};
-        for (int x = 0; x < tw; x++) cv.blend(ox + x, oy + y, t.glass ? sky : dark, 1.f);
+        BYTE wall[4] = {255, (BYTE)(12 + 10 * f), (BYTE)(20 + 32 * f), (BYTE)(23 + 33 * f)};  // (a Glass Frame's: a dim wallpaper)
+        for (int x = 0; x < tw; x++) cv.blend(ox + x, oy + y, t.family == 6 ? wall : t.glass ? sky : dark, 1.f);
     }
     for (int i = 0; i < t.bars && i < 128; i++) {
         float target = TileTarget(i, t.bars, time);
@@ -69165,6 +70991,68 @@ void TileDraw(TileCanvas& cv, VizTile& t, int ox, int oy, int tw, int th, float 
         t.y[i] += (target - t.y[i]) * k;
         if (t.y[i] >= t.pk[i]) t.pk[i] = t.y[i];
         else t.pk[i] = std::max(t.y[i], t.pk[i] - dt * 0.6f);
+    }
+    if (t.family == 6) {  // (a Glass Frame: the screen's edge the frame sits on, as the styles page's card shows it)
+        const float m = (float)std::max(3, tw / 40);
+        // The screen, its edge in view: the bottom (or the top) at the tile's edge and running off the other way; a
+        // left or right frame, the whole screen.
+        float L = ox + m, R = ox + tw - m, T = oy + m, B = oy + th - m;
+        if (t.fSide == 0 || t.fSide == 1) T = oy - (float)th;
+        else if (t.fSide == 2) B = oy + 2.f * th;
+        const float s = (R - L) / 1920.f;  // (the screen's pixels to the tile's)
+        const float rad = std::min(t.fRadius / 100.f * 0.5f * 1080.f * s * 4.f, 0.5f * std::min(R - L, B - T));
+        const float thick = std::max(1.5f, t.fThick * s * 3.f), colH = std::clamp(t.fHeight * s * 2.f, 6.f, th * 0.5f);
+        const float lineW = std::max(1.f, t.fLineW);
+        BYTE tint[4], line[4], glow[4];
+        memcpy(tint, t.fTintC, 4), memcpy(line, t.fLineC, 4), memcpy(glow, t.fGlowC, 4);
+        const float tintA = std::clamp(0.18f + t.fTint, 0.f, 0.9f), edge = std::clamp(t.fEdge, 0.f, 1.f);
+        for (int y = oy; y < oy + th; y++)
+            for (int x = ox; x < ox + tw; x++) {
+                // (how far inside the rounded screen this pixel is: negative inside)
+                const float qx = std::max(std::max(L + rad - (x + 0.5f), (x + 0.5f) - (R - rad)), 0.f);
+                const float qy = std::max(std::max(T + rad - (y + 0.5f), (y + 0.5f) - (B - rad)), 0.f);
+                const float inX = std::min((x + 0.5f) - L, R - (x + 0.5f)), inY = std::min((y + 0.5f) - T, B - (y + 0.5f));
+                const float d = (qx > 0 && qy > 0) ? sqrtf(qx * qx + qy * qy) - rad : -std::min(inX, inY);
+                if (d > 0 && d < 4) cv.blend(x, y, glow, edge * 0.35f * (1 - d / 4));  // (its glow outside)
+                else if (d <= 0 && d > -thick) {
+                    cv.blend(x, y, tint, tintA);  // (the rim's glass)
+                    BYTE frost[4] = {255, 255, 255, 255};
+                    cv.blend(x, y, frost, 0.06f);
+                }
+                if (fabsf(d) < lineW) cv.blend(x, y, line, edge * (1 - fabsf(d) / lineW));  // (its edge line)
+            }
+        // The columns, rising from the rim inward along the frame's side (all round: along the bottom here).
+        const int cols = std::min(t.fColumns, 128);
+        BYTE c[4];
+        const bool across = t.fSide <= 2;
+        const float len = across ? R - L - 2 * rad : B - T - 2 * rad;
+        for (int i = 0; i < cols && len > 4; i++) {
+            const float lv = t.y[std::min(i, t.bars - 1)], h = std::max(1.f, lv * colH);
+            const float a0 = (across ? L : T) + rad + len * i / cols, a1 = (across ? L : T) + rad + len * (i + 1) / cols - (cols < 64 ? 1.f : 0.f);
+            TileColour(t, i, lv, c);
+            float x0, y0, x1, y1;
+            if (t.fSide == 2) x0 = a0, x1 = a1, y0 = T + thick, y1 = T + thick + h;
+            else if (t.fSide == 3) y0 = a0, y1 = a1, x0 = L + thick, x1 = L + thick + h;
+            else if (t.fSide == 4) y0 = a0, y1 = a1, x0 = R - thick - h, x1 = R - thick;
+            else x0 = a0, x1 = a1, y0 = B - thick - h, y1 = B - thick;
+            cv.rect(x0, y0, x1, y1, c, 0.4f);
+            if (t.fSide == 2) cv.rect(x0, y1 - 1, x1, y1, line, 0.8f * edge);
+            else if (t.fSide == 3) cv.rect(x1 - 1, y0, x1, y1, line, 0.8f * edge);
+            else if (t.fSide == 4) cv.rect(x0, y0, x0 + 1, y1, line, 0.8f * edge);
+            else cv.rect(x0, y0, x1, y0 + 1, line, 0.8f * edge);
+        }
+        // A window over it, as on the page: its glass shows the frame passes behind what's open.
+        const float wx0 = ox + tw * 0.6f, wx1 = ox + tw * 0.93f, wy0 = oy + th * 0.42f, wy1 = oy + th * 0.86f;
+        BYTE body[4] = {255, 30, 46, 54}, head[4] = {255, 16, 23, 29}, ink[4] = {255, 100, 170, 137};
+        cv.rect(wx0, wy0, wx1, wy1, body);
+        cv.rect(wx0, wy0, wx1, wy0 + std::max(3.f, (wy1 - wy0) * 0.14f), head);
+        for (int k = 0; k < 4; k++) {
+            const float ly = wy0 + (wy1 - wy0) * (0.3f + 0.16f * k);
+            cv.rect(wx0 + (wx1 - wx0) * 0.08f, ly, wx1 - (wx1 - wx0) * (0.08f + 0.12f * k), ly + std::max(1.f, (wy1 - wy0) * 0.05f), ink);
+        }
+        cv.rect(wx0, wy0, wx1, wy0 + 1, ink, 0.55f), cv.rect(wx0, wy1 - 1, wx1, wy1, ink, 0.55f);
+        cv.rect(wx0, wy0, wx0 + 1, wy1, ink, 0.55f), cv.rect(wx1 - 1, wy0, wx1, wy1, ink, 0.55f);
+        return;
     }
     const int pad = std::max(4, tw / 16);
     const float areaW = (float)(tw - 2 * pad), areaH = (float)(th - 2 * pad);
@@ -69184,11 +71072,19 @@ void TileDraw(TileCanvas& cv, VizTile& t, int ox, int oy, int tw, int th, float 
             float lv = t.y[i];
             TileColour(t, i, lv, c);
             if (t.family == 3) {
-                float e = 0;
-                for (int j = 0; j < n; j++) e += t.y[j];
-                e = std::min(1.f, e / n * 1.6f);
-                float yy = mid + sinf(x * 0.31f + time * 6) * sinf(x * 0.05f + time) * areaH * 0.45f * e;
-                cv.rect(left + x, yy - 1, left + x + 1, yy + 1, c);
+                // (the styles page's stand-in for music: a held bass note a second each, A D E C, with quiet chords
+                // over it, across the style's Window, triggered so it stands still, at its Vertical Gain)
+                static const float kBass[4] = {55.f, 73.42f, 82.41f, 65.41f};
+                const float f = kBass[(int)time % 4], s = x / areaW * t.scopeWinMs / 1000.f;
+                auto wave = [&](float at) {
+                    const float p = f * at - floorf(f * at), tri = 1 - 4 * fabsf(p - 0.5f);
+                    const float ch = sinf(6.2831853f * f * 4 * at) + sinf(6.2831853f * f * 5 * at) + sinf(6.2831853f * f * 6 * at);
+                    return std::clamp((tri + 0.12f * ch) / 1.36f * 0.8f * t.scopeGain, -1.f, 1.f);
+                };
+                const float y1 = mid - wave(s) * areaH * 0.5f;
+                const float y0 = x ? mid - wave((x - 1) / areaW * t.scopeWinMs / 1000.f) * areaH * 0.5f : y1;
+                memcpy(c, t.c1, 4);
+                cv.rect(left + x, std::min(y0, y1) - 1, left + x + 1, std::max(y0, y1) + 1, c);
             } else {
                 float top = base - lv * areaH;
                 cv.rect(left + x, top, left + x + 1, base, c, 0.45f);
@@ -69344,9 +71240,14 @@ struct TilesPlace {
 } s_snapPlace;
 std::wstring s_snapHost;
 
+std::wstring s_snapAll;
 void TilesSnapshot() {
     if (s_tilesHaveSnapshot) return;
     if (!g_setupLayerLoaded) VizSetupLoad();
+    // (everything as it is, written out as a full backup would be: what No puts back. Only the layer and the quick choices
+    // were kept before, and in the two-way sync build a tried style is written into the settings page itself at once, the
+    // layer emptied, so No put nothing back. Tourne, 2026-12-09: "hitting no ... doesnt actually put the style you had back")
+    s_snapAll = VizExportPersonal(L"");
     s_snapLayer = g_setupLayer;
     s_snapQuick = g_menuOverrides;
     s_snapPlace = {g_dragOverrideActive.load(), g_dragOverrideH.load(), g_dragOverrideV.load(),
@@ -69356,10 +71257,16 @@ void TilesSnapshot() {
 }
 void TilesRestore() {
     if (!s_tilesHaveSnapshot) return;
-    g_setupLayer = s_snapLayer;
-    g_menuOverrides = s_snapQuick;
-    VizSetupSave();
-    VizSaveMenuOverrides();
+    VizSetup was = s_snapAll.empty() ? VizSetup{} : VizParseSetup(s_snapAll);
+    s_snapAll.clear();
+    if (was.ok) {
+        VizApplyPersonal(was);
+    } else {
+        g_setupLayer = s_snapLayer;
+        g_menuOverrides = s_snapQuick;
+        VizSetupSave();
+        VizSaveMenuOverrides();
+    }
     g_dragOverrideActive.store(s_snapPlace.on);
     g_dragOverrideH.store(s_snapPlace.h);
     g_dragOverrideV.store(s_snapPlace.v);
@@ -69409,6 +71316,7 @@ void TilesKeep(int i) {
     if (g_styleEditorWnd) EditorSync(g_styleEditorWnd);
 }
 
+bool VizCardsOn();  // (the Styles page's cards are there in place of the tiles; below)
 void TilesPaint(HWND w, HDC target) {
     RECT rc;
     GetClientRect(w, &rc);
@@ -69431,7 +71339,8 @@ void TilesPaint(HWND w, HDC target) {
     float dt = last ? std::min(0.1f, (now - last) / 1000.f) : 1 / 30.f;
     last = now;
     float time = (now - s_tilesStart) / 1000.f;
-    auto& v = TilesNow();
+    static std::vector<VizTile> s_none;
+    auto& v = VizCardsOn() ? s_none : TilesNow();  // (the page draws the cards: only the tab strip here)
     int cols, tw, th, lab;
     TilesGeom(w, &cols, &tw, &th, &lab);
     for (int i = 0; i < (int)v.size(); i++) {
@@ -69495,6 +71404,371 @@ void TilesPaint(HWND w, HDC target) {
     DeleteDC(dc);
 }
 
+// ---- The cards as the Styles page draws them -----------------------------------------------------------------------
+// Tourne, 2026-12-09: "it doesnt match how the style would look for really anything- why dont they follow the styles
+// page for their cards?". The tiles below were a small drawing of their own; now, where Edge's WebView2 is there, the
+// area under the tabs is the Styles page itself, in its Style Editor mode (?embed=table): its own cards, so a style
+// looks here as it does there, and every later fix to the page shows here too. My Styles: the page with &mine, and the
+// styles saved here handed to it (nothing of them goes online). A click on a card comes back here as the picked style's
+// text, and is tried as a tile's click was (on at once, then Keep or No). Only the Styles page loads in it: any other
+// address, new windows, downloads, permissions, dev tools, menus and dialogs are refused. Its browser runs only while
+// the editor is open, and the page draws only while the editor is looked at. No WebView2: the tiles as before.
+#ifdef VIZ_LYRICS_WEB
+void EditorTipShow(HWND hWnd, const std::wstring& name, const std::wstring& tip, RECT beside, bool left = false);
+void EditorTipHide();
+namespace vizcards {
+using vizweb::Make;
+ComPtr<ICoreWebView2Environment> env;
+ComPtr<ICoreWebView2Controller> ctl;
+ComPtr<ICoreWebView2> view;
+bool starting = false, failed = false, lastActive = true;
+int shownTab = -1;
+constexpr UINT kMsgPick = WM_APP + 42;
+// A card's tip (the page's words under it on the Styles page): shown beside the editor, level with the card, after
+// the pointer rests on it, so a small editor doesn't cut it off. wParam 1 with a new "top\nbottom\ntext" (the card
+// in the page's own pixels), 0 to hide it.
+constexpr UINT kMsgTip = WM_APP + 43;
+constexpr UINT_PTR kCardTipTimer = 6;
+constexpr UINT_PTR kLookTimer = 2;
+const wchar_t kPage[] = L"https://user-tourne.github.io/Tourne-Style/";
+
+bool On() { return (starting || ctl) && !failed; }
+RECT Area(HWND w) {
+    RECT rc;
+    GetClientRect(w, &rc);
+    rc.top = std::min(rc.bottom, (LONG)TilesTabH(w));
+    return rc;
+}
+std::wstring s_cardTip;
+int s_cardTipTop = 0, s_cardTipBottom = 0;
+void CardTip(HWND w, WPARAM on, std::wstring* said) {
+    std::unique_ptr<std::wstring> keep(said);
+    KillTimer(w, kCardTipTimer);
+    EditorTipHide();
+    if (!on || !said) return;
+    const size_t a = said->find(L'\n'), b = a == std::wstring::npos ? a : said->find(L'\n', a + 1);
+    if (b == std::wstring::npos) return;
+    s_cardTipTop = _wtoi(said->substr(0, a).c_str()), s_cardTipBottom = _wtoi(said->substr(a + 1, b - a - 1).c_str());
+    s_cardTip = said->substr(b + 1);
+    SetTimer(w, kCardTipTimer, 350, nullptr);
+}
+void CardTipNow(HWND w) {
+    KillTimer(w, kCardTipTimer);
+    HWND ed = GetAncestor(w, GA_ROOT);
+    RECT er, a = Area(w);
+    GetWindowRect(ed, &er);
+    POINT top{a.left, a.top + s_cardTipTop}, bottom{a.left, a.top + s_cardTipBottom};
+    ClientToScreen(w, &top), ClientToScreen(w, &bottom);
+    const size_t nl = s_cardTip.find(L'\n');
+    EditorTipShow(ed, s_cardTip.substr(0, nl), nl == std::wstring::npos ? L"" : s_cardTip.substr(nl + 1),
+                  {er.left, std::max(top.y, er.top), er.right, std::max(bottom.y, er.top)});
+}
+std::wstring Esc(const std::wstring& s) {
+    std::wstring o;
+    for (wchar_t c : s) {
+        if (c == L'"' || c == L'\\') o += L'\\', o += c;
+        else if (c == L'\n') o += L"\\n";
+        else if (c == L'\r') continue;
+        else if (c < 0x20) {
+            wchar_t b[8];
+            swprintf_s(b, L"\\u%04x", (unsigned)c);
+            o += b;
+        } else o += c;
+    }
+    return o;
+}
+// My Styles for the page: each saved look as a setup it reads (its keys as quick settings, where it sat left out).
+std::wstring MineJson() {
+    std::wstring j = L"{\"mine\":[";
+    bool first = true;
+    // (a saved style holds only its look's quick keys and lays them over the settings as they are, so each card gets
+    // the settings as they are too, the scope's window, trigger and line, the panel, the motion, then the style's own
+    // keys over them: what loading it would show. Read once for them all: with 57 saved styles, reading the settings
+    // for each one held the cards up.)
+    std::wstring base = VizExportSetup(kPartLook | kPartMotion | kPartExtras, L"");
+    if (!base.empty() && base.back() != L'\n') base += L"\n";
+    for (auto& n : VizStylePresetNames()) {
+        const std::wstring body = VizReadValue(L"stylePreset:" + n);
+        std::wstring text = base + L"name=" + VizOneLine(n) + L"\n";
+        for (size_t pos = 0; pos < body.size();) {
+            size_t nl = body.find(L'\n', pos);
+            if (nl == std::wstring::npos) nl = body.size();
+            const std::wstring line = body.substr(pos, nl - pos);
+            pos = nl + 1;
+            if (line.find(L'=') != std::wstring::npos && line.rfind(L"place.", 0) != 0) text += L"quick." + line + L"\n";
+        }
+        j += (first ? L"" : L",") + std::wstring(L"{\"name\":\"") + Esc(n) + L"\",\"text\":\"" + Esc(text) + L"\"}";
+        first = false;
+    }
+    return j + L"]}";
+}
+// The person's own cursors (Windows' cursor scheme, Control Panel > Cursors), for the page in this editor: its Glass
+// Frame previews draw a pretend pointer and grab the drifting window with a hand, which were the page's and Chromium's
+// own (Tourne, 2026-12-09: "can the hand and cursor in the editor use my cursors look"). Each as a PNG data URL at
+// `size` pixels, its hotspot in *hx, *hy; drawn on black and on white to find its alpha, so an old cursor without an
+// alpha channel comes out right too.
+std::wstring CursorPng(const wchar_t* schemeName, LPCWSTR systemId, int size, int* hx, int* hy) {
+    wchar_t path[MAX_PATH] = {};
+    DWORD n = sizeof(path);
+    HCURSOR cur = nullptr;
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Control Panel\\Cursors", schemeName, RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ, nullptr, path, &n) ==
+            ERROR_SUCCESS && path[0])
+        cur = (HCURSOR)LoadImageW(nullptr, path, IMAGE_CURSOR, size, size, LR_LOADFROMFILE);
+    if (!cur) cur = (HCURSOR)CopyImage(LoadCursorW(nullptr, systemId), IMAGE_CURSOR, size, size, 0);
+    if (!cur) return L"";
+    ICONINFO ii{};
+    if (GetIconInfo(cur, &ii)) {
+        *hx = (int)ii.xHotspot, *hy = (int)ii.yHotspot;
+        if (ii.hbmMask) DeleteObject(ii.hbmMask);
+        if (ii.hbmColor) DeleteObject(ii.hbmColor);
+    }
+    BITMAPINFO bi{};
+    bi.bmiHeader = {sizeof(BITMAPINFOHEADER), size, -size, 1, 32, BI_RGB};
+    HDC screen = GetDC(nullptr), dc = CreateCompatibleDC(screen);
+    ReleaseDC(nullptr, screen);
+    std::vector<uint32_t> on[2];
+    for (int k = 0; k < 2; k++) {
+        void* bits = nullptr;
+        HBITMAP bmp = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+        if (!bmp || !bits) break;
+        HGDIOBJ old = SelectObject(dc, bmp);
+        std::fill((uint32_t*)bits, (uint32_t*)bits + size * size, k ? 0x00FFFFFFu : 0u);
+        DrawIconEx(dc, 0, 0, cur, size, size, 0, nullptr, DI_NORMAL);
+        GdiFlush();
+        on[k].assign((uint32_t*)bits, (uint32_t*)bits + size * size);
+        SelectObject(dc, old);
+        DeleteObject(bmp);
+    }
+    DeleteDC(dc);
+    DestroyCursor(cur);
+    if (on[0].size() != (size_t)(size * size) || on[1].size() != on[0].size()) return L"";
+    std::vector<uint32_t> px(on[0].size());
+    for (size_t i = 0; i < px.size(); i++) {
+        int a = 0;
+        int c[3];
+        for (int ch = 0; ch < 3; ch++) {
+            const int b = (on[0][i] >> (8 * ch)) & 255, w = (on[1][i] >> (8 * ch)) & 255;
+            a = std::max(a, 255 - (w - b));
+            c[ch] = b;
+        }
+        a = std::clamp(a, 0, 255);
+        for (int ch = 0; ch < 3; ch++) c[ch] = a ? std::min(255, c[ch] * 255 / a) : 0;
+        px[i] = ((uint32_t)a << 24) | ((uint32_t)c[2] << 16) | ((uint32_t)c[1] << 8) | (uint32_t)c[0];
+    }
+    ComPtr<IWICImagingFactory> f;
+    ComPtr<IWICBitmap> wb;
+    ComPtr<IStream> st;
+    ComPtr<IWICBitmapEncoder> enc;
+    ComPtr<IWICBitmapFrameEncode> fe;
+    ComPtr<IPropertyBag2> bag;
+    WICPixelFormatGUID pf = GUID_WICPixelFormat32bppBGRA;
+    if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&f))) ||
+        FAILED(f->CreateBitmapFromMemory(size, size, GUID_WICPixelFormat32bppBGRA, size * 4, size * size * 4, (BYTE*)px.data(), &wb)) ||
+        FAILED(CreateStreamOnHGlobal(nullptr, TRUE, &st)) || FAILED(f->CreateEncoder(GUID_ContainerFormatPng, nullptr, &enc)) ||
+        FAILED(enc->Initialize(st.Get(), WICBitmapEncoderNoCache)) || FAILED(enc->CreateNewFrame(&fe, &bag)) ||
+        FAILED(fe->Initialize(bag.Get())) || FAILED(fe->SetSize(size, size)) || FAILED(fe->SetPixelFormat(&pf)) ||
+        FAILED(fe->WriteSource(wb.Get(), nullptr)) || FAILED(fe->Commit()) || FAILED(enc->Commit()))
+        return L"";
+    HGLOBAL hg = nullptr;
+    STATSTG ss{};
+    if (FAILED(GetHGlobalFromStream(st.Get(), &hg)) || FAILED(st->Stat(&ss, STATFLAG_NONAME))) return L"";
+    const char* bytes = (const char*)GlobalLock(hg);
+    if (!bytes) return L"";
+    std::wstring b = VizBase64(std::string(bytes, (size_t)ss.cbSize.QuadPart));
+    GlobalUnlock(hg);
+    for (auto& ch : b) ch = ch == L'-' ? L'+' : ch == L'_' ? L'/' : ch;  // (VizBase64 is the URL-safe alphabet)
+    while (b.size() % 4) b += L'=';
+    return L"data:image/png;base64," + b;
+}
+// {"cursors":{"arrow":{...},"hand":{...}}}: each with "url" (64 px, for drawing) and "css" (32 px, for CSS's cursor),
+// and their hotspots.
+std::wstring CursorsJson() {
+    std::wstring j = L"{\"cursors\":{";
+    const struct { const wchar_t *key, *scheme; LPCWSTR id; } kinds[] = {{L"arrow", L"Arrow", IDC_ARROW}, {L"hand", L"Hand", IDC_HAND}};
+    bool first = true;
+    for (const auto& k : kinds) {
+        int x64 = 0, y64 = 0, x32 = 0, y32 = 0;
+        const std::wstring big = CursorPng(k.scheme, k.id, 64, &x64, &y64), css = CursorPng(k.scheme, k.id, 32, &x32, &y32);
+        if (big.empty() || css.empty()) continue;
+        j += (first ? L"\"" : L",\"") + std::wstring(k.key) + L"\":{\"url\":\"" + big + L"\",\"x\":" + std::to_wstring(x64) + L",\"y\":" +
+             std::to_wstring(y64) + L",\"css\":\"" + css + L"\",\"cx\":" + std::to_wstring(x32) + L",\"cy\":" + std::to_wstring(y32) + L"}";
+        first = false;
+    }
+    return j + L"}}";
+}
+void Show(HWND w, bool again = false) {
+    if (!view || (shownTab == s_tilesTab && !again)) return;
+    shownTab = s_tilesTab;
+    // (the minute in it, so a page changed since is read fresh rather than from GitHub's ten-minute cache)
+    view->Navigate((std::wstring(kPage) + (s_tilesTab ? L"?embed=table" : L"?embed=table&mine=1") + L"&m=" +
+                    std::to_wstring((unsigned long long)time(nullptr) / 60)).c_str());
+    (void)w;
+}
+void Stop() {
+    if (ctl) ctl->Close();
+    ctl.Reset(), view.Reset(), env.Reset();
+    starting = false, shownTab = -1, lastActive = true;
+}
+// Whether the page should draw: the editor in front, or the pointer over the cards (as the tiles' rule).
+void Look(HWND w) {
+    if (!view) return;
+    HWND root = GetAncestor(w, GA_ROOT);
+    POINT p;
+    GetCursorPos(&p);
+    RECT r = Area(w);
+    MapWindowPoints(w, nullptr, (POINT*)&r, 2);
+    const bool on = IsWindowVisible(root) && !IsIconic(root) && (GetForegroundWindow() == root || PtInRect(&r, p));
+    if (on == lastActive) return;
+    lastActive = on;
+    view->PostWebMessageAsJson(on ? L"{\"active\":true}" : L"{\"active\":false}");
+}
+void Start(HWND w) {
+    if (starting || ctl || failed) return;
+    const std::wstring dll = vizweb::RuntimeDll();
+    HMODULE rt = dll.empty() ? nullptr : LoadLibraryExW(dll.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+    using EnvFn = HRESULT(STDMETHODCALLTYPE*)(bool, int, PCWSTR, IUnknown*, ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler*);
+    auto makeEnv = rt ? (EnvFn)GetProcAddress(rt, "CreateWebViewEnvironmentWithOptionsInternal") : nullptr;
+    if (!makeEnv) {
+        failed = true;
+        Wh_Log(L"[Styles] the Style Editor's cards: no WebView2 runtime here, its own tiles instead");
+        return;
+    }
+    wchar_t data[MAX_PATH] = {};
+    ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\Tourne\\Table\\StyleEditorWeb", data, MAX_PATH);
+    SHCreateDirectoryExW(nullptr, data, nullptr);
+    starting = true;
+    const HWND host = w;
+    auto fail = [host](const wchar_t* why, HRESULT hr) {
+        Wh_Log(L"[Styles] the Style Editor's cards couldn't start (%s, 0x%08X): its own tiles instead", why, (unsigned)hr);
+        failed = true, starting = false;
+        if (IsWindow(host)) InvalidateRect(host, nullptr, FALSE), SetTimer(host, kTilesFrameTimer, 33, nullptr), s_tilesRunning = true;
+    };
+    auto onCtl = Make<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler, HRESULT, ICoreWebView2Controller*>(
+        [host, fail](HRESULT r, ICoreWebView2Controller* c) -> HRESULT {
+            if (s_tilesWnd != host || !IsWindow(host)) {  // (the editor closed meanwhile)
+                if (c) c->Close();
+                starting = false;
+                return S_OK;
+            }
+            if (FAILED(r) || !c) return fail(L"its view", r), S_OK;
+            starting = false;
+            ctl = c;
+            if (FAILED(ctl->get_CoreWebView2(&view)) || !view) return ctl->Close(), ctl.Reset(), fail(L"its page", E_FAIL), S_OK;
+            ComPtr<ICoreWebView2Controller2> c2;
+            if (SUCCEEDED(ctl->QueryInterface(vizweb::kIIDController2, (void**)c2.GetAddressOf())) && c2)
+                c2->put_DefaultBackgroundColor(COREWEBVIEW2_COLOR{255, GetRValue(vizlook::kGround), GetGValue(vizlook::kGround), GetBValue(vizlook::kGround)});
+            ComPtr<ICoreWebView2Settings> set;
+            if (SUCCEEDED(view->get_Settings(&set)) && set) {
+                set->put_IsScriptEnabled(TRUE);
+                set->put_IsWebMessageEnabled(TRUE);
+                set->put_AreDefaultScriptDialogsEnabled(FALSE);
+                set->put_IsStatusBarEnabled(FALSE);
+                set->put_AreDevToolsEnabled(FALSE);
+                set->put_AreDefaultContextMenusEnabled(FALSE);
+                set->put_IsZoomControlEnabled(FALSE);
+                set->put_AreHostObjectsAllowed(FALSE);
+            }
+            EventRegistrationToken tok{};
+            view->add_PermissionRequested(Make<ICoreWebView2PermissionRequestedEventHandler, ICoreWebView2*, ICoreWebView2PermissionRequestedEventArgs*>(
+                                              [](ICoreWebView2*, ICoreWebView2PermissionRequestedEventArgs* a) -> HRESULT {
+                                                  a->put_State(COREWEBVIEW2_PERMISSION_STATE_DENY);
+                                                  return S_OK;
+                                              }).Get(),
+                                          &tok);
+            ComPtr<ICoreWebView2_4> v4;
+            if (SUCCEEDED(view->QueryInterface(IID_ICoreWebView2_4, (void**)v4.GetAddressOf())) && v4)
+                v4->add_DownloadStarting(Make<ICoreWebView2DownloadStartingEventHandler, ICoreWebView2*, ICoreWebView2DownloadStartingEventArgs*>(
+                                             [](ICoreWebView2*, ICoreWebView2DownloadStartingEventArgs* a) -> HRESULT {
+                                                 a->put_Cancel(TRUE), a->put_Handled(TRUE);
+                                                 return S_OK;
+                                             }).Get(),
+                                         &tok);
+            // (the Styles page only: anything else it tries to open is refused)
+            view->add_NavigationStarting(Make<ICoreWebView2NavigationStartingEventHandler, ICoreWebView2*, ICoreWebView2NavigationStartingEventArgs*>(
+                                             [](ICoreWebView2*, ICoreWebView2NavigationStartingEventArgs* a) -> HRESULT {
+                                                 LPWSTR uri = nullptr;
+                                                 bool ok = false;
+                                                 if (SUCCEEDED(a->get_Uri(&uri)) && uri) ok = !_wcsnicmp(uri, kPage, wcslen(kPage)), CoTaskMemFree(uri);
+                                                 if (!ok) a->put_Cancel(TRUE);
+                                                 return S_OK;
+                                             }).Get(),
+                                         &tok);
+            view->add_NewWindowRequested(Make<ICoreWebView2NewWindowRequestedEventHandler, ICoreWebView2*, ICoreWebView2NewWindowRequestedEventArgs*>(
+                                             [](ICoreWebView2*, ICoreWebView2NewWindowRequestedEventArgs* a) -> HRESULT {
+                                                 a->put_Handled(TRUE);
+                                                 return S_OK;
+                                             }).Get(),
+                                         &tok);
+            // What the page says: "mine" (send it My Styles) or "pick\n<mine|community>\n<name>\n<text>". Anything else is
+            // ignored; a picked text is read as any pasted style is, and nothing is put on unless it reads as one.
+            view->add_WebMessageReceived(Make<ICoreWebView2WebMessageReceivedEventHandler, ICoreWebView2*, ICoreWebView2WebMessageReceivedEventArgs*>(
+                                             [host](ICoreWebView2* v, ICoreWebView2WebMessageReceivedEventArgs* a) -> HRESULT {
+                                                 LPWSTR said = nullptr;
+                                                 std::wstring w;
+                                                 if (a && SUCCEEDED(a->TryGetWebMessageAsString(&said)) && said) w = said, CoTaskMemFree(said);
+                                                 if (w == L"mine") return v->PostWebMessageAsJson(MineJson().c_str()), S_OK;
+                                                 if (w == L"cursors") return v->PostWebMessageAsJson(CursorsJson().c_str()), S_OK;
+                                                 if (w == L"tipoff") return PostMessageW(host, kMsgTip, 0, 0), S_OK;
+                                                 if (w.rfind(L"tip\n", 0) == 0 && w.size() < 16 * 1024)
+                                                     return PostMessageW(host, kMsgTip, 1, (LPARAM) new std::wstring(w.substr(4))), S_OK;
+                                                 if (w.rfind(L"pick\n", 0) == 0 && w.size() < 256 * 1024)
+                                                     PostMessageW(host, kMsgPick, 0, (LPARAM) new std::wstring(w.substr(5)));
+                                                 return S_OK;
+                                             }).Get(),
+                                         &tok);
+            ctl->put_Bounds(Area(host));
+            ctl->put_IsVisible(TRUE);
+            KillTimer(host, kTilesFrameTimer), s_tilesRunning = false;  // (the page draws them now)
+            SetTimer(host, kLookTimer, 500, nullptr);
+            Show(host, true);
+            InvalidateRect(host, nullptr, FALSE);
+            return S_OK;
+        });
+    auto onEnv = Make<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler, HRESULT, ICoreWebView2Environment*>(
+        [host, fail, onCtl](HRESULT r, ICoreWebView2Environment* e) -> HRESULT {
+            if (s_tilesWnd != host || !IsWindow(host)) return starting = false, S_OK;
+            if (FAILED(r) || !e) return fail(L"its browser", r), S_OK;
+            env = e;
+            const HRESULT h = e->CreateCoreWebView2Controller(host, onCtl.Get());
+            if (FAILED(h)) fail(L"its view", h);
+            return S_OK;
+        });
+    // (Chromium judged the editor, a topmost tool window, hidden and slowed its animation right down (Tourne,
+    // 2026-12-09: "the fps for the style editor is crazy low"): its occlusion check and backgrounding off)
+    ComPtr<vizweb::EnvOptions> opts;
+    opts.Attach(new vizweb::EnvOptions());
+    opts->args = L"--disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding";
+    HRESULT hr = makeEnv(true, 1, data, opts.Get(), onEnv.Get());
+    if (FAILED(hr)) hr = makeEnv(true, 0, data, opts.Get(), onEnv.Get());
+    if (FAILED(hr)) fail(L"its browser", hr);
+}
+// A card picked on the page: tried as a tile's click was (on now, then Keep or No).
+void Pick(HWND w, std::wstring* said) {
+    std::unique_ptr<std::wstring> hold(said);
+    const size_t a = said->find(L'\n'), b = a == std::wstring::npos ? a : said->find(L'\n', a + 1);
+    if (b == std::wstring::npos) return;
+    const std::wstring kind = said->substr(0, a), name = said->substr(a + 1, b - a - 1), text = said->substr(b + 1);
+    VizTile t;
+    t.name = name.substr(0, 80);
+    if (kind == L"mine") {
+        const auto names = VizStylePresetNames();
+        if (std::find(names.begin(), names.end(), name) == names.end()) return;
+        t.text = VizReadValue(L"stylePreset:" + name);
+        s_tilesTab = 0, s_tilesMine.assign(1, t);
+    } else {
+        if (!VizParseSetup(text).ok) return;
+        t.community = true, t.text = text;
+        s_tilesTab = 1, s_tilesCommunity.assign(1, t);
+    }
+    TilesKeep(0);
+    (void)w;
+}
+}  // namespace vizcards
+bool VizCardsOn() { return vizcards::On(); }
+#else
+bool VizCardsOn() { return false; }
+#endif
+
 // The tiles play while they're looked at: the editor the window in front, or the pointer over them. Left open behind
 // other windows they stood at 30 frames a second on the CPU all the same (7% of a core); now they stop on their last
 // frame, and the editor coming forward or the pointer coming over them starts them again. The cost rules, 2026-12-01.
@@ -69515,8 +71789,30 @@ LRESULT CALLBACK TilesProc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
             s_tilesStart = GetTickCount64();
             TilesLoadMine();
             s_tilesRunning = false;
+#ifdef VIZ_LYRICS_WEB
+            vizcards::Start(w);  // (the Styles page's own cards, where WebView2 is here)
+            if (vizcards::On()) return 0;
+#endif
             TilesWake();
             return 0;
+#ifdef VIZ_LYRICS_WEB
+        case WM_SIZE:
+            if (vizcards::ctl) vizcards::ctl->put_Bounds(vizcards::Area(w));
+            return 0;
+        case vizcards::kMsgPick:
+            vizcards::Pick(w, (std::wstring*)lp);
+            InvalidateRect(w, nullptr, FALSE);
+            return 0;
+        case vizcards::kMsgTip:
+            vizcards::CardTip(w, wp, (std::wstring*)lp);
+            return 0;
+        case WM_APP_TILES_SETTINGS:
+            VizStyleTilesRefresh();
+            return 0;
+        case WM_APP_TILES_CURSORS:
+            if (vizcards::view) vizcards::view->PostWebMessageAsJson(vizcards::CursorsJson().c_str());
+            return 0;
+#endif
         case WM_PAINT: {
             PAINTSTRUCT ps;
             HDC dc = BeginPaint(w, &ps);
@@ -69527,6 +71823,10 @@ LRESULT CALLBACK TilesProc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
         case WM_ERASEBKGND:
             return 1;
         case WM_TIMER:
+#ifdef VIZ_LYRICS_WEB
+            if (wp == vizcards::kLookTimer) return vizcards::Look(w), 0;
+            if (wp == vizcards::kCardTipTimer) return vizcards::CardTipNow(w), 0;
+#endif
             if (wp == kTilesFrameTimer) {
                 if (TilesLookedAt(w)) InvalidateRect(w, nullptr, FALSE);
                 else KillTimer(w, kTilesFrameTimer), s_tilesRunning = false;  // (stood still till looked at again)
@@ -69556,6 +71856,13 @@ LRESULT CALLBACK TilesProc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
                     TilesRestore();
                     s_tilesTab = tab;
                     s_tilesScroll = 0;
+#ifdef VIZ_LYRICS_WEB
+                    if (vizcards::On()) {
+                        vizcards::Show(w);
+                        InvalidateRect(w, nullptr, FALSE);
+                        return 0;
+                    }
+#endif
                     if (tab == 1) TilesFetchCommunity();
                     if (tab == 0) TilesLoadMine();
                 }
@@ -69582,6 +71889,11 @@ LRESULT CALLBACK TilesProc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
         }
         case WM_DESTROY:
             KillTimer(w, kTilesFrameTimer);
+#ifdef VIZ_LYRICS_WEB
+            KillTimer(w, vizcards::kLookTimer);
+            KillTimer(w, vizcards::kCardTipTimer);
+            vizcards::Stop();  // (its browser ends with the editor)
+#endif
             s_tilesRunning = false;
             TilesRestore();
             s_tilesWnd = nullptr;
@@ -69601,12 +71913,15 @@ HWND VizStyleTilesCreate(HWND parent, int x, int y, int w, int h) {
         wc.lpszClassName = L"TourneTableStyleTiles";
         s_tilesRegistered = RegisterClassW(&wc) != 0;
     }
-    return CreateWindowExW(0, L"TourneTableStyleTiles", L"", WS_CHILD | WS_VISIBLE, x, y, w, h, parent, nullptr,
+    return CreateWindowExW(0, L"TourneTableStyleTiles", L"", WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN, x, y, w, h, parent, nullptr,
                            GetCurrentModuleHandle(), nullptr);
 }
 
 // A style was saved or deleted in the editor: the tiles show it.
 void VizStyleTilesRefresh() {
+#ifdef VIZ_LYRICS_WEB
+    if (s_tilesWnd && s_tilesTab == 0 && vizcards::view) vizcards::Show(s_tilesWnd, true);
+#endif
     if (s_tilesWnd && s_tilesTab == 0) TilesLoadMine();
 }
 
@@ -69910,6 +72225,7 @@ void EditorBuild(HWND hWnd) {
         SendMessageW(tb, TBM_SETRANGEMAX, FALSE, kSliders[i].hi * kSliders[i].scale);
         SendMessageW(tb, TBM_SETLINESIZE, 0, 1);
         SendMessageW(tb, TBM_SETPAGESIZE, 0, kSliders[i].scale / 10);
+        SetWindowSubclass(tb, vizlook::SliderSub, 1, 0);  // (pressed in on hover; the wheel scrolls the editor)
         add(L"STATIC", L"", SS_RIGHT, ctlX + ctlW - px(44), y + px(5), px(44), px(20), kIdSliderBase + 100 + i);
         y += px(28);
     }
@@ -69953,7 +72269,181 @@ void EditorBuild(HWND hWnd) {
     EditorSync(hWnd);
 }
 
+// ---- The editor's tips (Tourne, 2026-12-09: "hovers on items need tooltips, especially the save and load copy and
+// paste options that have slightly different functions when saving a full style", and the items of its menus) ----
+// The quick panel's tip window, its look and layout: a name, the words (a line per option), then a Try line. Shown
+// after the pointer rests on a control, and at once beside the item the pointer is on in Save file's and
+// Community's menus. Nothing runs while no tip is up but the one timer that waits for the rest.
+constexpr UINT_PTR kEdTipTimer = 3, kEdTipWatch = 4;
+HWND s_edTip = nullptr, s_edTipCtl = nullptr;
+int s_edMenuFor = 0;  // (the button whose menu is open: its items' tips)
+
+bool EditorTipFor(int id, std::wstring* name, std::wstring* tip) {
+    struct T { int id; const wchar_t* name; const wchar_t* tip; };
+    static const T kTips[] = {
+        {kIdPreset, L"Saved style", L"Your saved styles, by name. Pick one, or type a new name, then Load, Save or Delete.\nTry: typing a name and Save to keep the look you have now."},
+        {kIdLoad, L"Load", L"Lays the style named in the box over your settings as quick settings: its shape, colours, sizes, reflection, glow and bloom. With Place ticked, everything also goes back where it sat when the style was saved.\nTry: Reset Quick Settings in the right-click menu to go back to your settings page."},
+        {kIdSave, L"Save", L"Saves the look you have now under the name in the box (the same name is replaced): shape, colour mode and colours, peak caps, beat flash, the sizes, reflection, glow and bloom, and where everything sits. It stays on this PC, in My Styles; Copy code and Save file are for passing it on.\nTry: a new name each time you like where you've got to."},
+        {kIdDelete, L"Delete", L"Takes the style named in the box out of My Styles. Your settings stay as they are.\nTry: it on old tests you don't load any more."},
+        {kIdShareCopy, L"Copy code", L"Puts the ticked parts of your setup on the clipboard as a one-line code (TT2:...), for a chat or a post. Only settings away from their defaults go in; your audio device, hotkeys, monitor, paths and keys never do. Paste code takes it back in.\nFor every setting at once: Save file > Copy a Full Style Code.\nTry: Look alone to share just how it looks."},
+        {kIdSharePaste, L"Paste code", L"Reads a style from the clipboard: a TT2: code, a full style code, or a style file's text. Yours is backed up first, then it asks Keep or No. A shared style gives only the ticked parts; with Place unticked nothing moves.\nTry: a code from the Discord or the Styles page."},
+        {kIdShareCommunity, L"Community", L"The Styles page, and sharing yours there:\nBrowse Community Styles: opens the Styles page in your browser.\nShare Mine to the Community: a new GitHub issue with the ticked parts as text, for adding to the page; a screenshot is put on your clipboard to paste in.\nShare My Full Style to the Community: the same with every setting of your look, motion and extras and your lyric animation, never placements, devices or keys; a long one goes as a packed code.\nTry: Share Mine with Look ticked for a plain look."},
+        {kIdShareSave, L"Save file", L"Five ways to keep or pass on what you have:\nSave a Style File: the ticked parts, to share (.ttstyle).\nSave My Full Backup: every setting, defaults too, this PC's devices, keys and places included. Keep it to yourself.\nSave a Full Style File: every setting that travels (look, motion, extras, the lyric animation), no placements or keys.\nCopy a Full Style Code: that full style as a one-line code.\nSave My Setup to Backups: a backup in your Backups list, to put back later.\nTry: Full Style File to pass on all of it; Full Backup before a reinstall."},
+        {kIdShareOpen, L"Open file", L"Opens a .ttstyle file: a shared style, a full style or your full backup. Yours is backed up first, then it asks Keep or No. A shared style gives only the ticked parts; a full backup puts back everything in it.\nTry: a file from the Styles page's Download."},
+        {kIdPartLook, L"Parts: Look", L"Shape, colours, sizes, reflection, glow and bloom, glass, the panel behind. Ticked parts are what Copy code, Save a Style File and Share Mine carry, and what Paste code and Open file take in.\nTry: Look alone to take someone's look and keep your own motion."},
+        {kIdPartMotion, L"Parts: Motion", L"How the bars move: the analysis engine, the bands, weighting, rise and fall, the frame rate.\nTry: it off to keep your own feel under someone's look."},
+        {kIdPartExtras, L"Parts: Extras", L"Now Playing, the progress, the Bass Line, Depth, the media strip and the frequency readout.\nTry: it off to take a look without its media strip."},
+        {kIdPartPlace, L"Parts: Place", L"Where each piece sits. Ticked, Load and a click on a card move things too; unticked, everything stays where it is.\nTry: it off to try styles without anything moving."},
+        {kIdShape, L"Base style", L"The shape the music is drawn as: bars, mirror, stereo, oscilloscope, glass frame and the rest. Changes at once.\nTry: Oscilloscope with a long Glow."},
+        {kIdColorMode, L"Color mode", L"How the shape takes its colours: one colour, a gradient, reactive, your album art or accent, acrylic and the rest.\nTry: Reactive Gradient with two colours far apart."},
+        {kIdColor, L"Color", L"The one colour, for the modes that use one.\nTry: the colour of your wallpaper's brightest part."},
+        {kIdGrad1, L"Gradient start", L"The gradient's first colour (the low end, or the left).\nTry: a dark shade of Gradient end."},
+        {kIdGrad2, L"Gradient end", L"The gradient's last colour (the high end, or the right).\nTry: a bright colour against a dark start."},
+        {kIdPeak, L"Peak caps", L"A small cap above each bar that holds at its peak, then falls.\nTry: it with a slow fall in Motion."},
+        {kIdBeat, L"Beat flash", L"The shape flashes on each beat, in the beat flash colour.\nTry: it on a style with dark colours."},
+        {kIdPin, L"Pin on top", L"Keeps the editor over other windows.\nTry: it while you tweak with a player in front."},
+        {kIdClose, L"Close", L"Closes the editor. Your changes are already on.\nTry: the right-click menu's Style Editor to open it again."},
+    };
+    for (const T& t : kTips)
+        if (t.id == id) return *name = t.name, *tip = t.tip, true;
+    static const wchar_t* kSliderTips[] = {
+        L"How wide each bar or line is, in pixels.\nTry: 2 with a small gap for a fine look.",
+        L"The space between bars, in pixels.\nTry: 0 for a solid shape.",
+        L"How tall the shape can grow, in pixels.\nTry: the height of your taskbar for a taskbar style.",
+        L"How round the bars' corners are, in pixels.\nTry: half the bar width for pill bars.",
+        L"A mirror of the shape below it, 0 to 100%. Needs the Direct3D 11 renderer.\nTry: 30 for a soft floor.",
+        L"A glow around the shape, 0 to 100%. Needs the Direct3D 11 renderer.\nTry: 40 with Glow radius 6.",
+        L"How far the glow spreads, in pixels.\nTry: 3 for a tight glow.",
+        L"A wide bloom of light on the bright parts, 0 to 100%. Needs the Direct3D 11 renderer.\nTry: 15 with Bloom radius 8.",
+        L"How far the bloom spreads, in pixels.\nTry: 16 for a haze.",
+    };
+    static_assert(ARRAYSIZE(kSliderTips) == ARRAYSIZE(kSliders), "every Style Editor slider needs its tip");
+    const int i = id - kIdSliderBase;
+    if (i >= 0 && i < (int)ARRAYSIZE(kSliders)) return *name = kSliders[i].label, *tip = kSliderTips[i], true;
+    return false;
+}
+
+// The items of Save file's and Community's menus, by their ids there.
+bool EditorMenuTipFor(int menuFor, UINT item, std::wstring* name, std::wstring* tip) {
+    struct T { int menu; UINT item; const wchar_t* name; const wchar_t* tip; };
+    static const T kTips[] = {
+        {kIdShareSave, 1, L"Save a Style File", L"The ticked parts, in a .ttstyle file to share. Only settings away from their defaults; never your devices, keys, paths or monitor.\nTry: Look alone for a look anyone can lay over theirs."},
+        {kIdShareSave, 2, L"Save My Full Backup", L"Every setting, defaults too, with this PC's own: audio device, monitor, hotkey, hardware, lyrics folders and keys, where everything sits. Open file puts all of it back. It holds your keys: keep it to yourself.\nTry: it before a reinstall or a big change."},
+        {kIdShareSave, 3, L"Save a Full Style File", L"Every setting that travels, whatever the ticks say: look, motion, extras and your lyric animation. Never placements, devices or keys. Opening it gives the whole style; you place the pieces on your own screen.\nTry: it to pass on exactly what you see."},
+        {kIdShareSave, 4, L"Copy a Full Style Code", L"The full style (every setting that travels, the lyric animation too) as a one-line code on the clipboard. Long: a file or Share My Full Style suits a post better.\nTry: Paste code on your other PC."},
+        {kIdShareSave, 5, L"Save My Setup to Backups", L"A backup of everything, kept in your Backups list (the right-click menu's Backups) to put back later. Nothing leaves this PC.\nTry: it before you try a lot of styles."},
+        {kIdShareCommunity, 1001, L"Browse Community Styles", L"Opens the Styles page in your browser: every shared style moving, with Copy code and Download.\nTry: Copy code there, then Paste code here."},
+        {kIdShareCommunity, 1000, L"Share Mine to the Community", L"Opens a new GitHub issue with the ticked parts as text, named after the style; its screenshot is on your clipboard to paste in. Once added, it's on the Styles page.\nTry: Look and Motion ticked for a complete feel."},
+        {kIdShareCommunity, 1002, L"Share My Full Style to the Community", L"The same, with every setting of your look, motion and extras and your lyric animation, never placements, devices or keys. Too long for a link, it goes as a packed code, which the page's bot unpacks.\nTry: it for a style you built end to end."},
+    };
+    for (const T& t : kTips)
+        if (t.menu == menuFor && t.item == item) return *name = t.name, *tip = t.tip, true;
+    return false;
+}
+
+// Where one of the editor's menus opens: beside the editor, level with its button, on whichever side has room.
+// Under the button it covered the editor's own controls (and sat behind it while pinned).
+POINT EditorMenuAt(HWND hWnd, int button, UINT* align) {
+    RECT er, br;
+    GetWindowRect(hWnd, &er), GetWindowRect(GetDlgItem(hWnd, button), &br);
+    MONITORINFO mi{sizeof(mi)};
+    GetMonitorInfoW(MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST), &mi);
+    const UINT dpi = GetDpiForWindow(hWnd);
+    const int gap = MulDiv(4, dpi ? dpi : 96, 96), want = MulDiv(440, dpi ? dpi : 96, 96);
+    if (er.right + gap + want <= mi.rcWork.right || er.left - gap - want < mi.rcWork.left) return *align = TPM_LEFTALIGN, POINT{er.right + gap, br.top};
+    return *align = TPM_RIGHTALIGN, POINT{er.left - gap, br.top};
+}
+
+void EditorTipHide() {
+    if (g_styleEditorWnd) KillTimer(g_styleEditorWnd, kEdTipTimer), KillTimer(g_styleEditorWnd, kEdTipWatch);
+    if (s_edTip && IsWindowVisible(s_edTip)) ShowWindow(s_edTip, SW_HIDE);
+}
+
+// Shows a tip beside a rect on the screen: on its right where that fits on its screen, else its left.
+void EditorTipShow(HWND hWnd, const std::wstring& name, const std::wstring& tip, RECT beside, bool left) {
+    if (!s_edTip) {
+        HINSTANCE inst = GetModuleHandleW(nullptr);
+        WNDCLASSW wc{};
+        wc.lpfnWndProc = QpTipProc;
+        wc.hInstance = inst;
+        wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+        wc.lpszClassName = L"TourneTableQuickTip";
+        RegisterClassW(&wc);  // (the quick panel's; already there if the panel showed a tip)
+        s_edTip = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT, wc.lpszClassName, L"",
+                                  WS_POPUP, 0, 0, 10, 10, hWnd, nullptr, inst, nullptr);
+        if (!s_edTip) return;
+    }
+    s_qpTipName = name;
+    const size_t cut = tip.rfind(L"\nTry:");
+    s_qpTipWhat = tip.substr(0, cut);
+    s_qpTipTry = cut == std::wstring::npos ? L"" : tip.substr(cut + 1);
+    const UINT dpi = GetDpiForWindow(hWnd);
+    const int w = QpS(180) + MulDiv(200, dpi ? dpi : 96, 96);
+    HDC sdc = GetDC(s_edTip);
+    RECT a, b, c;
+    const int h = QpTipLayout(sdc, w, &a, &b, &c);
+    ReleaseDC(s_edTip, sdc);
+    MONITORINFO mi{sizeof(mi)};
+    GetMonitorInfoW(MonitorFromRect(&beside, MONITOR_DEFAULTTONEAREST), &mi);
+    const RECT wa = mi.rcWork;
+    const int gap = QpS(4);
+    int x = !left && beside.right + gap + w <= wa.right ? beside.right + gap
+            : beside.left - gap - w >= wa.left ? beside.left - gap - w : beside.right + gap;
+    x = std::clamp(x, (int)wa.left, std::max((int)wa.left, (int)wa.right - w));
+    const int y = std::clamp((int)beside.top, (int)wa.top, std::max((int)wa.top, (int)wa.bottom - h));
+    SetWindowPos(s_edTip, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    InvalidateRect(s_edTip, nullptr, FALSE);
+}
+
+// The editor's own child under the pointer (a combo box's edit counts as the combo box), or null.
+HWND EditorCtlAt(HWND hWnd, HWND over) {
+    while (over && over != hWnd && GetParent(over) != hWnd) over = GetParent(over);
+    return over && over != hWnd ? over : nullptr;
+}
+
 LRESULT CALLBACK StyleEditorProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    // (the tips first: WM_SETCURSOR comes up from whichever control the pointer is over)
+    if (msg == WM_SETCURSOR) {
+        HWND ctl = EditorCtlAt(hWnd, (HWND)wParam);
+        std::wstring n, t;
+        if (ctl != s_edTipCtl) {
+            EditorTipHide();
+            s_edTipCtl = ctl;
+            if (ctl && EditorTipFor(GetDlgCtrlID(ctl), &n, &t)) SetTimer(hWnd, kEdTipTimer, 450, nullptr);
+        }
+        if (HIWORD(lParam) == WM_LBUTTONDOWN || HIWORD(lParam) == WM_RBUTTONDOWN) EditorTipHide();
+    } else if (msg == WM_TIMER && (wParam == kEdTipTimer || wParam == kEdTipWatch)) {
+        POINT p;
+        GetCursorPos(&p);
+        const bool still = s_edTipCtl && EditorCtlAt(hWnd, WindowFromPoint(p)) == s_edTipCtl;
+        std::wstring n, t;
+        if (wParam == kEdTipTimer) {
+            KillTimer(hWnd, kEdTipTimer);
+            if (still && EditorTipFor(GetDlgCtrlID(s_edTipCtl), &n, &t)) {
+                RECT ed, cr;
+                GetWindowRect(hWnd, &ed), GetWindowRect(s_edTipCtl, &cr);
+                EditorTipShow(hWnd, n, t, {ed.left, cr.top, ed.right, cr.bottom});
+                SetTimer(hWnd, kEdTipWatch, 200, nullptr);  // (till the pointer leaves it)
+            }
+        } else if (!still) {
+            EditorTipHide();
+            s_edTipCtl = nullptr;
+        }
+        return 0;
+    } else if (msg == WM_APP_MENU_TIP) {
+        std::unique_ptr<RECT> r((RECT*)lParam);
+        std::wstring n, t;
+        if (r && s_edMenuFor && EditorMenuTipFor(s_edMenuFor, (UINT)wParam, &n, &t)) {
+            KillTimer(hWnd, kEdTipWatch);
+            RECT ed;
+            GetWindowRect(hWnd, &ed);
+            EditorTipShow(hWnd, n, t, *r, r->right <= ed.left);  // (a menu left of the editor: its tips further left)
+        } else
+            EditorTipHide();
+        return 0;
+    } else if (msg == WM_HSCROLL || msg == WM_COMMAND) {
+        EditorTipHide();
+    }
     if (LRESULT looked; vizlook::Message(hWnd, msg, wParam, lParam, kIdSliderBase + 100, &looked)) return looked;
     switch (msg) {
         case WM_CREATE:
@@ -70096,9 +72586,12 @@ LRESULT CALLBACK StyleEditorProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPar
                     AppendMenuW(m, MF_STRING, 3, L"Save a Full Style File (every setting but placements and keys)...");
                     AppendMenuW(m, MF_STRING, 4, L"Copy a Full Style Code");
                     AppendMenuW(m, MF_STRING, 5, L"Save My Setup to Backups...");
-                    RECT rc = {};
-                    GetWindowRect(GetDlgItem(hWnd, kIdShareSave), &rc);
-                    UINT cmd = VizTrackMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, rc.left, rc.bottom, hWnd);
+                    UINT align = TPM_LEFTALIGN;
+                    const POINT at = EditorMenuAt(hWnd, kIdShareSave, &align);
+                    s_edMenuFor = kIdShareSave, g_menuTipTo = hWnd;  // (its items' tips)
+                    UINT cmd = VizTrackMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_TOPALIGN | align, at.x, at.y, hWnd);
+                    g_menuTipTo = nullptr, s_edMenuFor = 0;
+                    EditorTipHide();
                     DestroyMenu(m);
                     const std::wstring name = EditorSetupName(hWnd);
                     if (cmd == 1) VizSaveSetupFile(hWnd, text, name);
@@ -70124,9 +72617,12 @@ LRESULT CALLBACK StyleEditorProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPar
                 AppendMenuW(m, MF_STRING, 1001, L"Browse Community Styles (opens in your browser)");
                 AppendMenuW(m, MF_STRING, 1000, L"Share Mine to the Community...");
                 AppendMenuW(m, MF_STRING, 1002, L"Share My Full Style to the Community (no placements or keys)...");
-                RECT rc = {};
-                GetWindowRect(GetDlgItem(hWnd, kIdShareCommunity), &rc);
-                UINT cmd = VizTrackMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, rc.left, rc.bottom, hWnd);
+                UINT align = TPM_LEFTALIGN;
+                const POINT at = EditorMenuAt(hWnd, kIdShareCommunity, &align);
+                s_edMenuFor = kIdShareCommunity, g_menuTipTo = hWnd;  // (its items' tips)
+                UINT cmd = VizTrackMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_TOPALIGN | align, at.x, at.y, hWnd);
+                g_menuTipTo = nullptr, s_edMenuFor = 0;
+                EditorTipHide();
                 DestroyMenu(m);
                 if (cmd == 1000) {
                     unsigned parts = EditorParts(hWnd);
@@ -70167,6 +72663,9 @@ LRESULT CALLBACK StyleEditorProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPar
             EditorSavePlace(hWnd);
             KillTimer(hWnd, kApplyTimer);
             KillTimer(hWnd, kShareTimer);
+            EditorTipHide();
+            if (s_edTip) DestroyWindow(s_edTip), s_edTip = nullptr;
+            s_edTipCtl = nullptr;
             g_styleEditorWnd = nullptr;
             s_edTiles = s_edPin = s_edClose = nullptr;
             if (s_editorFont) DeleteObject(s_editorFont), s_editorFont = nullptr;  // (the menu's look is read again next time)
@@ -73326,6 +75825,10 @@ LRESULT CALLBACK MessageWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
 
         case WM_SETTINGCHANGE: {
             RefreshAccentColorCache();
+            // (the cursors are whoever's signed in on this PC, read when the Style Editor opens; changed in Control Panel
+            // while it's open, its previews take the new ones at once. Tourne, 2026-12-09: "when someone else is using
+            // the editor ... it takes their own pc's cursor")
+            if (wParam == SPI_SETCURSORS && s_tilesWnd) PostMessageW(s_tilesWnd, WM_APP_TILES_CURSORS, 0, 0);
 
             if (g_overlayWnd && !g_unloading && g_settings.backgroundEnabled &&
                 g_settings.bgBlur > 0) {
@@ -75994,6 +78497,9 @@ void WhTool_ModSettingsChanged() {
     } else {
         ApplySettingsChanged();
     }
+    // (the Style Editor's My Styles cards are your saved looks over the settings as they are: a setting changed on the
+    // settings page shows there too. Tourne, 2026-12-09: Ballistics changed and the cards stayed as they were)
+    if (HWND tiles = s_tilesWnd) PostMessageW(tiles, WM_APP_TILES_SETTINGS, 0, 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

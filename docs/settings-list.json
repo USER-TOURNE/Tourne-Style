@@ -3101,7 +3101,7 @@
    "travels": "style",
    "since": "2.6.0",
    "earlier": [],
-   "tip": "A line under the song with the next one in Spotify's queue (Next: Artist - Title), in the artist colour.\nOn: shown while Spotify plays, also minimized or in the tray.\nOff: as before.\nWorks when: Connect Spotify is on and signed in (Media Controls).\nLeaves alone: the song's own lines.\nTry: on with Two lines."
+   "tip": "A line under the song with the next one in Spotify's queue (Next: Artist - Title), in the artist colour.\nOn: shown while Spotify plays, also minimized or in the tray.\nOff: as before.\nWorks when: Tourne Lyrics for Spotify is installed (Models, any account), or Connect Spotify is signed in (Premium).\nLeaves alone: the song's own lines.\nTry: on with Two lines."
   },
   {
    "key": "appearance.nowPlayingArtistColor",
@@ -3715,7 +3715,7 @@
    "travels": "style",
    "since": "2.5.19",
    "earlier": [],
-   "tip": "Spotify's own lyrics (word-timed or line-timed where it has them, else untimed), asked first while Spotify plays. They come from Tourne's Spicetify extension in Spotify, which asks Spotify with Spotify's own session, as its lyrics view does, and hands them to this PC only (127.0.0.1); nothing of the account passes through. Needs the extension applied (Spicetify); a Spotify update can stop it until Spicetify is applied again. Off: nothing listens."
+   "tip": "Spotify's own lyrics (word-timed or line-timed where it has them, else untimed), asked first while Spotify plays. They come from Tourne's Spicetify extension in Spotify, which asks Spotify with Spotify's own session, as its lyrics view does, and hands them to this PC only (127.0.0.1); nothing of the account passes through. Needs the extension applied (Spicetify); a Spotify update can stop it until Spicetify is applied again. Off, and no Next up shown: nothing listens."
   },
   {
    "key": "lyrics.srcGenius",
@@ -12947,6 +12947,22 @@
    "tip": "Lets the Styles page (user-tourne.github.io) send a style to try on your screen, or to open in Studio beside yours. It listens on this PC only (127.0.0.1, port 47613), only to the Styles page, and only while this is on, and it always asks you before anything changes. Your browser may ask once whether the page can reach this PC"
   },
   {
+   "key": "interaction.stylePanelColors",
+   "group": "Interaction",
+   "section": "",
+   "name": "Styles Take Panel Colours",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 0,
+   "shared": false,
+   "travels": "pc",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Lets a style you try or load set your panel's colours and Panel Glass (the quick panel, the Style Editor and the colour picker) when it carries them. Off, a style never changes them, and yours stay as they are"
+  },
+  {
    "key": "media_controls.monitor",
    "group": "Media Controls",
    "section": "",
@@ -13840,7 +13856,7 @@
    "travels": "pc",
    "since": "2.6.0",
    "earlier": [],
-   "tip": "Reads what's next in your Spotify queue from Spotify itself, read-only.\nOn: Spotify's sign-in page opens in your browser once; Next up then shows with Spotify minimized or in the tray (the strip's tooltips, Now Playing Next Up).\nOff: as before, and the sign-in is forgotten.\nWorks when: Spotify Client ID holds your own Spotify app's (the first time, a box says how to make one).\nLeaves alone: your account (it can't change anything).\nTry: on, then Now Playing Next Up."
+   "tip": "Reads what's next in your Spotify queue from your Spotify account, read-only.\nOn: Spotify's sign-in page opens in your browser once; Next up then shows with Spotify minimized or in the tray.\nOff: as before, and the sign-in is forgotten.\nWorks when: your account has Spotify Premium (Spotify's rule for personal apps since February 2026) and Spotify Client ID holds your own app's.\nLeaves alone: your account (it can't change anything).\nTry: on a Free account, Tourne Lyrics for Spotify (Models) instead."
   },
   {
    "key": "media_controls.spotifyClientId",
