@@ -1,0 +1,20 @@
+Tourne'Table setup 1
+name=Coral Acrylic Particles, Reflected
+author=USER-TOURNE
+parts=look
+appearance.shape=particles
+appearance.colorMode=acrylic
+appearance.color=#FFE57474
+appearance.gradientColor1=#594CE38D
+appearance.gradientColor2=#FFA95D5D
+appearance.peakHoldEnabled=1
+appearance.beatFlashEnabled=1
+appearance.barWidth=2
+appearance.barGap=2
+appearance.barMaxSize=18
+appearance.barCornerRadius=0 0 0 0
+appearance.reflection=95
+appearance.fxGlow=5
+appearance.fxGlowRadius=3
+appearance.fxBloom=15
+appearance.fxBloomRadius=4

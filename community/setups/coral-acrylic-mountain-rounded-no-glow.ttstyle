@@ -1,0 +1,20 @@
+Tourne'Table setup 1
+name=Coral Acrylic Mountain, Rounded, No Glow
+author=USER-TOURNE
+parts=look
+appearance.shape=mountain
+appearance.colorMode=acrylic
+appearance.color=#FFE57474
+appearance.gradientColor1=#594CE38D
+appearance.gradientColor2=#FFA95D5D
+appearance.peakHoldEnabled=0
+appearance.beatFlashEnabled=1
+appearance.barWidth=30
+appearance.barGap=10
+appearance.barMaxSize=100
+appearance.barCornerRadius=8 8 8 8
+appearance.reflection=0
+appearance.fxGlow=0
+appearance.fxGlowRadius=6
+appearance.fxBloom=0
+appearance.fxBloomRadius=16

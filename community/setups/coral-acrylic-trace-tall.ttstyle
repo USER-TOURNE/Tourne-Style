@@ -1,0 +1,20 @@
+Tourne'Table setup 1
+name=Coral Acrylic Trace, Tall
+author=USER-TOURNE
+parts=look
+appearance.shape=oscilloscope
+appearance.colorMode=acrylic
+appearance.color=#FFE57474
+appearance.gradientColor1=#594CE38D
+appearance.gradientColor2=#FFA95D5D
+appearance.peakHoldEnabled=1
+appearance.beatFlashEnabled=1
+appearance.barWidth=2
+appearance.barGap=2.25
+appearance.barMaxSize=32
+appearance.barCornerRadius=0 0 0 0
+appearance.reflection=0
+appearance.fxGlow=5
+appearance.fxGlowRadius=3
+appearance.fxBloom=15
+appearance.fxBloomRadius=4

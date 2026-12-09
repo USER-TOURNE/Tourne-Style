@@ -15,3 +15,27 @@ tourne-glass.ttstyle|Tourne Glass|USER-TOURNE|Glass bars along the bottom of the
 t-t-bassline-osci.ttstyle|T.T BASSLINE Osci|USER-TOURNE|Shared in #13
 testfor2point4.ttstyle|testfor2point4|USER-TOURNE|Shared in #14
 glass-frame-setup-lyrics-w-animations.ttstyle|Glass Frame Setup & Lyrics w/Animations|USER-TOURNE|My Personal Glass Frame Setup & Lyrics w/Animations
+coral-acrylic-trace-wide-steps-reflected.ttstyle|Coral Acrylic Trace, Wide Steps, Reflected|USER-TOURNE|My own look: the coral acrylic trace, widely spaced, over a strong reflection
+coral-acrylic-trace-tall.ttstyle|Coral Acrylic Trace, Tall|USER-TOURNE|My own look: the coral acrylic trace given almost twice the height
+solid-coral-trace-heavy-bloom-reflected.ttstyle|Solid Coral Trace, Heavy Bloom, Reflected|USER-TOURNE|My own look: a solid coral trace with heavy bloom and a wider glow, reflected
+coral-acrylic-trace-soft-bloom-reflected.ttstyle|Coral Acrylic Trace, Soft Bloom, Reflected|USER-TOURNE|My own look: the see-through coral trace with only a hint of bloom, reflected
+solid-coral-trace-soft-bloom-reflected.ttstyle|Solid Coral Trace, Soft Bloom, Reflected|USER-TOURNE|My own look: a solid coral trace with only a hint of bloom, reflected
+mint-neon-particle-towers-full-reflectio.ttstyle|Mint Neon Particle Towers, Full Reflection|USER-TOURNE|My own look: Tall, wide mint particle columns with a big glow and a full reflection
+coral-acrylic-dot-strip-full-reflection.ttstyle|Coral Acrylic Dot Strip, Full Reflection|USER-TOURNE|My own look: a low row of small coral dots, mirrored
+coral-acrylic-particle-strip-full-reflec.ttstyle|Coral Acrylic Particle Strip, Full Reflection|USER-TOURNE|My own look: a low, tight strip of wide coral particles, mirrored
+mint-neon-trace-full-reflection.ttstyle|Mint Neon Trace, Full Reflection|USER-TOURNE|My own look: a mint oscilloscope trace with a big glow and bloom, mirrored below
+coral-acrylic-trace-wider-steps.ttstyle|Coral Acrylic Trace, Wider Steps|USER-TOURNE|My own look: the coral acrylic trace with its points a little further apart
+solid-coral-trace-reflected.ttstyle|Solid Coral Trace, Reflected|USER-TOURNE|My own look: a solid coral trace over a strong reflection
+mint-neon-particles-full-reflection.ttstyle|Mint Neon Particles, Full Reflection|USER-TOURNE|My own look: mint particles rising with a big glow, mirrored below
+mint-acrylic-bar-towers.ttstyle|Mint Acrylic Bar Towers|USER-TOURNE|My own look: tall see-through mint bars, wide and spaced, glowing
+coral-acrylic-particles-reflected.ttstyle|Coral Acrylic Particles, Reflected|USER-TOURNE|My own look: small see-through coral particles over a strong reflection
+coral-acrylic-mountain-rounded-no-glow.ttstyle|Coral Acrylic Mountain, Rounded, No Glow|USER-TOURNE|My own look: a soft coral mountain of wide rounded bars, no glow
+mint-acrylic-particle-towers.ttstyle|Mint Acrylic Particle Towers|USER-TOURNE|My own look: tall mint particle columns, spaced out, glowing
+coral-acrylic-line-reflected.ttstyle|Coral Acrylic Line, Reflected|USER-TOURNE|My own look: a thin coral line along the tops of the spectrum, reflected
+coral-acrylic-trace.ttstyle|Coral Acrylic Trace|USER-TOURNE|My own look: my coral oscilloscope trace in see-through acrylic, glow and bloom, no reflection
+coral-scope-panel-bonsai-sweep.ttstyle|Coral Scope Panel, Bonsai Sweep|USER-TOURNE|My own full setup: the coral acrylic oscilloscope on its panel with Now Playing, media strip and Bonsai Current Sweep lyrics
+green-line-glass-frame-taskbar.ttstyle|Green Line Glass Frame, Taskbar|USER-TOURNE|My own full setup: a glass frame along the bottom of the screen over the taskbar, coral acrylic, Now Playing and the media strip framed in
+green-line-glass-frame-mirrored-lyrics-s.ttstyle|Green Line Glass Frame, Mirrored Lyrics, Strip Right|USER-TOURNE|My own full setup: the taskbar glass frame with the lyrics mirrored below, the media strip on the right, and a finer spectrum
+moss-line-glass-frame-depth-ebu-meter.ttstyle|Moss Line Glass Frame, Depth, EBU Meter|USER-TOURNE|My own full setup: a darker moss-green glass frame with depth, EBU meter ballistics and no panel behind it
+green-line-glass-frame-bass-line-bonsai-.ttstyle|Green Line Glass Frame, Bass Line, Bonsai Sweep|USER-TOURNE|My own full setup: the taskbar glass frame with a bass line above it, a framed media strip and Bonsai Current Sweep lyrics
+coral-scope-frame-bass-line-bonsai-sweep.ttstyle|Coral Scope Frame, Bass Line, Bonsai Sweep|USER-TOURNE|My own full setup: the glass frame setup as a coral oscilloscope, with a bass line above it and Bonsai Current Sweep lyrics

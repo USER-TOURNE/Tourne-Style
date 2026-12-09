@@ -6,3 +6,4 @@ lantern-lift.ttlyrics|Lantern Lift|USER-TOURNE|Web engine: words lift out of a b
 exportforexe.ttlyrics|ExportForEXE|USER-TOURNE|Shared in #16
 just-a-test-for-the-community-styles-lyr.ttlyrics|Just A Test For The Community Styles/Lyrics & Animation Prev|USER-TOURNE|Shared in #19
 11-27-26-glassframepairing-bonsaicurrent.ttlyrics|11-27-26.GlassFramePairing.BonsaiCurrent|USER-TOURNE|Shared in #22
+bonsai-current-sweep.ttlyrics|Bonsai Current Sweep|USER-TOURNE|My own: the Glass Frame pairing's Bonsai Current with a karaoke sweep and larger lines, from my oscilloscope setup

@@ -986,7 +986,9 @@ const PHOSPHOR = { green: [[0, 255, 102], [0, 180, 216]], cyan: [[0, 242, 254], 
 // Out Slow Back, Hold), then drawn into the block (left, top, width, height px) at scale k.
 function drawScope(ctx, L, S, t, left, top, w, h, k) {
   const P = L.scope, N = SCOPE_N, snap = scopeTrace(P, t);
-  if (!S.sd) { S.sd = new Float32Array(N); S.sd2 = new Float32Array(N); S.st = t; S.taken = -1e9; }
+  // (the line starts as the first trace, not flat: a card still till hovered shows its one frame, and with Damping the
+  // ease from zero drew a flat line there)
+  if (!S.sd) { S.sd = Float32Array.from(snap.ys); S.sd2 = Float32Array.from(snap.xs); S.st = t; S.taken = t; }
   const dt = Math.max(0, Math.min(0.25, t - S.st)); S.st = t;
   if (P.ball === 'hold') {
     if ((t - S.taken) * 1000 >= P.holdMs) { S.taken = t; S.sd.set(snap.ys); S.sd2.set(snap.xs); }
@@ -1263,7 +1265,9 @@ async function load() {
     cards.forEach(c => {
       if (c.el.style.display === 'none') return;
       if (moving(c)) { draw(c, ts / 1000); c.drawn = true; }
-      else if (!c.drawn) { draw(c, 1.7); c.drawn = true; }
+      // (two steps on one beat, so the still isn't the flash's peak: a style with Beat Flash on showed its flash colour,
+      // white by default, in place of its own)
+      else if (!c.drawn) { draw(c, 1.55); draw(c, 1.9); c.drawn = true; }
     });
     requestAnimationFrame(frame);
   };
