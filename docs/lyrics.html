@@ -39,11 +39,12 @@
     <label class="prompt"><span>&gt;</span><input type="search" id="q" placeholder="search by name, author or engine" aria-label="Search lyrics animations"></label>
     <a class="btn primary" id="share" href="#">Share yours</a>
     <a class="btn" id="get" href="#">Get Tourne'Table</a>
+    <a class="btn" id="motion" href="#" hidden>Animate: all at once</a>
   </div>
 </header>
 <main>
   <div class="grid" id="grid"></div>
-  <p class="note">Each preview is drawn the way Tourne'Table draws it on a desktop: the line before leaving, the playing line coming in word by word or letter by letter and being sung, the next one waiting, with the animation's own colours. A share made with the <a href="https://github.com/USER-TOURNE/Tourne-Style/tree/main/windhawk-mods/tourne-table">Tourne'Table 2.5.9 beta</a> or newer carries its sharer's Lyrics look (colours, font, size, glow, outline, shadow, panel, lines before and after), so its card shows what they see; older ones show the Table's default look. Taking one never changes your own look unless you pick Take its look too. Everything is drawn to the same scale as on screen, only smaller: a move of 16 px next to a 34 px line looks as big here as it does on a desktop. Made-up lines only, sung at a steady pace; a steady beat stands in for the music. With reduced motion on, previews start still; click one to play it.</p>
+  <p class="note">Each preview is drawn the way Tourne'Table draws it on a desktop: the line before leaving, the playing line coming in word by word or letter by letter and being sung, the next one waiting, with the animation's own colours. A share made with the <a href="https://github.com/USER-TOURNE/Tourne-Style/tree/main/windhawk-mods/tourne-table">Tourne'Table 2.5.9 beta</a> or newer carries its sharer's Lyrics look (colours, font, size, glow, outline, shadow, panel, lines before and after), so its card shows what they see; older ones show the Table's default look. Taking one never changes your own look unless you pick Take its look too. Everything is drawn to the same scale as on screen, only smaller: a move of 16 px next to a 34 px line looks as big here as it does on a desktop. Made-up lines only, sung at a steady pace; a steady beat stands in for the music. Animate switches between every preview moving at once and only the one under the pointer (tap one on a touch screen); it's remembered on this browser, and with reduced motion on it starts on hover only.</p>
 </main>
 <footer><span class="blk">&#9635;</span> Part of <a id="repo" href="#">Tourne'Style</a>. Animations are shared by their authors under CC BY-NC-SA 4.0; the bot keeps only the keys Tourne'Table reads and CSS without a way online. <a href="https://discord.gg/5JsHEMBxvY">Discord</a> Type: <a href="fonts/OFL.txt">Departure Mono</a> by Helena Zhang (SIL OFL 1.1).</footer>
 <div class="toast" id="toast">Copied.</div>
@@ -600,20 +601,40 @@ async function load() {
   styles.forEach(st => { const c = card({ file: st.file, name: st.name, author: st.author, about: st.about, style: st }, st.text); if (c) grid.appendChild(c); });
   setState(`${cards.length} animation${cards.length === 1 ? '' : 's'}, live from the repo`, '[ LIVE ]');
   if (location.hash) { const to = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (to) to.scrollIntoView({ block: 'center' }); }
-  // Reduced motion: each card stands still, its line in and sung, until it's clicked.
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Previews move all at once, or only the one under the pointer (a tap plays one on a touch screen): the Animate
+  // button, remembered on this browser and shared with the other gallery page. With reduced motion (Windows' animation
+  // effects off) they start on hover only. A card that isn't moving keeps its last picture and costs nothing.
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, motion = document.getElementById('motion');
+  let mode = reduced ? 'hover' : 'all';
+  try { const m = localStorage.getItem('tt-animate'); if (m === 'all' || m === 'hover') mode = m; } catch {}
+  const label = () => {
+    motion.textContent = mode === 'all' ? 'Animate: all at once' : 'Animate: on hover';
+    motion.dataset.tip = mode === 'all' ? 'Every preview moves. Click to move only the one under the pointer.'
+      : 'Only the preview under the pointer moves (on a touch screen, tap one). Click to move them all at once.';
+  };
+  motion.hidden = false; label();
+  motion.addEventListener('click', e => { e.preventDefault(); mode = mode === 'all' ? 'hover' : 'all'; label(); try { localStorage.setItem('tt-animate', mode); } catch {} });
+  cards.forEach(c => {
+    c.el.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') c.over = true; });
+    c.el.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') c.over = false; });
+    c.el.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !e.target.closest('a, button')) { const on = !c.over; cards.forEach(o => o.over = false); c.over = on; } });
+  });
+  const moving = c => mode === 'all' || c.over;
+  addEventListener('resize', () => cards.forEach(c => c.stillDrawn = false));
   const seen = new Set();
   const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
   const start = performance.now();
   cards.forEach(c => {
     io.observe(c.el);
     step(c, start);
-    c.el.addEventListener('click', e => { if (!e.target.closest('.actions')) { c.playing = true; next(c, performance.now()); } });
   });
   function frame(now) {
     cards.forEach(c => {
       if (!seen.has(c.el) || c.el.style.display === 'none') return;
-      const still = reduced && !c.playing;
+      // (not moving: its line in and sung, drawn once and kept)
+      const still = !moving(c);
+      if (still && c.stillDrawn) return;
+      c.stillDrawn = still;
       let t = now - c.since;
       if (!still && t >= lineMs(LINES[c.line % LINES.length])) { next(c, now); t = 0; }
       const tt = still ? 1e6 : t;

@@ -3088,6 +3088,22 @@
    "tip": "Lines the song text up on the left, in the centre, or on the right of the bars.\nTry: Left to line it up with the first bar."
   },
   {
+   "key": "appearance.nowPlayingNextUp",
+   "group": "Appearance",
+   "section": "Now Playing",
+   "name": "Now Playing Next Up",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "A line under the song with the next one in Spotify's queue (Next: Artist - Title), in the artist colour.\nOn: shown while Spotify plays, also minimized or in the tray.\nOff: as before.\nWorks when: Connect Spotify is on and signed in (Media Controls).\nLeaves alone: the song's own lines.\nTry: on with Two lines."
+  },
+  {
    "key": "appearance.nowPlayingArtistColor",
    "group": "Appearance",
    "section": "Now Playing",
@@ -13809,6 +13825,38 @@
    "since": "2.5.19",
    "earlier": [],
    "tip": "Right after a skip Spotify's queue still names the song now playing as next: the Next up tooltip reads it again this long after each read comes back (never two reads at once), while it shows Looking..., until the real next one is read. 1 to 2000; decimals fine.\nTry: 50."
+  },
+  {
+   "key": "media_controls.spotifyConnect",
+   "group": "Media Controls",
+   "section": "Spotify",
+   "name": "Connect Spotify",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 0,
+   "shared": false,
+   "travels": "pc",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Reads what's next in your Spotify queue from Spotify itself, read-only.\nOn: Spotify's sign-in page opens in your browser once; Next up then shows with Spotify minimized or in the tray (the strip's tooltips, Now Playing Next Up).\nOff: as before, and the sign-in is forgotten.\nWorks when: Spotify Client ID holds your own Spotify app's (the first time, a box says how to make one).\nLeaves alone: your account (it can't change anything).\nTry: on, then Now Playing Next Up."
+  },
+  {
+   "key": "media_controls.spotifyClientId",
+   "group": "Media Controls",
+   "section": "Spotify",
+   "name": "Spotify Client ID",
+   "kind": "text",
+   "default": "",
+   "text": true,
+   "options": [],
+   "part": 0,
+   "shared": false,
+   "travels": "pc",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Your own Spotify app's Client ID, for Connect Spotify.\nMake one free at developer.spotify.com: Dashboard, Create app, Redirect URI http://127.0.0.1:47614/callback, Web API ticked.\nWorks when: Connect Spotify is on.\nLeaves alone: everything else (it stays on this PC, never in a style).\nTry: paste it, then turn Connect Spotify off and on."
   },
   {
    "key": "media_controls.tooltipNextLookMs",

@@ -34,12 +34,12 @@
     <a class="btn primary" id="share" href="#">Share yours</a>
     <a class="btn" id="sharefull" href="#">Share a full style</a>
     <a class="btn" id="get" href="#">Get Tourne'Table</a>
-    <a class="btn" id="motion" href="#" hidden>Play previews</a>
+    <a class="btn" id="motion" href="#" hidden>Animate: all at once</a>
   </div>
 </header>
 <main>
   <div class="grid" id="grid"></div>
-  <p class="note">Previews follow Tourne'Table's own rules: each style's colour mode, bar sizes, LED segments, beat flash, peak hold and rise and fall, played with a test beat (120 BPM). Album and accent colours stand in for your own, and the media card isn't shown. Glass styles play over a made-up wallpaper; on your PC the glass bends your own. A Glass Frame shows a piece of a 1920 x 1080 screen at its real proportions, drawn the way the Table draws it over a plain dark desktop (on your PC it bends your wallpaper): a window drifts into the glass and back out and a pointer wanders near it, so you can see the glass make way. Point at the card to move the pointer yourself, drag the window, and double-click to let it drift again. The Glass Frame's reflection settings travel with a style, but the preview doesn't draw reflections: on your PC, with Tourne Desktop, the frame reflects your icons, taskbars and windows. A Bass Line follows the same test beat. A style tagged "needs 2.3" uses Tourne'Table 2.3 settings (glass bars, Bass Line, Depth); an older version applies the rest and skips those. Tourne'Table's own Community button opens this page. A full style carries every setting of its look, its lyric animation included, but never where the pieces sit or anyone's keys: you place each piece on your own screen, and Tourne'Table keeps a full backup of yours first.</p>
+  <p class="note">Previews follow Tourne'Table's own rules: each style's colour mode, bar sizes, LED segments, beat flash, peak hold and rise and fall, played with a test beat (120 BPM). Album and accent colours stand in for your own, and the media card isn't shown. Glass styles play over a made-up wallpaper; on your PC the glass bends your own. A Glass Frame shows a piece of a 1920 x 1080 screen at its real proportions, drawn the way the Table draws it over a plain dark desktop (on your PC it bends your wallpaper): a window drifts into the glass and back out and a pointer wanders near it, so you can see the glass make way. Point at the card to move the pointer yourself, drag the window, and double-click to let it drift again. The Glass Frame's reflection settings travel with a style, but the preview doesn't draw reflections: on your PC, with Tourne Desktop, the frame reflects your icons, taskbars and windows. A Bass Line follows the same test beat. A style tagged "needs 2.3" uses Tourne'Table 2.3 settings (glass bars, Bass Line, Depth); an older version applies the rest and skips those. Tourne'Table's own Community button opens this page. Animate switches between every preview moving at once and only the one under the pointer (tap one on a touch screen); it's remembered on this browser. A full style carries every setting of its look, its lyric animation included, but never where the pieces sit or anyone's keys: you place each piece on your own screen, and Tourne'Table keeps a full backup of yours first.</p>
 </main>
 <footer><span class="blk">&#9635;</span> Part of <a id="repo" href="#">Tourne'Style</a>. Styles are shared by their authors; the bot keeps only the settings Tourne'Table itself shares. <a href="https://discord.gg/5JsHEMBxvY">Discord</a> Type: <a href="fonts/OFL.txt">Departure Mono</a> by Helena Zhang (SIL OFL 1.1).</footer>
 <div class="toast" id="toast">Copied. Paste it in the Style Editor.</div>
@@ -1213,23 +1213,35 @@ async function load() {
   entries.forEach((e, i) => { const c = card(e, texts[i]); if (c) grid.appendChild(c); });
   setState(`${cards.length} style${cards.length === 1 ? '' : 's'}, live from the repo`, '[ LIVE ]');
   if (location.hash) { const to = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (to) to.scrollIntoView({ block: 'center' }); }
-  // Windows with animation effects off asks for reduced motion, so previews start still there, with a button to play
-  // them (remembered on this browser).
+  // Previews move all at once, or only the one under the pointer (a tap plays one on a touch screen): the Animate
+  // button, remembered on this browser and shared with the other gallery page. With reduced motion (Windows' animation
+  // effects off) they start on hover only. A card that isn't moving keeps its last picture and costs nothing.
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, motion = document.getElementById('motion');
-  let play = !reduced;
-  try { if (reduced && localStorage.getItem('tt-play-previews') === '1') play = true; } catch {}
-  const frame = ts => { cards.forEach(c => { if (c.el.style.display !== 'none') draw(c, play ? ts / 1000 : 1.7); }); if (play) requestAnimationFrame(frame); };
-  if (reduced) {
-    motion.hidden = false;
-    motion.textContent = play ? 'Pause previews' : 'Play previews';
-    motion.addEventListener('click', e => {
-      e.preventDefault();
-      play = !play;
-      motion.textContent = play ? 'Pause previews' : 'Play previews';
-      try { localStorage.setItem('tt-play-previews', play ? '1' : '0'); } catch {}
-      if (play) requestAnimationFrame(frame);
+  let mode = reduced ? 'hover' : 'all';
+  try { const m = localStorage.getItem('tt-animate'); if (m === 'all' || m === 'hover') mode = m; } catch {}
+  const label = () => {
+    motion.textContent = mode === 'all' ? 'Animate: all at once' : 'Animate: on hover';
+    motion.dataset.tip = mode === 'all' ? 'Every preview moves. Click to move only the one under the pointer.'
+      : 'Only the preview under the pointer moves (on a touch screen, tap one). Click to move them all at once.';
+  };
+  motion.hidden = false; label();
+  motion.addEventListener('click', e => { e.preventDefault(); mode = mode === 'all' ? 'hover' : 'all'; label(); try { localStorage.setItem('tt-animate', mode); } catch {} });
+  cards.forEach(c => {
+    c.el.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') c.over = true; });
+    c.el.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') c.over = false; });
+    c.el.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !e.target.closest('a, button')) { const on = !c.over; cards.forEach(o => o.over = false); c.over = on; } });
+  });
+  const moving = c => mode === 'all' || c.over;
+  // (a still card is drawn once, at a moment with something on it, and again after the page changes size)
+  addEventListener('resize', () => cards.forEach(c => c.drawn = false));
+  const frame = ts => {
+    cards.forEach(c => {
+      if (c.el.style.display === 'none') return;
+      if (moving(c)) { draw(c, ts / 1000); c.drawn = true; }
+      else if (!c.drawn) { draw(c, 1.7); c.drawn = true; }
     });
-  }
+    requestAnimationFrame(frame);
+  };
   requestAnimationFrame(frame);
 }
 document.getElementById('q').addEventListener('input', e => {
