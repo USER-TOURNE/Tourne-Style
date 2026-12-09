@@ -1300,6 +1300,22 @@ function card(entry, text) {
   if (L.shape === 'glass') frameCard(c, X.E);
   // (in the Style Editor: a click tries it there, and it asks Keep or No)
   if (HOST) el.addEventListener('click', () => HOST.postMessage(['pick', MINE ? 'mine' : 'community', entry.name, text].join('\n')));
+  // (in the Style Editor the card shows only its name, often cut short: pointing at it shows what this page writes
+  // under it, its full name, who made it, what it holds, the build it needs and what it changes. Tourne, 2026-12-09)
+  if (EMBED) {
+    // (the newest first build among what it sets, as the page works it out; a full style needs 2.6.0, which reads them)
+    const need = s.full && vcmp(L.needs || '2.1.1', '2.6.0') < 0 ? '2.6.0' : L.needs;
+    const holds = [...(s.full ? ['a full style (every setting of its look, motion and extras)'] : [(s.parts.length ? s.parts : ['look']).join(', ')]),
+      ...(s.anim.length ? ['its own lyric animation'] : []), ...(L.glass ? ['glass bars'] : [])];
+    const lines = [entry.name, ...(entry.author ? ['by ' + entry.author] : []), ...(entry.about ? [entry.about] : []),
+      'Shape: ' + ((LIST.byKey['appearance.shape'].options.find(o => o[0] === L.shape) || [0, L.shape])[1]) + '. Holds ' + holds.join(', ') + '.',
+      need ? `Needs Tourne'Table ${need} or newer (in Windhawk or Tourne Desktop); an older one applies the rest and skips those settings.`
+        : 'Works with Tourne\'Table 2.1.1 or newer, in Windhawk or Tourne Desktop (nothing in it is newer).',
+      ...(s.build ? ['Made with ' + s.build + '.'] : []),
+      (body.querySelector('.changes') || {}).textContent || '',
+      'Click to try it here: it plays at once and asks Keep or No.'].filter(Boolean);
+    el.dataset.tip = lines.join('\n');
+  }
   cards.push(c);
   return el;
 }
