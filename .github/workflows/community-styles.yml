@@ -31,7 +31,7 @@ jobs:
   read-issue:
     if: >-
       github.event_name == 'issues' && github.event.action != 'labeled' &&
-      (startsWith(github.event.issue.title, 'Setup:') || contains(github.event.issue.body, 'Tourne''Table setup') ||
+      (startsWith(github.event.issue.title, 'Setup:') || startsWith(github.event.issue.title, 'Full style:') || contains(github.event.issue.body, 'Tourne''Table setup') ||
        contains(github.event.issue.body, 'TT2T:'))
     runs-on: ubuntu-latest
     steps:
@@ -54,7 +54,7 @@ jobs:
     if: >-
       github.event_name == 'issues' && github.event.action == 'labeled' &&
       github.event.label.name == 'approved' &&
-      (startsWith(github.event.issue.title, 'Setup:') || contains(github.event.issue.body, 'Tourne''Table setup') ||
+      (startsWith(github.event.issue.title, 'Setup:') || startsWith(github.event.issue.title, 'Full style:') || contains(github.event.issue.body, 'Tourne''Table setup') ||
        contains(github.event.issue.body, 'TT2T:'))
     runs-on: ubuntu-latest
     outputs:

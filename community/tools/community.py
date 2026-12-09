@@ -11,6 +11,11 @@ A setup is the text Tourne'Table's Style Editor writes (Save file / Share Mine):
 itself shares are kept (the one settings list, docs/settings-list.json, made from the Table's source with every
 setting, its part of a style and the build it arrived in), so audio devices, hotkeys, paths, tokens, keys and
 hardware choices can never come in through here.
+
+A full style (a full=1 line) carries every setting that travels with a style (the settings list's "travels" field is
+"style"), whatever its part, plus the lyric animation inlined as anim= lines (the .ttlyrics file's lines, in order).
+Placements ("place") and hotkeys and keys ("key") stay with the person trying it and are set on their own screen, so
+they're left out even if pasted in; what stays on a PC ("pc") never comes in.
 """
 import base64, json, os, re, sys
 
@@ -46,6 +51,17 @@ def load_keys():
     if len(keys) < 100 or len(quick) < 10:
         sys.exit("couldn't read the settings list")
     return keys, quick
+
+
+def travels():
+    """{key: "style" | "place" | "key" | "pc"} from the settings list (older lists: worked out from part and shared)."""
+    out = {}
+    for r in load_list()["settings"]:
+        t = r.get("travels")
+        if not t:
+            t = "pc" if not r["shared"] else "place" if r["part"] == PARTS["place"] else "style"
+        out[r["key"]] = t
+    return out
 
 
 def own_pc_keys():
@@ -92,11 +108,14 @@ def parse(text):
                 text = base64.b64decode(text[len(prefix):]).decode("utf-8")
             except Exception:
                 return None
-    started, s = False, {"name": "", "author": "", "build": "", "parts": 0, "values": []}
+    started, s = False, {"name": "", "author": "", "build": "", "parts": 0, "values": [], "full": False, "anim": []}
     for line in text.splitlines():
         line = line.strip()
         if not started:
             started = line.startswith("Tourne'Table setup")
+            continue
+        if line.startswith("anim=") and len(s["anim"]) < 400:  # (a full style's lyric animation, one .ttlyrics line each)
+            s["anim"].append(line[5:][:1024])
             continue
         if not line or line.startswith("#") or line.startswith("```"):
             continue
@@ -110,6 +129,8 @@ def parse(text):
             s["author"] = v[:40]
         elif k == "build":
             s["build"] = v[:16] if re.fullmatch(r"\d+(\.\d+){0,3}", v[:16]) else ""
+        elif k == "full":
+            s["full"] = v.strip() == "1"
         elif k == "parts":
             s["parts"] = sum(PARTS.get(p.strip().lower(), 0) for p in v.split(","))
         elif len(s["values"]) < 2000:
@@ -136,8 +157,55 @@ def never_shared(key, value):
     return False
 
 
+def clean_anim(lines):
+    """A full style's inlined lyric animation, checked by lyrics.py's own rules; returns (lines, notes)."""
+    if not lines:
+        return [], []
+    sys.path.insert(0, HERE)
+    import lyrics
+    out, notes, refused, ok = lyrics.clean("\n".join(lines) + "\n")
+    if refused:
+        return [], ["the lyric animation: " + refused]
+    if not ok:
+        return [], ["the lyric animation had nothing the Table reads, left out"]
+    kept = [l for l in out.rstrip("\n").split("\n") if l.strip() and not l.startswith("look.") and l != lyrics.LOOK_NOTE]
+    return kept, [f"the lyric animation's {n}, left out" for n in notes]
+
+
+def clean_full(s, keys, quick):
+    """A full style: every setting that travels, placements and keys left for the person trying it."""
+    notes, values, seen, tr = [], [], set(), travels()
+    for k, v in s["values"]:
+        base = k[6:] if k.startswith("quick.") else k
+        t = tr.get(base) if not k.startswith("quick.") else ("place" if quick.get(base) == PARTS["place"] else "style" if base in quick else None)
+        if t is None:
+            notes.append(f"`{k}` isn't a shared setting, left out")
+            continue
+        if t != "style":
+            notes.append({"place": f"`{k}` is where a piece sits, set on your own screen when you try it",
+                          "key": f"`{k}` is a hotkey or key, everyone keeps their own",
+                          "pc": f"`{k}` stays on each PC (devices, paths, tokens, hardware), left out"}[t])
+            continue
+        if never_shared(base, v) or PATHISH.search(v) or "\n" in v:
+            notes.append(f"`{k}` looks like a token, key, path or web address, left out")
+            continue
+        if k in seen:
+            continue
+        seen.add(k)
+        values.append((k, v))
+    anim, more = clean_anim(s.get("anim", []))
+    notes += more
+    name = re.sub(r"[|\r\n]", " ", s["name"]).strip()
+    author = re.sub(r"[|\r\n]", " ", s["author"]).strip()
+    parts = PARTS["look"] | PARTS["motion"] | PARTS["extras"]
+    return {"name": name, "author": author, "build": s.get("build", ""), "parts": parts, "values": values,
+            "full": True, "anim": anim}, notes
+
+
 def clean(s, keys, quick):
     """Keeps what the mod would share and drops the rest; returns (setup, notes)."""
+    if s.get("full"):
+        return clean_full(s, keys, quick)
     notes, values, seen = [], [], set()
     for k, v in s["values"]:
         part = 0
@@ -168,8 +236,9 @@ def clean(s, keys, quick):
 def text_of(s):
     parts = ",".join(PART_NAMES[b] for b in (1, 2, 4, 8) if s["parts"] & b)
     lines = ["Tourne'Table setup 1"] + ([f"build={s['build']}"] if s.get("build") else [])
-    lines += [f"name={s['name']}", f"author={s['author']}", f"parts={parts}"]
+    lines += [f"name={s['name']}", f"author={s['author']}", f"parts={parts}"] + (["full=1"] if s.get("full") else [])
     lines += [f"{k}={v}" for k, v in s["values"]]
+    lines += [f"anim={l}" for l in s.get("anim", [])]
     return "\n".join(lines) + "\n"
 
 
@@ -252,6 +321,10 @@ def cmd_gallery():
         colours = colours_of(s)
         since = needs_newer(s)
         extra = []
+        if s.get("full"):
+            extra.insert(0, "full style (placements and keys are set on your own screen)")
+            if s.get("anim"):
+                extra.insert(1, "with its lyric animation")
         if vals.get("glass.enabled") == "1":
             extra.append("glass bars")
         if since:
@@ -295,7 +368,7 @@ def issue_setup():
 
 def title_name(title):
     """The name typed in the issue's title ("Setup: <name>"), which wins over the style's own name."""
-    return re.sub(r"^setup:\s*", "", title.strip(), flags=re.I)[:60].strip()
+    return re.sub(r"^(full style|setup):\s*", "", title.strip(), flags=re.I)[:60].strip()
 
 
 def cmd_issue(out):
@@ -322,6 +395,10 @@ def cmd_issue(out):
             parts = ", ".join(PART_NAMES[b].capitalize() for b in (1, 2, 4, 8) if c["parts"] & b)
             result.update(ok=True, name=c["name"], author=c["author"], text=text_of(c), about=about)
             msg = [f"Thanks, @{login}! **{c['name']}** reads fine: {len(c['values'])} settings across {parts}."]
+            if c.get("full"):
+                msg[0] = (f"Thanks, @{login}! **{c['name']}** reads fine as a full style: {len(c['values'])} settings"
+                          + (f" and its lyric animation ({len(c['anim'])} lines)" if c.get("anim") else "") + ". Placements and "
+                          "keys aren't in it: whoever tries it sets each piece on their own screen and keeps their own keys.")
             since = needs_newer(c)
             if since:
                 msg.append(f"\nIt uses settings from Tourne'Table {since}. "

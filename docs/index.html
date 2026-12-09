@@ -7,7 +7,9 @@
 <meta name="description" content="Community styles for Tourne'Table, the Windows desktop audio visualizer. Copy a code, paste it in the Style Editor, keep it or not.">
 <link rel="stylesheet" href="tourne.css?v=8">
 <script src="tourne.js?v=7"></script>
-<style>canvas.framestage { height: 240px; }</style>
+<style>canvas.framestage { height: 240px; }
+.card .changes { font-size: 11px; color: var(--dim); line-height: 18px; }
+.card .fullnote { font-size: 11px; color: var(--green); line-height: 18px; padding-left: 8px; border-left: 2px solid var(--neon); }</style>
 </head>
 <body>
 <header>
@@ -30,13 +32,14 @@
   <div class="bar">
     <label class="prompt"><span>&gt;</span><input type="search" id="q" placeholder="search by name, author or shape" aria-label="Search styles"></label>
     <a class="btn primary" id="share" href="#">Share yours</a>
+    <a class="btn" id="sharefull" href="#" title="Your whole look, lyric animation included, without where your pieces sit or your keys">Share a full style</a>
     <a class="btn" id="get" href="#">Get Tourne'Table</a>
     <a class="btn" id="motion" href="#" hidden>Play previews</a>
   </div>
 </header>
 <main>
   <div class="grid" id="grid"></div>
-  <p class="note">Previews follow Tourne'Table's own rules: each style's colour mode, bar sizes, LED segments, beat flash, peak hold and rise and fall, played with a test beat (120 BPM). Album and accent colours stand in for your own, and the media card isn't shown. Glass styles play over a made-up wallpaper; on your PC the glass bends your own. A Glass Frame shows a piece of a 1920 x 1080 screen at its real proportions, drawn the way the Table draws it over a plain dark desktop (on your PC it bends your wallpaper): a window drifts into the glass and back out and a pointer wanders near it, so you can see the glass make way. Point at the card to move the pointer yourself, drag the window, and double-click to let it drift again. Reflections aren't part of a shared style, so they don't show here: used with Tourne Desktop, the Glass Frame also reflects your icons, taskbars and windows. A Bass Line follows the same test beat. A style tagged "needs 2.3" uses Tourne'Table 2.3 settings (glass bars, Bass Line, Depth); an older version applies the rest and skips those. Tourne'Table's own Community button opens this page.</p>
+  <p class="note">Previews follow Tourne'Table's own rules: each style's colour mode, bar sizes, LED segments, beat flash, peak hold and rise and fall, played with a test beat (120 BPM). Album and accent colours stand in for your own, and the media card isn't shown. Glass styles play over a made-up wallpaper; on your PC the glass bends your own. A Glass Frame shows a piece of a 1920 x 1080 screen at its real proportions, drawn the way the Table draws it over a plain dark desktop (on your PC it bends your wallpaper): a window drifts into the glass and back out and a pointer wanders near it, so you can see the glass make way. Point at the card to move the pointer yourself, drag the window, and double-click to let it drift again. The Glass Frame's reflection settings travel with a style, but the preview doesn't draw reflections: on your PC, with Tourne Desktop, the frame reflects your icons, taskbars and windows. A Bass Line follows the same test beat. A style tagged "needs 2.3" uses Tourne'Table 2.3 settings (glass bars, Bass Line, Depth); an older version applies the rest and skips those. Tourne'Table's own Community button opens this page. A full style carries every setting of its look, its lyric animation included, but never where the pieces sit or anyone's keys: you place each piece on your own screen, and Tourne'Table keeps a full backup of yours first.</p>
 </main>
 <footer><span class="blk">&#9635;</span> Part of <a id="repo" href="#">Tourne'Style</a>. Styles are shared by their authors; the bot keeps only the settings Tourne'Table itself shares. <a href="https://discord.gg/5JsHEMBxvY">Discord</a> Type: <a href="fonts/OFL.txt">Departure Mono</a> by Helena Zhang (SIL OFL 1.1).</footer>
 <div class="toast" id="toast">Copied. Paste it in the Style Editor.</div>
@@ -49,18 +52,21 @@ const RAW = new URLSearchParams(location.search).has('local') ? '../community/se
 document.getElementById('repo').href = `https://github.com/${REPO}`;
 document.getElementById('get').href = `https://github.com/${REPO}/tree/main/windhawk-mods/tourne-table`;
 document.getElementById('share').href = `https://github.com/${REPO}/issues/new?template=share-a-style.md&title=${encodeURIComponent('Setup: ')}`;
+document.getElementById('sharefull').href = `https://github.com/${REPO}/issues/new?template=share-a-full-style.md&title=${encodeURIComponent('Full style: ')}`;
 
 function parse(text) {
-  const s = { name: '', author: '', build: '', parts: [], values: {} };
+  const s = { name: '', author: '', build: '', parts: [], values: {}, full: false, anim: [] };
   let started = false;
   for (let line of text.split(/\r?\n/)) {
     line = line.trim();
     if (!started) { started = line.startsWith("Tourne'Table setup"); continue; }
+    if (line.startsWith('anim=')) { if (s.anim.length < 400) s.anim.push(line.slice(5)); continue; }  // (a full style's lyric animation)
     if (!line || line[0] === '#' || line.startsWith('```')) continue;
     const eq = line.indexOf('=');
     if (eq <= 0) continue;
     const k = line.slice(0, eq), v = line.slice(eq + 1);
     if (k === 'name') s.name = v; else if (k === 'author') s.author = v; else if (k === 'build') s.build = v;
+    else if (k === 'full') s.full = v.trim() === '1';
     else if (k === 'parts') s.parts = v.split(',').map(x => x.trim()).filter(Boolean);
     else s.values[k] = v;
   }
@@ -98,28 +104,45 @@ function defaultIn(r, build) {
 function effective(s) {
   const bits = (s.parts.length ? s.parts : ['look']).reduce((a, p) => a | (PARTBIT[p.toLowerCase()] || 0), 0), build = buildOf(s);
   const E = {}, rows = [];
+  // (a full style: every setting that travels with a style, whatever its part; placements and keys stay with you)
+  const travels = r => r.travels || (r.part === PARTBIT.place ? 'place' : 'style');
   for (const r of LIST.settings) {
     if (!r.shared) continue;
     const set = r.key in s.values, v = set ? s.values[r.key] : defaultIn(r, build);
     E[r.key] = v;
-    if (r.part & bits) rows.push({ r, v, set });
+    if (s.full ? travels(r) === 'style' : (r.part & bits)) rows.push({ r, v, set });
   }
   for (const [k, v] of Object.entries(s.values)) if (k.startsWith('quick.')) E[k] = v;
   const unknown = Object.keys(s.values).filter(k => !k.startsWith('quick.') && !LIST.byKey[k]);
   const needs = Object.keys(s.values).reduce((b, k) => { const r = LIST.byKey[k.replace(/^quick\./, '')]; return r && vcmp(r.since, b) > 0 ? r.since : b; }, '2.1.1');
-  return { E, rows, build, unknown, needs: vcmp(needs, '2.1.1') > 0 ? needs : '' };
+  return { E, rows, build, full: s.full, unknown, needs: vcmp(needs, '2.1.1') > 0 ? needs : '' };
 }
 function shown(r, v) {
   if (r.kind === 'switch') return v === '1' ? 'on' : 'off';
   if (r.kind === 'choice') { const o = r.options.find(o => o[0] === v); return o ? o[1] : v; }
   return v === '' ? '(empty)' : v;
 }
+// What a style changes, by group: how many settings it sets in each (a full style's lyric animation too).
+function changes(body, s, X) {
+  const by = new Map();
+  for (const x of X.rows) if (x.set) by.set(x.r.group, (by.get(x.r.group) || 0) + 1);
+  const d = document.createElement('div'); d.className = 'changes';
+  const list = [...by].sort((a, b) => b[1] - a[1]).map(([g, n]) => `${g} ${n}`);
+  if (s.anim.length) list.push('lyric animation');
+  d.textContent = list.length ? 'Changes: ' + list.join(' \u00b7 ') : 'Changes: nothing past the defaults';
+  body.appendChild(d);
+  if (s.full) {
+    const n = document.createElement('div'); n.className = 'fullnote';
+    n.textContent = 'Full style: you place each piece on your own screen and keep your own keys. Tourne\'Table backs up your setup first, so you can put yours back.';
+    body.appendChild(n);
+  }
+}
 // Every setting the style's parts hold, by group and sub-page, the ones it sets first in each.
 function allSettings(body, X) {
   const d = document.createElement('details'); d.className = 'all';
   const sum = document.createElement('summary');
   const mine = X.rows.filter(x => x.set).length;
-  sum.textContent = `All ${X.rows.length} settings (${mine} set by this style)`;
+  sum.textContent = `All ${X.rows.length} settings${X.full ? ' it carries' : ''} (${mine} set by this style)`;
   d.appendChild(sum);
   d.addEventListener('toggle', () => {
     if (!d.open || d.dataset.filled) return;
@@ -918,9 +941,10 @@ function card(entry, text) {
   add('div', 'by', 'by ' + entry.author);
   add('div', 'about', entry.about);
   const tags = add('div', 'tags');
-  [L.shape, ...(s.parts.length ? s.parts : ['look']), ...(L.glass ? ['glass'] : []), ...(L.needs ? ['needs ' + L.needs] : [])].forEach(x => { const sp = document.createElement('span'); sp.textContent = x; tags.appendChild(sp); });
+  [...(s.full ? ['full style'] : []), ...(s.anim.length ? ['lyric animation'] : []), L.shape, ...(s.full ? [] : s.parts.length ? s.parts : ['look']), ...(L.glass ? ['glass'] : []), ...(L.needs ? ['needs ' + L.needs] : [])].forEach(x => { const sp = document.createElement('span'); sp.textContent = x; tags.appendChild(sp); });
   const sw = add('div', 'swatches');
   swatchesOf(L).forEach(c => { const i = document.createElement('i'); i.style.background = c; sw.appendChild(i); });
+  changes(body, s, X);
   allSettings(body, X);
   const actions = add('div', 'actions');
   const copy = document.createElement('button'); copy.className = 'btn primary'; copy.textContent = 'Copy code';
@@ -929,6 +953,8 @@ function card(entry, text) {
   dl.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); dl.download = entry.file;
   const src = document.createElement('a'); src.className = 'btn'; src.textContent = 'View'; src.href = `https://github.com/${REPO}/blob/main/community/setups/${entry.file}`;
   actions.append(copy, dl, src);
+  if (s.anim.length) { const ly = document.createElement('a'); ly.className = 'btn'; ly.textContent = 'See its lyrics'; ly.href = 'lyrics.html#' + entry.file; actions.appendChild(ly); }
+  el.id = entry.file;
   el.appendChild(body);
   const c = { el, cv, L };
   if (L.shape === 'glass') frameCard(c, X.E);
@@ -951,6 +977,7 @@ async function load() {
   const texts = await Promise.all(entries.map(e => fetch(RAW + e.file).then(r => r.ok ? r.text() : '').catch(() => '')));
   entries.forEach((e, i) => { const c = card(e, texts[i]); if (c) grid.appendChild(c); });
   setState(`${cards.length} style${cards.length === 1 ? '' : 's'}, live from the repo`, '[ LIVE ]');
+  if (location.hash) { const to = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (to) to.scrollIntoView({ block: 'center' }); }
   // Windows with animation effects off asks for reduced motion, so previews start still there, with a button to play
   // them (remembered on this browser).
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, motion = document.getElementById('motion');
