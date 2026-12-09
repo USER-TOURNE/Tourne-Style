@@ -878,14 +878,17 @@ function scopeLoop(id) {
     if (scopeLoops.has('music')) return scopeLoops.get('music');
     // (held notes, a bar each: Deep Bass's A, D, E, C, a triangle, the louder, as in most music, so the trigger has
     // one note to lock on; over it Soft Chords' triad an octave up, quieter, the right a little wider)
-    const rate = SCOPE_RATE, bar = rate, bass = [55, 73.42, 82.41, 65.41], loop = bass.length * bar;
+    // (an octave up from Deep Bass, 110 to 165 Hz: a wave fits in the trigger's look back at a short Window, which the
+    // 55 Hz ones didn't, and the trace ran free and jittered)
+    const rate = SCOPE_RATE, bar = rate, bass = [110, 146.83, 164.81, 130.81], loop = bass.length * bar;
     const L = new Float32Array(loop), R = new Float32Array(loop);
     let pk = 1e-6;
     for (let i = 0; i < loop; i++) {
       const n = Math.floor(i / bar), t = i / rate, f = bass[n], into = i % bar, env = Math.min(1, into / 480, (bar - into) / 480);
       const tri = p => 1 - 4 * Math.abs((p % 1) - 0.5);
       const low = tri(f * t), ch = Math.sin(2 * Math.PI * f * 4 * t) + Math.sin(2 * Math.PI * f * 5 * t) + Math.sin(2 * Math.PI * f * 6 * t);
-      const ch2 = Math.sin(2 * Math.PI * f * 4.01 * t) + Math.sin(2 * Math.PI * f * 5.02 * t) + Math.sin(2 * Math.PI * f * 6 * t + 0.6);
+      // (the right a little wider by phase only: detuned, the mix of the two never repeated and the trigger wandered)
+      const ch2 = Math.sin(2 * Math.PI * f * 4 * t + 0.4) + Math.sin(2 * Math.PI * f * 5 * t + 0.9) + Math.sin(2 * Math.PI * f * 6 * t + 0.6);
       L[i] = env * (low + 0.12 * ch); R[i] = env * (low + 0.12 * ch2);
       pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
     }
