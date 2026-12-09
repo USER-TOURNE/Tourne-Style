@@ -17,7 +17,7 @@ html.embed main { padding: 6px; margin: 0; max-width: none; }
 html.embed .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
 html.embed .card { cursor: pointer; }
 html.embed .card .head, html.embed .card .body > :not(.name) { display: none; }
-html.embed .card canvas, html.embed canvas.framestage { height: 84px; }
+html.embed .card canvas, html.embed canvas.framestage { height: auto; aspect-ratio: 340 / 150; }
 html.embed .card .body { padding: 4px 6px 6px; }
 html.embed .card .name { font-size: 11px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.embed .card:hover { outline: 1px solid var(--neon); }
@@ -313,7 +313,7 @@ function glassBar(ctx, wall, dpr, G, x, y, w, h, r, c) {
   r = Math.max(0, Math.min(r, w / 2, h / 2));
   const path = (px, py, pw, ph) => { ctx.beginPath(); ctx.roundRect && r ? ctx.roundRect(px, py, pw, ph, r) : ctx.rect(px, py, pw, ph); };
   ctx.save(); path(x, y, w, h); ctx.clip();
-  if (G.frost > 0) ctx.filter = `blur(${(G.frost * 6).toFixed(1)}px)`;
+  if (G.frost > 0) ctx.filter = `blur(${(G.frost * 6 * BLUR).toFixed(1)}px)`;
   const s = G.style === 'edge' ? 1 + G.bend / 200 : 1 + G.bend / 60;
   const sw = w / s, sh = h / s, sx = x + (w - sw) / 2, sy = y + (h - sh) / 2;
   ctx.drawImage(wall, sx * dpr, sy * dpr, sw * dpr, sh * dpr, x, y, w, h);
@@ -1117,11 +1117,18 @@ function drawScope(ctx, L, S, t, left, top, w, h, k) {
 }
 
 const cards = [];
+// (In the Style Editor a card is drawn as this page draws it, at the page's own card size (CARD_W x CARD_H), then
+// shrunk to fit: its paddings, lines, glow and blur keep their sizes against the style, so it looks like the page's
+// card, only smaller. Shadows and blurs don't follow the canvas's scale, so they get BLUR.)
+const CARD_W = 340, CARD_H = 150;
+let BLUR = 1;
 function draw(card, t) {
   if (card.F) return frameDraw(card, t);
   const { cv, L } = card, ctx = cv.getContext('2d');
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
-  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const cw = cv.clientWidth, sc = EMBED && cw ? cw / CARD_W : 1;
+  const dpr = (window.devicePixelRatio || 1) * sc, W = cw / sc, H = cv.clientHeight / sc;
+  BLUR = sc;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
   if (!card.sim) card.sim = makeSim(L);
@@ -1153,7 +1160,7 @@ function draw(card, t) {
     bassLane(ctx, BL, t, left, ly, lw, lh, Math.max(1, BL.thick * k));
   };
   if (BL && BL.behind) lane();  // Layer: Behind the bars
-  ctx.shadowBlur = L.glow * 14; ctx.shadowColor = css(colOf(Math.floor(n / 2)), 1);
+  ctx.shadowBlur = L.glow * 14 * BLUR; ctx.shadowColor = css(colOf(Math.floor(n / 2)), 1);
   const shape = L.shape, xOf = i => left + i * (bw + gp);
   if (shape === 'led') {
     // LED Meter: segments half a bar wide; lit ones in the bar colour, the rest at 10%.
