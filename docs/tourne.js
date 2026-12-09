@@ -97,6 +97,8 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 const TABLE_PORT = 47613, TABLE_URL = `http://127.0.0.1:${TABLE_PORT}/tourne-table/`;
 let tableHello = null;
 function tableAsk() {
+  // (inside the Table's own Style Editor there's nothing to ask: it hosts the page)
+  if (/[?&]embed=table\b/.test(location.search)) return Promise.resolve(null);
   if (!tableHello) tableHello = (async () => {
     try {
       const ctl = new AbortController(); setTimeout(() => ctl.abort(), 10000);
