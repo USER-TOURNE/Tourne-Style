@@ -59,6 +59,14 @@ def orb(it):
 add('orbs', 'tourne-start-orbs', "Tourne Start orbs", "Start buttons in the Start Mark designs for StartAllBack or Tourne Desktop's taskbar.",
     [{'n': os.path.basename(p)[:-7].replace('Tourne ', '').replace('tourne-', '').replace('-', ' '), 'k': 'orb', 'w': '', 'f': p} for p in orbs], 48, 48, orb, pixel=True)
 
+media = ['prev', 'play', 'pause', 'next', 'stop', 'repeat']
+media_where = {'prev': 'media strip', 'play': 'media strip', 'pause': 'media strip', 'next': 'media strip',
+               'stop': 'cast window', 'repeat': 'cast window'}
+add('media', 'tourne-media-icons', "Tourne media icons",
+    "The pixel transport icons on my Tourne'Table media strip and in the cast window's buttons: previous, play, pause, next, stop and repeat, on a 16 grid with a shaded edge.",
+    [{'n': n, 'k': 'media', 'w': media_where[n], 'f': os.path.join(ROOT, 'tourne-media-icons', 'ico', n + '.ico')} for n in media],
+    64, 48, lambda it: ico(it['f'], 64), pixel=True)
+
 btn = sorted(glob.glob(os.path.join(ROOT, 'tourne-button-icons', '*.ico')))
 add('buttons', 'tourne-button-icons', "Tourne button icons", "Taskbar button icons in the Bouquet taskbar set's style.",
     [{'n': os.path.basename(p)[:-4], 'k': 'button', 'w': '', 'f': p} for p in btn], 64, 48, lambda it: ico(it['f'], 64), pixel=True)
