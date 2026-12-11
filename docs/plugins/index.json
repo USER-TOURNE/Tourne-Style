@@ -1,0 +1,263 @@
+{
+ "version": 1,
+ "plugins": [
+  {
+   "id": "tourneBigFiles",
+   "client": "vencord",
+   "folder": "tourneBigFiles.desktop",
+   "name": "Tourne Big Files",
+   "version": "1.0.0",
+   "added": "2026-12-11",
+   "license": "GPL-3.0-or-later",
+   "short": "Send files over Discord's upload limit without Nitro. They go in pieces and play or save whole from one card.",
+   "does": [
+    "Right-click the upload (+) button and pick Send a big file (in pieces). It cuts the file into pieces that fit (9.5 MB each by default) and send each as a normal, silent message. In a server they go in a thread, so the channel only shows the file's card.",
+    "The card at the end plays videos, music and pictures right in the chat (up to 300 MB by default), or saves the whole file to disk with every piece checked against its SHA-256.",
+    "Send a big video (playable parts) cuts a video into parts that each play in Discord's own player for everyone, no plugin needed on their side. It needs ffmpeg (set its path, or it uses the one on PATH).",
+    "Send as a link (off by default) uploads to Catbox, Litterbox or your own ShareX uploader and puts the link in the message box. That one sends the file outside Discord.",
+    "People without the plugin still get the pieces and a line telling them how to join them with 7-Zip."
+   ],
+   "contains": [
+    [
+     "index.tsx",
+     "the menu items, the send window, the card, the settings, and the patch that hides the pieces"
+    ],
+    [
+     "native.ts",
+     "runs in Discord's main process: the file picker, reading and joining pieces, SHA-256, saving, ffmpeg and the file hosts"
+    ],
+    [
+     "styles.css",
+     "the card and the window"
+    ],
+    [
+     "README.md",
+     "the full guide"
+    ]
+   ],
+   "needs": "Desktop Discord only (the .desktop folder needs native.ts). ffmpeg only for playable parts.",
+   "worksWith": "",
+   "tags": [
+    "files",
+    "upload",
+    "video"
+   ],
+   "files": [
+    {
+     "path": "README.md",
+     "bytes": 3213,
+     "sha256": "f98c944d21837cc1bb74eb90d4cac589832d53453e42cb0016befb15a6e771ff"
+    },
+    {
+     "path": "index.tsx",
+     "bytes": 34000,
+     "sha256": "a341f3bba2462e3d3508db8a06f990b4114816e0b605bc2957b9c74f82142f4f"
+    },
+    {
+     "path": "native.ts",
+     "bytes": 14875,
+     "sha256": "db433f1d190da57a0d6e7ef1029b2146c30fdc2039e01857ca355a254d1f2fae"
+    },
+    {
+     "path": "styles.css",
+     "bytes": 1069,
+     "sha256": "94c6ef3d194d1a481dfca2cf2628f92844af6a4d6a383bd220778a5091be1c1e"
+    }
+   ]
+  },
+  {
+   "id": "tourneMic",
+   "client": "vencord",
+   "folder": "tourneMic.desktop",
+   "name": "Tourne Mic",
+   "version": "1.0.0",
+   "added": "2026-12-11",
+   "license": "GPL-3.0-or-later",
+   "short": "Your mic's quality in one place: match your mic's own format, bitrate, frame size, echo, noise and gain, plus a few voice effects. Changes apply live in the call you're in.",
+   "does": [
+    "Match my mic (recommended) reads your input device's own sample rate and stereo once and uses them, up to 48 kHz.",
+    "Bitrate goes up to the voice channel's own and never past it: 64 kbps in DMs, up to 384 on boosted servers. It never works around what boosts pay for.",
+    "Frame size, echo cancellation, noise suppression and automatic gain, each on Discord's own setting until you change it.",
+    "Voice effects (Phone line, Walkie talkie, Robot, Underwater) made only with codec settings, for fun. None is the normal choice.",
+    "Right-click your input device in the voice panel for a Tourne Mic menu with the format and effect."
+   ],
+   "contains": [
+    [
+     "index.tsx",
+     "the settings, the right-click menu, and the wrapper on each voice connection that sends your values to Discord's voice engine"
+    ]
+   ],
+   "needs": "Desktop Discord. It replaces BetterMicrophone, CustomMicQuality and RZStudioAudio: turn those off.",
+   "worksWith": "",
+   "tags": [
+    "voice",
+    "mic",
+    "audio"
+   ],
+   "files": [
+    {
+     "path": "index.tsx",
+     "bytes": 13135,
+     "sha256": "7ac6406db1e84d4cc85b0bbf473c153b26e1415b9a795e6ac9311f5fa84e57dc"
+    }
+   ]
+  },
+  {
+   "id": "tourneTooltipDelay",
+   "client": "vencord",
+   "folder": "tourneTooltipDelay",
+   "name": "Tourne Tooltip Delay",
+   "version": "1.0.0",
+   "added": "2026-12-11",
+   "license": "GPL-3.0-or-later",
+   "short": "Tooltips wait until the pointer rests a moment, so sweeping down the server list, folders and DMs stays smooth.",
+   "does": [
+    "Discord builds a tooltip the moment the pointer touches anything, so a fast sweep makes and throws away one per row. This holds each one back until the pointer has rested (450 ms by default). A sweep makes none.",
+    "Other plugins' tooltips (Platform Indicators and the like) still show after the wait.",
+    "One setting: the wait in milliseconds."
+   ],
+   "contains": [
+    [
+     "index.ts",
+     "the wait, put on Discord's own tooltip so every tooltip gets it"
+    ]
+   ],
+   "needs": "Nothing else. Works in desktop Discord and the web.",
+   "worksWith": "",
+   "tags": [
+    "smooth",
+    "tooltips"
+   ],
+   "files": [
+    {
+     "path": "index.ts",
+     "bytes": 3140,
+     "sha256": "6b8dd50fc08fe4a600f3359e626009be5489d88209245e4ffdd9650a77307d1b"
+    }
+   ]
+  },
+  {
+   "id": "tourneIcons",
+   "client": "vencord",
+   "folder": "tourneIcons",
+   "name": "Tourne Icons",
+   "version": "1.0.0",
+   "added": "2026-12-11",
+   "license": "GPL-3.0-or-later",
+   "short": "Marks the spots where my Tourne look theme draws its own icons, so the theme's icon rules stay cheap and lists stay smooth.",
+   "does": [
+    "As Discord builds its page, each spot that holds one of my icons (channel types, events, the emoji button and more) gets marked once. The theme's icon rules then match only that mark.",
+    "Without it, those rules had to name Discord's own classes, which change on every row the pointer crosses, and the DM list, server list and folders went choppy.",
+    "On its own it changes nothing you can see: it's for the Tourne look theme."
+   ],
+   "contains": [
+    [
+     "index.ts",
+     "the marker, run once per new part of the page"
+    ],
+    [
+     "spots.ts",
+     "the list of spots and which icon each one gets"
+    ]
+   ],
+   "needs": "My Tourne look theme for Discord, which draws the icons.",
+   "worksWith": "Tourne look (Discord theme)",
+   "tags": [
+    "icons",
+    "theme",
+    "smooth"
+   ],
+   "files": [
+    {
+     "path": "index.ts",
+     "bytes": 3836,
+     "sha256": "7be7c47b03526921709901a079111ea0fdf7e1ca94c33b485cadc2d3ef7b2ed3"
+    },
+    {
+     "path": "spots.ts",
+     "bytes": 7546,
+     "sha256": "059ae0cbe9df2fd071c486393dc87a814253777bd9d25bd043d8d4cf6d1f8d54"
+    }
+   ]
+  },
+  {
+   "id": "tourneDiscordReply",
+   "client": "vencord",
+   "folder": "tourneDiscordReply.desktop",
+   "name": "Tourne Discord Reply",
+   "version": "1.0.0",
+   "added": "2026-12-11",
+   "license": "GPL-3.0-or-later",
+   "short": "Reply to Discord messages from Tourne Desktop's notification card, without opening Discord, as long as Discord is running.",
+   "does": [
+    "Click a Discord notification in Tourne Desktop's notification centre and its reply card finds which DM or channel it came from and shows that conversation's recent messages.",
+    "Send posts exactly the text you typed in the card, as one message. Nothing is ever sent on its own.",
+    "It only reads messages Discord already has in memory, only for the conversation the card asked about. Nothing is fetched and nothing leaves your PC: it talks to the card over this PC only, with a new secret each time Discord starts."
+   ],
+   "contains": [
+    [
+     "index.ts",
+     "finds where a notification came from, reads that one conversation, and sends the card's text"
+    ],
+    [
+     "native.ts",
+     "a small server on this PC only (127.0.0.1) that answers the card, and the file that tells the card where to find it"
+    ]
+   ],
+   "needs": "Desktop Discord and Tourne Desktop (its notification centre's reply card).",
+   "worksWith": "Tourne Desktop",
+   "tags": [
+    "notifications",
+    "reply"
+   ],
+   "files": [
+    {
+     "path": "index.ts",
+     "bytes": 4906,
+     "sha256": "1cd2612ef0e2d771fbdb4ed4033f80d180b4d0fa8f2132e2a12411a17ee19a48"
+    },
+    {
+     "path": "native.ts",
+     "bytes": 4715,
+     "sha256": "15a41eae2b9b2943a3a41e83a307bfe32f3b1b4ab146c6e1139d67dfe447cb4b"
+    }
+   ]
+  },
+  {
+   "id": "tourneLyrics",
+   "client": "spicetify",
+   "folder": "tourne-lyrics",
+   "file": "tourne-lyrics.js",
+   "name": "Tourne Lyrics",
+   "version": "1.0.0",
+   "added": "2026-12-11",
+   "license": "GPL-3.0-or-later",
+   "short": "Spotify's own lyrics for Tourne'Table: as each song starts, the lines (with word times where Spotify has them) go to the Table on your PC.",
+   "does": [
+    "As each song starts it asks Spotify for its lyrics the same way Spotify's own lyrics view does. Nothing of your account is read or passed on.",
+    "Line times always, and word or syllable times where Spotify has them, so the Table's fill can follow the singer.",
+    "The lines go only to Tourne'Table on this PC (127.0.0.1). When the Table's Spotify source is off, nothing listens and nothing goes anywhere.",
+    "No lyrics on Spotify: the Table carries on with its other sources."
+   ],
+   "contains": [
+    [
+     "tourne-lyrics.js",
+     "the whole extension: reads each song's lyrics and hands them to the Table"
+    ]
+   ],
+   "needs": "Spicetify, and Tourne'Table with Lyrics, More sources, Spotify turned on.",
+   "worksWith": "Tourne'Table",
+   "tags": [
+    "lyrics",
+    "spotify"
+   ],
+   "files": [
+    {
+     "path": "tourne-lyrics.js",
+     "bytes": 6472,
+     "sha256": "282b47f04f7ffe07313aeb6ea8aa64833c00a6d5986876a158500d074ce08041"
+    }
+   ]
+  }
+ ]
+}

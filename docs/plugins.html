@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tourne Client Plugins: Vencord and Spicetify</title>
+<meta name="description" content="My own Vencord (Discord) and Spicetify (Spotify) plugins (beta): what each one does and what's in it. One-click install from Tourne Desktop's Studio.">
+<link rel="stylesheet" href="tourne.css?v=11">
+<script src="tourne.js?v=11"></script>
+<style>
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips .btn[aria-pressed="true"] { border-color: var(--neon); color: var(--neon); }
+  .card .sec { font-size: 11px; color: var(--neon); letter-spacing: 2px; text-transform: uppercase; margin-top: 6px; }
+  .card ul.list { list-style: none; margin: 0; padding: 0; font-size: 11px; line-height: 18px; }
+  .card ul.list li { padding: 2px 0 2px 14px; text-indent: -14px; }
+  .card ul.list li::before { content: "> "; color: var(--dim); }
+  .card ul.files li b { color: var(--green); font-weight: normal; }
+  .card .meta { font-size: 11px; color: var(--dim); line-height: 18px; }
+  .card .needs { font-size: 11px; color: var(--green); line-height: 18px; }
+  .card .needs::before { content: "NEEDS  "; color: var(--dim); letter-spacing: 2px; }
+  .card .with { font-size: 11px; color: var(--red); line-height: 18px; }
+  .card .with::before { content: "GOES WITH  "; color: var(--dim); letter-spacing: 2px; }
+  .card:target { border-color: var(--neon); }
+  .head .client { color: var(--green); }
+  .card .about { flex: none; }
+  .card .tags { margin-top: auto; padding-top: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <nav><a href="./">STYLES</a><a href="lyrics.html">LYRICS</a><a href="extensions.html">EXTENSIONS</a><a href="plugins.html" aria-current="page">CLIENT PLUGINS</a><a href="icons.html">ICON PACKS</a></nav>
+  <div class="frame" data-label="TOURNE'STYLE // CLIENT PLUGINS">
+    <div class="top">
+      <div>
+        <svg id="word" role="img" aria-label="Plugins"></svg>
+        <p class="tag">VENCORD <b>//</b> SPICETIFY <b>//</b> MY OWN PLUGINS (BETA)</p>
+      </div>
+      <ul class="term">
+        <li><span class="k">&gt; OPEN</span><span class="v">Studio, Discord, Client plugins</span><span class="s">[ 01 ]</span></li>
+        <li><span class="k">&gt; FIND</span><span class="v">Studio finds your Vencord or Spicetify, or you point it there</span><span class="s">[ 02 ]</span></li>
+        <li><span class="k">&gt; INSTALL</span><span class="v">one click: built in, client restarted</span><span class="s">[ 03 ]</span></li>
+        <li><span class="k">&gt; LIST</span><span class="v" id="count">reading the list</span><span class="s" id="state">[ LOADING ]</span></li>
+      </ul>
+    </div>
+    <p class="lede">The plugins I wrote for Discord (through Vencord) and Spotify (through Spicetify) and use every day. Each card says exactly what it does and what files are in it. Every one is checked working on my own PC before it goes up here. Install them from Tourne Desktop's Studio in one click: it finds your Vencord or Spicetify (or asks where it is), checks every file against this list, puts the plugin in, and restarts Discord or Spotify so it loads. Vencord plugins need Vencord built from source; Studio sets that up for you if you don't have it yet.</p>
+  </div>
+  <div class="bar">
+    <label class="prompt"><span>&gt;</span><input type="search" id="q" placeholder="search by name or what it does" aria-label="Search plugins"></label>
+    <span class="chips" id="chips"></span>
+  </div>
+</header>
+<main>
+  <div class="grid" id="grid"></div>
+  <p class="note">Beta. These are my own plugins; only I add them here. Vencord plugins build into your own Vencord copy (built from source), and Spicetify extensions go into Spicetify's extensions list. Vencord and Spicetify are their makers' projects, not mine: if Discord or Spotify updates and a plugin stops working, Studio rebuilds or re-applies it for you and tells you which one failed, and I fix it here.</p>
+</main>
+<footer><span class="blk">&#9635;</span> Part of <a href="https://github.com/USER-TOURNE/Tourne-Style">Tourne'Style</a>. Plugins under the licence on each card. <a href="https://vencord.dev">Vencord</a> &middot; <a href="https://spicetify.app">Spicetify</a> &middot; <a href="https://discord.gg/5JsHEMBxvY">Discord</a> Type: <a href="fonts/OFL.txt">Departure Mono</a> by Helena Zhang (SIL OFL 1.1).</footer>
+<div class="toast" id="toast"></div>
+<script>
+pixelWord(document.getElementById('word'), 'PLUGINS');
+const REPO = 'USER-TOURNE/Tourne-Style';
+const CLIENT = { vencord: 'Vencord / Discord', spicetify: 'Spicetify / Spotify' };
+const RESTARTS = { vencord: 'Discord', spicetify: 'Spotify' };
+const toast = t => { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2600); };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+let all = [], client = '';
+function card(p) {
+  const el = document.createElement('article'); el.className = 'card'; el.id = p.id;
+  const size = (p.files || []).reduce((n, f) => n + f.bytes, 0);
+  el.innerHTML = `<div class="head"><span class="client">${esc(CLIENT[p.client] || p.client)}</span><span>V${esc(p.version)} BETA</span></div>
+    <div class="body">
+      <div class="name">${esc(p.name)}</div>
+      <div class="about">${esc(p.short)}</div>
+      <div class="sec">What it does</div>
+      <ul class="list">${(p.does || []).map(d => `<li>${esc(d)}</li>`).join('')}</ul>
+      <div class="sec">What's in it</div>
+      <ul class="list files">${(p.contains || []).map(([f, w]) => `<li><b>${esc(f)}</b>: ${esc(w)}</li>`).join('')}</ul>
+      ${p.needs ? `<div class="needs">${esc(p.needs)}</div>` : ''}
+      ${p.worksWith ? `<div class="with">${esc(p.worksWith)}</div>` : ''}
+      <div class="meta">${esc(p.license)} &middot; ${(p.files || []).length} ${(p.files || []).length === 1 ? "file" : "files"}, ${(size / 1024).toFixed(1)} KB &middot; added ${esc(p.added || '')}</div>
+      <div class="tags">${(p.tags || []).map(t => `<span>${esc(t)}</span>`).join('')}</div>
+      <div class="actions"></div>
+    </div>`;
+  const act = el.querySelector('.actions');
+  const install = document.createElement('button'); install.className = 'btn primary'; install.textContent = 'Install in Studio';
+  install.dataset.tip = STUDIO_HOST
+    ? `Installs it into your ${p.client === 'vencord' ? 'Vencord' : 'Spicetify'}: Studio checks every file against this list, puts it in, and restarts ${RESTARTS[p.client]} so it loads (never in the middle of a call).`
+    : `Install it from Tourne Desktop: Studio, Discord, Client plugins. Studio finds your ${p.client === 'vencord' ? 'Vencord' : 'Spicetify'} (or asks where it is) and restarts ${RESTARTS[p.client]} for you.`;
+  install.onclick = () => { if (!studioSend('clientinstall', p.id)) toast('Open Studio, Discord, Client plugins, and find ' + p.name + ' there.'); };
+  const src = document.createElement('a'); src.className = 'btn'; src.textContent = 'See the files';
+  src.href = `https://github.com/${REPO}/tree/main/docs/plugins/${encodeURIComponent(p.folder)}`;
+  src.dataset.tip = 'Opens its files on GitHub: the same files Studio installs. To add it by hand, copy the folder into your Vencord source\'s src/userplugins (or the .js into Spicetify\'s Extensions folder).';
+  act.append(install, src);
+  return el;
+}
+function draw() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const grid = document.getElementById('grid'); grid.innerHTML = '';
+  const shown = all.filter(p => (!client || p.client === client) &&
+    (!q || [p.name, p.short, (p.does || []).join(' '), (p.tags || []).join(' ')].join(' ').toLowerCase().includes(q)));
+  shown.forEach(p => grid.appendChild(card(p)));
+  if (!shown.length) grid.innerHTML = '<div class="empty">Nothing matches.</div>';
+  if (location.hash) { const t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView(); }
+}
+const chips = document.getElementById('chips');
+[['', 'All'], ['vencord', 'Vencord'], ['spicetify', 'Spicetify']].forEach(([k, label]) => {
+  const b = document.createElement('button'); b.className = 'btn'; b.textContent = label; b.setAttribute('aria-pressed', String(k === client));
+  b.dataset.tip = k === 'vencord' ? 'Discord plugins, built into your Vencord copy.' : k === 'spicetify' ? 'Spotify extensions, added to Spicetify.' : 'Everything listed.';
+  b.onclick = () => { client = k; [...chips.children].forEach(c => c.setAttribute('aria-pressed', String(c === b))); draw(); };
+  chips.appendChild(b);
+});
+document.getElementById('q').addEventListener('input', draw);
+fetch('plugins/index.json', { cache: 'no-store' }).then(r => r.json()).then(ix => {
+  all = ix.plugins || [];
+  document.getElementById('count').textContent = `${all.length} listed`;
+  document.getElementById('state').textContent = '[ READY ]';
+  draw();
+}).catch(() => { document.getElementById('state').textContent = '[ OFFLINE ]'; document.getElementById('count').textContent = 'couldn\'t read the list'; });
+</script>
+</body>
+</html>
