@@ -1,0 +1,9 @@
+1x NMKD Jaywreck3 Lite by NMKD
+Original: https://openmodeldb.info/models/1x-NMKD-Jaywreck3-Lite
+Original file sha256: 3b2654a3bfa6e07bdebde48414d69b89ee3a1d1516ff9b26c3f4c6ee14f7d3f0
+Licence: WTFPL (LICENSE.txt beside this file)
+
+I converted the original PyTorch file to ONNX (opset 17) so Tourne Desktop's Viewer can run it on the graphics card.
+The trained weights are unchanged. Checked: the ONNX file and the original give the same picture (largest difference under 0.00001 on a 0 to 1 scale).
+Input: RGB, 0 to 1, any size. Output: RGB at the same size. It takes heavy JPEG damage out.
+This file is fetched only by the Viewer's Models menu. All credit for the model goes to its author.

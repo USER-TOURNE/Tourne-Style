@@ -1,0 +1,9 @@
+1x DitherDeleter V3 Smooth by mutin-choler
+Original: https://openmodeldb.info/models/1x-DitherDeleterV3-Smooth
+Original file sha256: 1e98cb5427d16baeb83033c574d1ca4d8dadf05dd043b32c3ba98f75e30f6205
+Licence: WTFPL (LICENSE.txt beside this file)
+
+I converted the original PyTorch file to ONNX (opset 17) so Tourne Desktop's Viewer can run it on the graphics card.
+The trained weights are unchanged. Checked: the ONNX file and the original give the same picture (largest difference under 0.00001 on a 0 to 1 scale).
+Input: RGB, 0 to 1, any size. Output: RGB at the same size. It takes dithering out.
+This file is fetched only by the Viewer's Models menu. All credit for the model goes to its author.

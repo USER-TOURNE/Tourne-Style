@@ -1,0 +1,9 @@
+1x ISO denoise v2 by Alpha
+Original: https://openmodeldb.info/models/1x-ISO-denoise-v2
+Original file sha256: c3f9061143cb9c65add4f4d6b701416d251b6c22624bd5161a65357f52d5627d
+Licence: WTFPL (LICENSE.txt beside this file)
+
+I converted the original PyTorch file to ONNX (opset 17) so Tourne Desktop's Viewer can run it on the graphics card.
+The trained weights are unchanged. Checked: the ONNX file and the original give the same picture (largest difference under 0.00001 on a 0 to 1 scale).
+Input: RGB, 0 to 1, any size. Output: RGB at the same size. It takes high-ISO noise out.
+This file is fetched only by the Viewer's Models menu. All credit for the model goes to its author.

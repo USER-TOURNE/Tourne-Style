@@ -1,0 +1,9 @@
+1x HurrDeblur SuperUltraCompact by zarxrax
+Original: https://openmodeldb.info/models/1x-HurrDeblur-SuperUltraCompact
+Original file sha256: d91fa17c4392918af37e3b9b3a4ebbf2affe591f39046a34f0c67543a35f401e
+Licence: WTFPL (LICENSE.txt beside this file)
+
+I converted the original PyTorch file to ONNX (opset 17) so Tourne Desktop's Viewer can run it on the graphics card.
+The trained weights are unchanged. Checked: the ONNX file and the original give the same picture (largest difference under 0.00001 on a 0 to 1 scale).
+Input: RGB, 0 to 1, any size. Output: RGB at the same size. It sharpens soft drawn pictures, very fast.
+This file is fetched only by the Viewer's Models menu. All credit for the model goes to its author.

@@ -1,0 +1,9 @@
+1x Bandage Smooth by mutin-choler
+Original: https://openmodeldb.info/models/1x-Bandage-Smooth
+Original file sha256: 79fe02644b8927c0a3bc0c73a62af496e56a1d438237d6de31438923242a4749
+Licence: WTFPL (LICENSE.txt beside this file)
+
+I converted the original PyTorch file to ONNX (opset 17) so Tourne Desktop's Viewer can run it on the graphics card.
+The trained weights are unchanged. Checked: the ONNX file and the original give the same picture (largest difference under 0.00001 on a 0 to 1 scale).
+Input: RGB, 0 to 1, any size. Output: RGB at the same size. It smooths colour banding.
+This file is fetched only by the Viewer's Models menu. All credit for the model goes to its author.
