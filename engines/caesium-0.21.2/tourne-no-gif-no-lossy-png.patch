@@ -1,0 +1,129 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 105d0b7..6964f20 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -230,7 +230,6 @@ dependencies = [
+  "load_image",
+  "lodepng",
+  "ordered-channel",
+- "rayon",
+  "rgb",
+ ]
+ 
+@@ -242,7 +241,6 @@ checksum = "e3c601412450ff29a9258b2f85b18b38f658caf70fad1692f40ca863d86cb753"
+ dependencies = [
+  "imgref",
+  "itertools",
+- "rayon",
+  "rgb",
+ ]
+ 
+diff --git a/Cargo.toml b/Cargo.toml
+index 344ba84..87ecf37 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -24,11 +24,11 @@ rust-version = "1.90"
+ version = "0.21.2"
+ 
+ [features]
+-default = ["jpg", "png", "webp", "gif", "tiff", "parallel"]
++default = ["jpg", "png", "webp", "tiff", "parallel"]
+ gif = ["dep:gifski", "dep:gif", "dep:gif-dispose", "dep:rayon", "image/gif"]
+ jpg = ["dep:mozjpeg-sys", "image/jpeg"]
+-parallel = ["oxipng?/parallel", "imagequant?/threads", "dssim/threads"]
+-png = ["dep:oxipng", "dep:lodepng", "dep:imagequant", "image/png"]
++parallel = ["oxipng?/parallel"]
++png = ["dep:oxipng", "image/png"]
+ tiff = ["dep:tiff", "image/tiff"]
+ webp = ["dep:webp", "image/webp"]
+ 
+diff --git a/src/png.rs b/src/png.rs
+index 8282f6b..e814163 100644
+--- a/src/png.rs
++++ b/src/png.rs
+@@ -8,7 +8,6 @@ use crate::resize::resize;
+ use crate::utils::rotation_exif_to_preserve;
+ use crate::CSParameters;
+ use image::ImageFormat;
+-use imagequant::RGBA;
+ 
+ use bytes::Bytes;
+ use img_parts::png::Png as PartsPng;
+@@ -78,75 +77,9 @@ pub fn compress_in_memory(
+     }
+ }
+ 
++// Tourne build: lossy PNG (imagequant, GPL-3) is left out; a PNG is always made smaller without loss.
+ fn lossy(in_file: &[u8], parameters: &CSParameters) -> Result<Vec<u8>, CaesiumError> {
+-    let (iccp, exif) = if parameters.keep_metadata {
+-        extract_metadata(in_file)
+-    } else {
+-        (None, None)
+-    };
+-
+-    let rgba_bitmap = lodepng::decode32(in_file).map_err(|e| CaesiumError {
+-        message: e.to_string(),
+-        code: 20204,
+-    })?;
+-
+-    let mut liq = imagequant::new();
+-    liq.set_quality(0, parameters.png.quality as u8)
+-        .map_err(|e| CaesiumError {
+-            message: e.to_string(),
+-            code: 20205,
+-        })?;
+-
+-    let mut liq_image = liq
+-        .new_image(
+-            rgba_bitmap.buffer.as_slice(),
+-            rgba_bitmap.width,
+-            rgba_bitmap.height,
+-            0.0,
+-        )
+-        .map_err(|e| CaesiumError {
+-            message: e.to_string(),
+-            code: 20206,
+-        })?;
+-
+-    let mut quantization = liq.quantize(&mut liq_image).map_err(|e| CaesiumError {
+-        message: e.to_string(),
+-        code: 20207,
+-    })?;
+-
+-    let (palette, pixels) = quantization.remapped(&mut liq_image).map_err(|e| CaesiumError {
+-        message: e.to_string(),
+-        code: 20208,
+-    })?;
+-
+-    let palette = palette
+-        .iter()
+-        .map(|px| {
+-            if px.a == 0 {
+-                RGBA { r: 0, g: 0, b: 0, a: 0 }
+-            } else {
+-                *px
+-            }
+-        })
+-        .collect::<Vec<RGBA>>();
+-
+-    let mut encoder = lodepng::Encoder::new();
+-    encoder.set_palette(palette.as_slice()).map_err(|e| CaesiumError {
+-        message: e.to_string(),
+-        code: 20212,
+-    })?;
+-    let png_vec = encoder
+-        .encode(pixels.as_slice(), rgba_bitmap.width, rgba_bitmap.height)
+-        .map_err(|e| CaesiumError {
+-            message: e.to_string(),
+-            code: 20209,
+-        })?;
+-
+-    if parameters.keep_metadata && (iccp.is_some() || exif.is_some()) {
+-        return save_metadata(png_vec, iccp, exif);
+-    }
+-
+-    Ok(png_vec)
++    lossless(in_file, parameters)
+ }
+ 
+ fn lossless(in_file: &[u8], parameters: &CSParameters) -> Result<Vec<u8>, CaesiumError> {

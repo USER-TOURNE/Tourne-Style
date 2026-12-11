@@ -1,0 +1,12 @@
+libcaesium 0.21.2 by Matteo Paonessa
+Original: https://github.com/Lymphatus/libcaesium (tag 0.21.2)
+Licence: Apache 2.0 (LICENSE.txt beside this file)
+
+caesium.dll is my own build of it for 64-bit Windows, changed in two ways (tourne-no-gif-no-lossy-png.patch beside this file is the whole change):
+- GIF is left out (its encoder, gifski, is AGPL-3).
+- Lossy PNG is left out (its quantiser, imagequant, is GPL-3). A PNG is always made smaller without loss (oxipng).
+JPEG (mozjpeg), WebP, TIFF and lossless PNG are as in the original.
+
+Built with Rust stable (x86_64-pc-windows-gnullvm) and llvm-mingw. It needs nothing but Windows itself.
+The libraries built into it and their licences are listed in THIRD-PARTY.txt.
+This file is fetched only by the Viewer's Models menu (Engines). All credit for the library goes to its author.
