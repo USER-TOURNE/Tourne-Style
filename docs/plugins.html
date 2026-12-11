@@ -44,7 +44,11 @@
   .card .about { flex: none; }
   .card .tags { padding-top: 6px; }
   /* A card is as tall as what it holds: folding a section, a line or the whole card shrinks it, opening grows it. */
-  #grid { align-items: start; }
+  /* The cards sit in columns of their own (laid out below, in reading order), so one card changing height never moves
+     or resizes a card in another column. */
+  #grid { display: flex; align-items: flex-start; }
+  #grid .col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+  #grid .empty { flex: 1; }
   .card .body { flex: none; }
   .card.folded .body { padding: 8px 14px; }
 </style>
@@ -153,12 +157,24 @@ function card(p) {
   act.append(install, src);
   return el;
 }
+// The cards go into as many columns as fit (310 px each at least, 18 between), dealt left to right so they read in
+// rows. Each column is its own stack: a card that folds or opens only moves the ones under it.
+let cards = [];
+function lay(again) {
+  const grid = document.getElementById('grid');
+  const n = Math.max(1, Math.floor((grid.clientWidth + 18) / 328));
+  if (!cards.length || (!again && grid.childElementCount === n)) return;
+  const cols = Array.from({ length: n }, () => { const c = document.createElement('div'); c.className = 'col'; return c; });
+  cards.forEach((el, i) => cols[i % n].appendChild(el));
+  grid.replaceChildren(...cols);
+}
+addEventListener('resize', () => lay());
 function draw() {
   const q = document.getElementById('q').value.trim().toLowerCase();
   const grid = document.getElementById('grid'); grid.innerHTML = '';
   const shown = all.filter(p => (!client || p.client === client) &&
     (!q || [p.name, p.short, (p.does || []).join(' '), (p.tags || []).join(' ')].join(' ').toLowerCase().includes(q)));
-  shown.forEach(p => grid.appendChild(card(p)));
+  cards = shown.map(card); lay(true);
   if (!shown.length) grid.innerHTML = '<div class="empty">Nothing matches.</div>';
   if (location.hash) { const t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView(); }
 }
