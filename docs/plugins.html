@@ -40,7 +40,11 @@
   .card:target { border-color: var(--neon); }
   .head .client { color: var(--green); }
   .card .about { flex: none; }
-  .card .tags { margin-top: auto; padding-top: 6px; }
+  .card .tags { padding-top: 6px; }
+  /* A card is as tall as what it holds: folding a section, a line or the whole card shrinks it, opening grows it. */
+  #grid { align-items: start; }
+  .card .body { flex: none; }
+  .card.folded .body { padding: 8px 14px; }
 </style>
 </head>
 <body>
