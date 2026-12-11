@@ -10,10 +10,21 @@
 <style>
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chips .btn[aria-pressed="true"] { border-color: var(--neon); color: var(--neon); }
-  .card .sec { font-size: 11px; color: var(--neon); letter-spacing: 2px; text-transform: uppercase; margin-top: 6px; }
+  /* A section's title folds its list; a line's own chevron folds that line to its first words. Both are kept per card. */
+  .card .sec { font: inherit; font-size: 11px; color: var(--neon); letter-spacing: 2px; text-transform: uppercase; margin-top: 6px; background: none; border: 0; padding: 0;
+               text-align: left; cursor: pointer; display: flex; gap: 8px; align-items: baseline; width: 100%; }
+  .card .sec::before { content: "v"; color: var(--dim); letter-spacing: 0; width: 8px; }
+  .card .sec[aria-expanded="false"]::before { content: ">"; }
+  .card .sec .n { color: var(--dim); letter-spacing: 0; text-transform: none; margin-left: auto; }
+  .card .sec:hover, .card .sec:focus-visible { color: var(--green); outline: none; }
+  .card .sec[aria-expanded="false"] + ul.list { display: none; }
   .card ul.list { list-style: none; margin: 0; padding: 0; font-size: 11px; line-height: 18px; }
-  .card ul.list li { padding: 2px 0 2px 14px; text-indent: -14px; }
-  .card ul.list li::before { content: "> "; color: var(--dim); }
+  .card ul.list li { padding: 2px 0 2px 14px; position: relative; cursor: pointer; }
+  .card ul.list li::before { content: "v"; color: var(--dim); position: absolute; left: 0; }
+  .card ul.list li.shut::before { content: ">"; }
+  .card ul.list li.shut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card ul.list li:hover::before { color: var(--neon); }
+  .card .btn.in { border-color: var(--green); color: var(--green); }
   .card ul.files li b { color: var(--green); font-weight: normal; }
   .card .meta { font-size: 11px; color: var(--dim); line-height: 18px; }
   .card .needs { font-size: 11px; color: var(--green); line-height: 18px; }
@@ -63,6 +74,23 @@ const RESTARTS = { vencord: 'Discord', spicetify: 'Spotify' };
 const toast = t => { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2600); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 let all = [], client = '';
+// What's folded, a card: { id: { does: false, "does:2": false, ... } } (only what's folded is kept).
+let folds = {};
+try { folds = JSON.parse(localStorage.getItem('tourne.plugins.folds') || '{}') || {}; } catch (e) { folds = {}; }
+function keepFold(id, key, value) {
+  const f = folds[id] || (folds[id] = {});
+  if (value === undefined) delete f[key]; else f[key] = value;
+  if (!Object.keys(f).length) delete folds[id];
+  try { localStorage.setItem('tourne.plugins.folds', JSON.stringify(folds)); } catch (e) {}
+}
+// In Studio: which of these are installed, as Studio says ("installed\n<id>|<id>"), marked on their buttons.
+let installed = new Set();
+if (window.chrome && chrome.webview) chrome.webview.addEventListener('message', ev => {
+  const said = String(ev.data || '');
+  if (!said.startsWith('installed\n')) return;
+  installed = new Set(said.slice(10).split('|').filter(Boolean));
+  if (all.length) draw();
+});
 function card(p) {
   const el = document.createElement('article'); el.className = 'card'; el.id = p.id;
   const size = (p.files || []).reduce((n, f) => n + f.bytes, 0);
@@ -70,18 +98,33 @@ function card(p) {
     <div class="body">
       <div class="name">${esc(p.name)}</div>
       <div class="about">${esc(p.short)}</div>
-      <div class="sec">What it does</div>
-      <ul class="list">${(p.does || []).map(d => `<li>${esc(d)}</li>`).join('')}</ul>
-      <div class="sec">What's in it</div>
-      <ul class="list files">${(p.contains || []).map(([f, w]) => `<li><b>${esc(f)}</b>: ${esc(w)}</li>`).join('')}</ul>
+      <button class="sec" type="button" data-sec="does">What it does<span class="n">${(p.does || []).length}</span></button>
+      <ul class="list" data-sec="does">${(p.does || []).map(d => `<li>${esc(d)}</li>`).join('')}</ul>
+      <button class="sec" type="button" data-sec="in">What's in it<span class="n">${(p.contains || []).length}</span></button>
+      <ul class="list files" data-sec="in">${(p.contains || []).map(([f, w]) => `<li><b>${esc(f)}</b>: ${esc(w)}</li>`).join('')}</ul>
       ${p.needs ? `<div class="needs">${esc(p.needs)}</div>` : ''}
       ${p.worksWith ? `<div class="with">${esc(p.worksWith)}</div>` : ''}
       <div class="meta">${esc(p.license)} &middot; ${(p.files || []).length} ${(p.files || []).length === 1 ? "file" : "files"}, ${(size / 1024).toFixed(1)} KB &middot; added ${esc(p.added || '')}</div>
       <div class="tags">${(p.tags || []).map(t => `<span>${esc(t)}</span>`).join('')}</div>
       <div class="actions"></div>
     </div>`;
+  // Folding: a section by its title, a line by a click on it. What's folded is kept for this card (in this browser, or
+  // in Studio), so it's the same the next time.
+  const mine = folds[p.id] || {};
+  el.querySelectorAll('button.sec').forEach(b => {
+    const key = b.dataset.sec;
+    const set = open => { b.setAttribute('aria-expanded', String(open)); b.dataset.tip = open ? 'Fold this part away.' : 'Show this part.'; };
+    set(mine[key] !== false);
+    b.onclick = () => { const open = b.getAttribute('aria-expanded') !== 'true'; set(open); keepFold(p.id, key, open ? undefined : false); };
+  });
+  el.querySelectorAll('ul.list').forEach(ul => [...ul.children].forEach((li, i) => {
+    const key = ul.dataset.sec + ':' + i;
+    li.classList.toggle('shut', mine[key] === false);
+    li.onclick = () => { if (String(getSelection())) return; const shut = li.classList.toggle('shut'); keepFold(p.id, key, shut ? false : undefined); };
+  }));
   const act = el.querySelector('.actions');
-  const install = document.createElement('button'); install.className = 'btn primary'; install.textContent = 'Install in Studio';
+  const isIn = installed.has(p.id);
+  const install = document.createElement('button'); install.className = 'btn primary' + (isIn ? ' in' : ''); install.textContent = isIn ? 'Installed: install again' : 'Install in Studio';
   install.dataset.tip = STUDIO_HOST
     ? `Installs it into your ${p.client === 'vencord' ? 'Vencord' : 'Spicetify'}: Studio checks every file against this list, puts it in, and restarts ${RESTARTS[p.client]} so it loads (never in the middle of a call).`
     : `Install it from Tourne Desktop: Studio, Discord, Client plugins. Studio finds your ${p.client === 'vencord' ? 'Vencord' : 'Spicetify'} (or asks where it is) and restarts ${RESTARTS[p.client]} for you.`;
