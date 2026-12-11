@@ -101,7 +101,12 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 const STUDIO_EMBED = /[?&]embed=studio\b/.test(location.search);
 const STUDIO_HOST = STUDIO_EMBED && window.chrome && window.chrome.webview ? window.chrome.webview : null;
 if (STUDIO_EMBED) document.documentElement.classList.add('studio');
-function studioSend(...lines) { if (!STUDIO_HOST) return false; STUDIO_HOST.postMessage(lines.join('\n')); return true; }
+function studioSend(...lines) {  // (Studio takes messages under 256 KB; a longer one isn't sent)
+  if (!STUDIO_HOST) return false;
+  const m = lines.join('\n');
+  if (new Blob([m]).size >= 256 * 1024) return false;
+  STUDIO_HOST.postMessage(m); return true;
+}
 if (STUDIO_HOST) document.addEventListener('click', e => {  // (links off this site open in the default browser)
   const a = e.target.closest && e.target.closest('a[href]');
   if (!a || a.target === '_self') return;

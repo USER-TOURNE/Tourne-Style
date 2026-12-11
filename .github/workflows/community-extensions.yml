@@ -25,7 +25,7 @@ concurrency:
 jobs:
   read-issue:
     if: >-
-      github.event_name == 'issues' && github.event.action != 'labeled' && startsWith(github.event.issue.title, 'Extension:')
+      github.event_name == 'issues' && github.event.action != 'labeled' && startsWith(github.event.issue.title, 'Extension')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -53,7 +53,7 @@ jobs:
     if: >-
       github.event_name == 'issues' && github.event.action == 'labeled' &&
       (github.event.label.name == 'approved' || github.event.label.name == 'pulled') &&
-      startsWith(github.event.issue.title, 'Extension:')
+      startsWith(github.event.issue.title, 'Extension')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

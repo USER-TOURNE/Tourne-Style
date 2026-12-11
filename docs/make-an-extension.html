@@ -59,14 +59,14 @@
 <h2>THE STEPS</h2>
 <ol class="steps">
   <li><b>Get a starter.</b> In Studio: Extensions, Make, then pick Look or Plugin and a folder. Or copy one from GitHub: <a href="https://github.com/USER-TOURNE/Tourne-Style/tree/main/community/extensions/starters/hello-plugin">hello-plugin</a> (a bar button that counts clicks, a panel and two settings) or <a href="https://github.com/USER-TOURNE/Tourne-Style/tree/main/community/extensions/starters/amber-look">amber-look</a> (a warm duotone shader). Every line is commented.</li>
-  <li><b>Open it in an editor.</b> Studio opens VS Code if you have it, otherwise Notepad. With VS Code and the Luau extension, the starter's types file (with Studio's Make page) shows every call you can use, with its help, as you type.</li>
+  <li><b>Open it in an editor.</b> Studio opens VS Code if you have it, otherwise Notepad. With VS Code and the Luau extension, the starter's types file (<a href="https://github.com/USER-TOURNE/Tourne-Style/blob/main/community/extensions/starters/hello-plugin/tourne.d.luau">tourne.d.luau</a>) shows every call you can use, with its help, as you type.</li>
   <li><b>See it live.</b> Turn on Load from a folder on Studio's Make page. Every save reloads it in the preview window beside the editor (move it, pop it out, zoom it, scale it). Errors show in plain words with the file and the line. Your real bar isn't touched while you work.</li>
   <li><b>Check it.</b> The Check button runs the same checks as the bot that reads shares, and shows exactly what it will say. You can run it yourself too: <code>python community/tools/extensions.py folder &lt;your folder&gt; &lt;your GitHub name&gt;</code> from a copy of this repo.</li>
   <li><b>Put it in your own repo.</b> Make a public GitHub repo for it (the extension can be the whole repo or a folder in it) and push your files. The commit you share is the exact version people install.</li>
   <li><b>Share it.</b> Studio's Share button zips your folder and opens a <a href="https://github.com/USER-TOURNE/Tourne-Style/issues/new?template=share-an-extension.md&amp;title=Extension:%20">Share an extension</a> issue with everything filled in. Drag the zip in (and a screenshot if you like) and send it. Without Studio: zip the folder yourself and fill in the lines in the issue: <code>repo: your-name/your-repo</code>, <code>commit:</code> (the full 40-letter commit), <code>folder:</code> (if it isn't the top of the repo) and <code>about:</code> (one line).</li>
   <li><b>The bot answers.</b> Within a minute or two it checks that your zip is exactly the files in your repo at that commit, file for file, scans them (a virus scan too), works out what your plugin needs, and replies. If something has to change, fix it, push, change the <code>commit:</code> line and it reads it again.</li>
   <li><b>I review it.</b> I read the code and the bot's notes. When I add the <code>approved</code> label, the bot checks it all again and it's listed: here, in every Studio's Community tab, and on the Discord.</li>
-  <li><b>Updates.</b> Push the new version, raise its <code>version</code>, and share again (the same button). People get an update in Studio; if it needs anything new, Studio asks them again first.</li>
+  <li><b>Updates.</b> Push the new version, raise its <code>version</code>, and share again (the same button: its issue is titled <code>Extension update:</code> and says which issue it updates). The bot checks it's the same extension from the same maker with a higher version, and says what it needs that it didn't before. People get an update in Studio; if it needs anything new, Studio asks them again first.</li>
 </ol>
 
 <h2 id="looks">MAKING A LOOK</h2>
@@ -142,27 +142,37 @@ placement = "attached"</pre>
   <tr><td>noctalia.log</td><td>A line in the Problems box while you work on it.</td></tr>
   <tr><td>tourne.uiSound(name)</td><td>One of Tourne Desktop's UI sounds (heard only when the person has UI sounds on).</td></tr>
 </table>
-<p>Functions it can have, which Tourne Desktop calls: <code>onClick</code>, <code>onRightClick</code>, <code>onOpen</code> (a panel opened), <code>update</code>, <code>onConfigChanged</code> (a setting changed), <code>onIpc</code> (a message from a hotkey or the command line). The full list of calls, with what each one needs, comes as a types file in the plugin starter with Studio's Make page.</p>
+<p>Functions it can have, which Tourne Desktop calls: <code>onClick</code>, <code>onRightClick</code>, <code>onOpen</code> (a panel opened), <code>update</code>, <code>onConfigChanged</code> (a setting changed), <code>onIpc</code> (a message from a hotkey or the command line). The full list of calls, with what each one needs, is in the starter's <a href="https://github.com/USER-TOURNE/Tourne-Style/blob/main/community/extensions/starters/hello-plugin/tourne.d.luau">tourne.d.luau</a>.</p>
 
 <h3>What it needs</h3>
-<p>Some calls need the person's say-so. The bot finds them in your code and puts them on the card, and Studio asks before it installs. Without that, the call simply fails.</p>
+<p>Some calls need the person's say-so. The bot finds them in your code and puts them on the card, word for word as Studio asks before it installs (the parts in angle brackets are filled from your plugin). Without that say-so, the call simply fails. The starter's <a href="https://github.com/USER-TOURNE/Tourne-Style/blob/main/community/extensions/starters/hello-plugin/tourne.d.luau">tourne.d.luau</a> lists every call with its need, so your editor shows it as you type; it's never counted as code.</p>
 <table>
-  <tr><th>Need</th><th>What people see</th><th>Calls</th></tr>
-  <tr><td>internet</td><td>Connects to the internet (and which sites)</td><td>noctalia.http, httpStream, download</td></tr>
-  <tr><td>files</td><td>Saves files in its own folder</td><td>noctalia.writeFile, removeFile, renameFile, mkdirAll, download</td></tr>
-  <tr><td>notify</td><td>Shows notifications</td><td>noctalia.notify, notifyError</td></tr>
-  <tr><td>clipboardRead / Write</td><td>Reads / copies to the clipboard</td><td>noctalia.clipboardText, copyToClipboard</td></tr>
-  <tr><td>open</td><td>Opens links and files in their usual apps</td><td>noctalia.openPath</td></tr>
-  <tr><td>systemInfo</td><td>Reads CPU, memory and disk use</td><td>noctalia.systemStats, diskStats; tourne.battery, gpus, processes</td></tr>
-  <tr><td>sound</td><td>Plays sounds</td><td>noctalia.sound.*</td></tr>
-  <tr><td>wallpaper</td><td>Reads your wallpaper and may change it</td><td>noctalia.setWallpaper</td></tr>
-  <tr><td>power</td><td>Changes power mode and can lock, sleep or shut down</td><td>tourne.keepAwake, setPowerMode, systemAction</td></tr>
-  <tr><td>processes</td><td>Ends programs you pick in it</td><td>tourne.endProcess</td></tr>
-  <tr><td>screen</td><td>Takes pictures of your screen when you pick</td><td>tourne.screenPick</td></tr>
-  <tr><td>microphone / systemSound</td><td>Records, only while you record with it</td><td>tourne.voiceStart, systemSound</td></tr>
-  <tr><td>program</td><td>Runs a program you install yourself</td><td>noctalia.runAsync with a program's name (git, curl, gh, or one people install)</td></tr>
-  <tr><td>reads / deletes</td><td>Reads another program's files / moves files to the Recycle Bin</td><td>Say where, in plugin.toml (below)</td></tr>
+  <tr><th>Need</th><th>What people read before they install</th><th>Calls</th></tr>
+  <tr><td>internet</td><td>Connects to the internet, only to: &lt;hosts&gt;. Any other address is refused</td><td>noctalia.http, download</td></tr>
+  <tr><td>files</td><td>Saves files in its own data folder, or a folder you set in its settings. It can't write anywhere else, and never in Windows' or programs' folders</td><td>noctalia.writeFile, removeFile, renameFile, mkdirAll, download</td></tr>
+  <tr><td>notify</td><td>Shows notifications. Nothing else</td><td>noctalia.notify, notifyError</td></tr>
+  <tr><td>clipboardRead</td><td>Reads what's on the clipboard when it asks: whatever you last copied, which can be a password</td><td>noctalia.clipboardText, saveClipboardImage</td></tr>
+  <tr><td>clipboardWrite</td><td>Puts text or files on the clipboard. It can't read the clipboard with this</td><td>noctalia.copyToClipboard</td></tr>
+  <tr><td>open</td><td>Opens web links in your browser, files from its own folders (or one you drop on it) in their usual apps, and Windows' snipping tool. It can't open any other file or program</td><td>noctalia.openPath, tourne.snip</td></tr>
+  <tr><td>systemInfo</td><td>Reads CPU, memory, disk, graphics card and battery use, your network adapters with their addresses, and which programs are running with the command each was started by. It can't read their windows, files or memory</td><td>noctalia.systemStats, diskStats, cpuCores, diskMounts; tourne.battery, gpus, networkInterfaces, processes, processInfo, focusProcess</td></tr>
+  <tr><td>sound</td><td>Plays sounds. It can't record with this</td><td>noctalia.sound.*</td></tr>
+  <tr><td>wallpaper</td><td>Reads your wallpaper and your wallpaper folder, and may change the wallpaper. No other pictures</td><td>noctalia.setWallpaper, setWallpaperMask</td></tr>
+  <tr><td>power</td><td>Changes power mode, plan and turbo, keeps the PC awake, and can lock, sleep, sign out, restart or shut down</td><td>tourne.keepAwake, setPowerMode, setPowerPlan, setTurbo, systemAction</td></tr>
+  <tr><td>processes</td><td>Can end other running programs. Never Windows' own parts, Tourne Desktop or Windhawk</td><td>tourne.endProcess</td></tr>
+  <tr><td>screen</td><td>Takes a picture of your screen, or reads a colour from it, through a picker you see open: you choose the region, window or screen, and Esc cancels. Not in the background</td><td>tourne.screenPick</td></tr>
+  <tr><td>microphone</td><td>Can record from your microphone into a new sound file in its own folders. It can't send it anywhere unless it also connects to the internet (listed here when it does)</td><td>tourne.voiceStart</td></tr>
+  <tr><td>systemSound</td><td>Can record the sound your PC plays. Not your microphone</td><td>tourne.systemSound</td></tr>
+  <tr><td>displayMode</td><td>Changes a screen's resolution or refresh rate. Nothing else about your screens, and it can't see what's on them</td><td>tourne.setDisplayMode</td></tr>
+  <tr><td>barButtons</td><td>Presses other plugins' buttons on the bar, as a click of yours would. It can't press anything outside the bar</td><td>tourne.barClick</td></tr>
+  <tr><td>barRead</td><td>Reads what other plugins show on the bar: their text, icon and tip. It can't press them with this</td><td>tourne.barItems</td></tr>
+  <tr><td>keyPresses</td><td>Hears that a key or mouse button was pressed, to play a sound or move with your typing. It is never told which key, letter or number, so it can't read what you type: not a keylogger</td><td>tourne.keyEvents</td></tr>
+  <tr><td>games</td><td>Lists the games you have in Steam and the Epic Games Launcher, and starts them through those. It can't start any other program this way</td><td>tourne.games, launchGame</td></tr>
+  <tr><td>logs</td><td>Reads Tourne Desktop's own logs, only while you have Logs to Notes on. It can't read any other file this way</td><td>tourne.logRead, logFiles</td></tr>
+  <tr><td>reads</td><td>Reads &lt;what&gt; (&lt;folders&gt;), without changing them. No other folder</td><td>say where, in plugin.toml (below)</td></tr>
+  <tr><td>deletes</td><td>Moves &lt;what&gt; to the Recycle Bin, where you can put them back (&lt;folders&gt;). No other folder, and never past the Recycle Bin</td><td>tourne.trash, and say where in plugin.toml (below)</td></tr>
 </table>
+<p><b>Running programs:</b> a community plugin can't run any program yet (<code>noctalia.runAsync</code>, <code>runStream</code>, <code>runInTerminal</code>, <code>tourne.launch</code>). The bot refuses a share that does, because it wouldn't work. Our own built-in plugins can; community ones will when Tourne Desktop allows it safely.</p>
+<p><b>Folder settings:</b> a community plugin can't change its own folder-type setting, and that setting's default in plugin.toml opens no folder: it only counts once the person picks a folder in Studio. Until then the plugin writes only in its own data folder, so make sure it works that way first.</p>
 <p>Reading or binning files outside its own folder must be declared, with the folders:</p>
 <pre>[[need]]
 type = "reads"                    # or "deletes" (to the Recycle Bin)
@@ -173,14 +183,15 @@ paths = ["%APPDATA%\\SomeProgram\\settings.json"]</pre>
 <p>The bot refuses these, and I won't list them:</p>
 <ul>
   <li>Hold programs, other scripts or archives (only Luau, TOML, JSON, text, pictures, sounds and fonts), even renamed.</li>
-  <li>Start PowerShell, cmd, a script engine or a system tool (reg, schtasks, certutil and the like).</li>
+  <li>Run any program (not yet allowed for community plugins), and never PowerShell, cmd, a script engine or a system tool (reg, schtasks, certutil and the like).</li>
+  <li>Keep the starter's <code>your-github-name/</code> in its id.</li>
   <li>Build code or command lines at run time that can't be read first (<code>loadstring</code>, commands put together from pieces).</li>
   <li>Name places where passwords, tokens, cookies or keys are kept, or places that start programs with Windows.</li>
   <li>Download programs, or send things to a Discord webhook.</li>
   <li>Use Linux-only programs or paths (they don't work on Windows anyway).</li>
   <li>Be different from the repo at the commit you shared, by even one byte.</li>
 </ul>
-<p>Things the bot points out to me to look at closely: every site it reaches, programs people install themselves, long encoded text, bare internet addresses, words about secrets and paths in people's own folders. None of those is wrong by itself; I read why it's there.</p>
+<p>Things the bot points out to me to look at closely: every site it reaches, long encoded text, bare internet addresses, words about secrets and paths in people's own folders. None of those is wrong by itself; I read why it's there.</p>
 
 <h2>AFTER IT'S LISTED</h2>
 <p>People install it from Studio's Community tab (with Browse community extensions online turned on there, which is off until they turn it on). Studio downloads the files from your repo at the shared commit and checks every one against the list before it installs. If something is wrong with a listed extension, I take it off the list, and Studio turns it off wherever it's installed and says why.</p>

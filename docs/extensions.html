@@ -55,24 +55,38 @@ pixelWord(document.getElementById('word'), 'EXTENSIONS');
 const REPO = 'USER-TOURNE/Tourne-Style';
 // What each need means, said as Studio says it before install (Tourne Desktop's plugins.cpp).
 const NEED_WORDS = {
-  internet: 'Connects to the internet', program: 'Runs a program you install yourself', open: 'Opens links and files in their usual apps',
-  files: 'Saves files in its own folder (or a folder you choose in its settings)', clipboardRead: 'Reads the clipboard',
-  clipboardWrite: 'Copies to the clipboard', notify: 'Shows notifications', systemInfo: 'Reads CPU, memory and disk use',
-  wallpaper: 'Reads your wallpaper and may change it', sound: 'Plays sounds', processes: 'Ends programs you pick in it',
-  power: 'Changes power mode, plan and turbo, and can lock, sleep or shut down',
-  systemSound: 'Records the sound your PC plays, while you record with it', microphone: 'Records from your microphone, only while you record with it',
-  reads: 'Reads another program\'s files, without changing them', deletes: 'Moves files to the Recycle Bin when you ask it to',
-  screen: 'Takes pictures of your screen when you pick a region, window or colour in it',
+ "internet": "Connects to the internet, only to: <hosts>. Any other address is refused",
+ "program": "Runs a program you install yourself: <name>. It can't run any other program, and what it starts ends when Tourne Desktop does",
+ "open": "Opens web links in your browser, files from its own folders (or one you drop on it) in their usual apps, and Windows' snipping tool. It can't open any other file or program",
+ "files": "Saves files in its own data folder, or a folder you set in its settings. It can't write anywhere else, and never in Windows' or programs' folders",
+ "clipboardRead": "Reads what's on the clipboard when it asks: whatever you last copied, which can be a password",
+ "clipboardWrite": "Puts text or files on the clipboard. It can't read the clipboard with this",
+ "notify": "Shows notifications. Nothing else",
+ "systemInfo": "Reads CPU, memory, disk, graphics card and battery use, your network adapters with their addresses, and which programs are running with the command each was started by. It can't read their windows, files or memory",
+ "wallpaper": "Reads your wallpaper and your wallpaper folder, and may change the wallpaper. No other pictures",
+ "sound": "Plays sounds. It can't record with this",
+ "processes": "Can end other running programs. Never Windows' own parts, Tourne Desktop or Windhawk",
+ "power": "Changes power mode, plan and turbo, keeps the PC awake, and can lock, sleep, sign out, restart or shut down",
+ "systemSound": "Can record the sound your PC plays. Not your microphone",
+ "microphone": "Can record from your microphone into a new sound file in its own folders. It can't send it anywhere unless it also connects to the internet (listed here when it does)",
+ "reads": "Reads <what> (<folders>), without changing them. No other folder",
+ "deletes": "Moves <what> to the Recycle Bin, where you can put them back (<folders>). No other folder, and never past the Recycle Bin",
+ "screen": "Takes a picture of your screen, or reads a colour from it, through a picker you see open: you choose the region, window or screen, and Esc cancels. Not in the background",
+ "displayMode": "Changes a screen's resolution or refresh rate. Nothing else about your screens, and it can't see what's on them",
+ "barButtons": "Presses other plugins' buttons on the bar, as a click of yours would. It can't press anything outside the bar",
+ "barRead": "Reads what other plugins show on the bar: their text, icon and tip. It can't press them with this",
+ "keyPresses": "Hears that a key or mouse button was pressed, to play a sound or move with your typing. It is never told which key, letter or number, so it can't read what you type: not a keylogger",
+ "games": "Lists the games you have in Steam and the Epic Games Launcher, and starts them through those. It can't start any other program this way",
+ "logs": "Reads Tourne Desktop's own logs, only while you have Logs to Notes on. It can't read any other file this way"
 };
 const SURFACE = { widget: 'Bar', panel: 'Panel', desktop_widget: 'Desktop', service: 'Background', launcher_provider: 'Launcher' };
 const toast = t => { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2600); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-function needLine(n) {
-  let w = NEED_WORDS[n.kind] || n.kind;
-  if (n.kind === 'internet' && n.hosts && n.hosts.length) w += ': ' + n.hosts.join(', ');
-  if (n.label) w += ' (' + n.label + ')';
-  if (n.paths && n.paths.length) w += ': ' + n.paths.join(', ');
-  return w;
+function needLine(n) {  // (the same words Studio asks with at install, placeholders filled from the listing)
+  return (NEED_WORDS[n.kind] || n.kind)
+    .replace('<hosts>', (n.hosts && n.hosts.length) ? n.hosts.join(', ') : 'the address you set in its settings')
+    .replace('<name>', n.label || 'a program').replace('<what>', n.label || 'files')
+    .replace('<folders>', (n.paths && n.paths.length) ? n.paths.join(', ') : 'no folder given');
 }
 let all = [], kind = '';
 function card(e) {
@@ -85,7 +99,7 @@ function card(e) {
       <div class="name">${esc(e.name)}</div>
       <div class="by">by ${esc(e.author || e.maker)} &middot; <a href="https://github.com/${esc(e.maker || e.id.split('/')[0])}">@${esc(e.maker || e.id.split('/')[0])}</a></div>
       <div class="about">${esc(e.description)}</div>
-      ${e.update && e.update.from ? `<div class="update">Updated from ${esc(e.update.from)}${e.update.newNeeds && e.update.newNeeds.length ? '; it now also needs: ' + esc(e.update.newNeeds.map(k => NEED_WORDS[k] || k).join('; ')) + ' (Studio asks again)' : ''}</div>` : ''}
+      ${e.update && e.update.from ? `<div class="update">Updated from ${esc(e.update.from)}${e.update.newNeeds && e.update.newNeeds.length ? '; it now also needs: ' + esc(e.update.newNeeds.map(k => needLine({ kind: k })).join('; ')) + ' (Studio asks again)' : ''}</div>` : ''}
       <div class="meta">${surfaces.length ? 'Shows on: ' + esc(surfaces.join(', ')) + ' &middot; ' : ''}${esc(e.license || 'no licence given')} &middot; ${(e.files || []).length} files &middot; listed ${esc(e.added || '')}</div>
       <ul class="needs">${needs.length ? needs.map(n => `<li>${esc(n)}</li>`).join('') : `<li class="none">${e.kind === 'look' ? 'Needs nothing: a look only changes Tourne settings' : 'Needs nothing beyond its own button and panel'}</li>`}</ul>
       <div class="tags">${(e.tags || []).map(t => `<span>${esc(t)}</span>`).join('')}</div>

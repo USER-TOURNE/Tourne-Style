@@ -48,10 +48,10 @@ NEVER_RUN = {"powershell", "pwsh", "cmd", "wscript", "cscript", "mshta", "rundll
              "takeown", "bash", "sh", "python", "py", "node", "curl.exe"}
 
 # What each call needs: the runtime refuses it unless the person agreed to that need when they installed.
-NEEDS = [
+NEEDS = [  # (the same calls as tourne.d.luau's "needs:" lines, made from the runtime's own tables)
     ("internet", r"noctalia\.(http|httpStream|download)\b"),
     ("files", r"noctalia\.(writeFile|removeFile|renameFile|mkdirAll|download)\b"),
-    ("clipboardRead", r"noctalia\.clipboardText\b|tourne\.saveClipboardImage\b"),
+    ("clipboardRead", r"noctalia\.(clipboardText|saveClipboardImage)\b"),
     ("clipboardWrite", r"noctalia\.copyToClipboard\b"),
     ("notify", r"noctalia\.(notify|notifyError)\b"),
     ("systemInfo", r"noctalia\.(systemStats|diskStats|cpuCores|diskMounts)\b|tourne\.(battery|gpus|networkInterfaces|processInfo|processes|focusProcess)\b"),
@@ -63,19 +63,48 @@ NEEDS = [
     ("microphone", r"tourne\.voiceStart\b"),
     ("screen", r"tourne\.screenPick\b"),
     ("deletes", r"tourne\.trash\b"),
+    ("displayMode", r"tourne\.setDisplayMode\b"),
+    ("barButtons", r"tourne\.barClick\b"),
+    ("barRead", r"tourne\.barItems\b"),
+    ("keyPresses", r"tourne\.keyEvents\b"),
+    ("games", r"tourne\.(games|launchGame)\b"),
+    ("logs", r"tourne\.(logRead|logFiles)\b"),
 ]
-NEED_WORDS = {  # (said as Studio says them before install, desktop/host/plugins.cpp PluginNeedsList)
-    "internet": "Connects to the internet", "program": "Runs a program you install yourself", "open": "Opens links and files in their usual apps",
-    "files": "Saves files in its own folder (or a folder you choose in its settings)", "clipboardRead": "Reads the clipboard",
-    "clipboardWrite": "Copies to the clipboard", "notify": "Shows notifications", "systemInfo": "Reads CPU, memory and disk use",
-    "wallpaper": "Reads your wallpaper and may change it", "sound": "Plays sounds", "processes": "Ends programs you pick in it",
-    "power": "Changes power mode, plan and turbo, and can lock, sleep or shut down",
-    "systemSound": "Records the sound your PC plays, while you record with it",
-    "microphone": "Records from your microphone, only while you record with it",
-    "reads": "Reads another program's files, without changing them",
-    "deletes": "Moves files to the Recycle Bin when you ask it to",
-    "screen": "Takes pictures of your screen when you pick a region, window or colour in it",
+# What each need lets it do and what it can't, word for word as Studio asks at install (desktop/host/plugins.cpp).
+NEED_WORDS = {
+    "internet": "Connects to the internet, only to: <hosts>. Any other address is refused",
+    "program": "Runs a program you install yourself: <name>. It can't run any other program, and what it starts ends when Tourne Desktop does",
+    "open": "Opens web links in your browser, files from its own folders (or one you drop on it) in their usual apps, and Windows' snipping tool. It can't open any other file or program",
+    "files": "Saves files in its own data folder, or a folder you set in its settings. It can't write anywhere else, and never in Windows' or programs' folders",
+    "clipboardRead": "Reads what's on the clipboard when it asks: whatever you last copied, which can be a password",
+    "clipboardWrite": "Puts text or files on the clipboard. It can't read the clipboard with this",
+    "notify": "Shows notifications. Nothing else",
+    "systemInfo": "Reads CPU, memory, disk, graphics card and battery use, your network adapters with their addresses, and which programs are running with the command each was started by. It can't read their windows, files or memory",
+    "wallpaper": "Reads your wallpaper and your wallpaper folder, and may change the wallpaper. No other pictures",
+    "sound": "Plays sounds. It can't record with this",
+    "processes": "Can end other running programs. Never Windows' own parts, Tourne Desktop or Windhawk",
+    "power": "Changes power mode, plan and turbo, keeps the PC awake, and can lock, sleep, sign out, restart or shut down",
+    "systemSound": "Can record the sound your PC plays. Not your microphone",
+    "microphone": "Can record from your microphone into a new sound file in its own folders. It can't send it anywhere unless it also connects to the internet (listed here when it does)",
+    "reads": "Reads <what> (<folders>), without changing them. No other folder",
+    "deletes": "Moves <what> to the Recycle Bin, where you can put them back (<folders>). No other folder, and never past the Recycle Bin",
+    "screen": "Takes a picture of your screen, or reads a colour from it, through a picker you see open: you choose the region, window or screen, and Esc cancels. Not in the background",
+    "displayMode": "Changes a screen's resolution or refresh rate. Nothing else about your screens, and it can't see what's on them",
+    "barButtons": "Presses other plugins' buttons on the bar, as a click of yours would. It can't press anything outside the bar",
+    "barRead": "Reads what other plugins show on the bar: their text, icon and tip. It can't press them with this",
+    "keyPresses": "Hears that a key or mouse button was pressed, to play a sound or move with your typing. It is never told which key, letter or number, so it can't read what you type: not a keylogger",
+    "games": "Lists the games you have in Steam and the Epic Games Launcher, and starts them through those. It can't start any other program this way",
+    "logs": "Reads Tourne Desktop's own logs, only while you have Logs to Notes on. It can't read any other file this way",
 }
+
+
+def need_line(n):
+    """One need as Studio says it: the placeholders filled from the listing."""
+    w = NEED_WORDS.get(n["kind"], n["kind"])
+    hosts = ", ".join(n.get("hosts") or []) or "the address you set in its settings"
+    return (w.replace("<hosts>", hosts).replace("<name>", n.get("label") or "a program")
+             .replace("<what>", n.get("label") or "files").replace("<folders>", ", ".join(n.get("paths") or []) or "no folder given"))
+
 
 # Things in code that are never all right ("refused") and things I should look at closely ("look").
 REFUSED_PATTERNS = [
@@ -98,6 +127,13 @@ LOOK_PATTERNS = [
 ]
 
 
+def vkey(v):
+    try:
+        return tuple(int(x) for x in str(v).split("."))
+    except ValueError:
+        return (0,)
+
+
 def fail(msg):
     raise Exception(msg)
 
@@ -118,7 +154,8 @@ def read_issue(body):
     repo = f"{m.group(1)}/{m.group(2)}" if m else repo
     zips = re.findall(r"https://github\.com/(?:user-attachments/files/\d+/[^\s)\]\"']+\.zip|[A-Za-z0-9-]+/[A-Za-z0-9._-]+/files/\d+/[^\s)\]\"']+\.zip)", body)
     return {"repo": repo, "repo_ok": bool(m), "commit": field(body, "commit").lower(), "folder": field(body, "folder").strip("/"),
-            "zip": zips[0] if zips else "", "about": field(body, "about")[:200]}
+            "zip": zips[0] if zips else "", "about": field(body, "about")[:200],
+            "update": int(m2.group(1)) if (m2 := re.search(r"(?i)this is an update to issue #(\d+)", body)) else 0}
 
 
 def get(url, limit):
@@ -316,7 +353,9 @@ def inspect(files, login):
             ent = e.get("entry")
             if ent and ent.replace("\\", "/") not in files:
                 refused.append(f"`plugin.toml` names `{ent}`, which isn't in the folder")
-        code = "\n".join(strip_comments(files[p].decode("utf-8", "replace")) for p in files if p.lower().endswith(".luau"))
+        # (a *.d.luau is a types file for the editor, never run: not counted as code)
+        code = "\n".join(strip_comments(files[p].decode("utf-8", "replace")) for p in files
+                         if p.lower().endswith(".luau") and not p.lower().endswith(".d.luau"))
         text_blobs = [code]
         # Linux-only (as the built-in index leaves out)
         for pat, why in [(r"noctalia\.(processMatches|flatpakAppInstalled|portalAvailable)", "asks Linux for {0}"),
@@ -339,10 +378,12 @@ def inspect(files, login):
                 if k == "internet":
                     n["hosts"] = sorted({h.lower() for h in re.findall(r"https?://([A-Za-z0-9.-]+\.[A-Za-z]{2,})", code)})
                 needs.append(n)
-        if any(p in ANSWERED and p != "sleep" and p != "true" for p in progs) or re.search(r"noctalia\.openPath\b", code):
+        if any(p in ANSWERED and p != "sleep" and p != "true" for p in progs) or re.search(r"noctalia\.openPath\b|tourne\.snip\b", code):
             needs.append({"kind": "open"})
         if others:
             needs.append({"kind": "program", "label": ", ".join(ON_WINDOWS.get(p, p) for p in others)})
+            refused.append("it runs " + ", ".join(f"`{p}`" for p in others) + ": a community plugin can't run any program yet "
+                           "(Tourne Desktop doesn't allow it for community plugins), so it wouldn't work")
             unknown = [p for p in others if p not in ON_WINDOWS]
             if unknown:
                 look.append("it runs programs the person installs themselves: " + ", ".join(f"`{p}`" for p in unknown) + ". Check each is what it says.")
@@ -363,11 +404,13 @@ def inspect(files, login):
             look.append("it reaches: " + ", ".join(f"`{h}`" for h in hosts))
         elif any(n["kind"] == "internet" for n in needs):
             look.append("it goes online to an address it doesn't name in its code (a setting, or built at run time)")
+    if raw_id.lower().startswith("your-github-name/"):
+        refused.append("its id still starts with `your-github-name/`: put your own GitHub name there")
     # id: always the maker's GitHub name first, so no one can share under someone else's name
     name_part = raw_id.split("/")[-1].strip().lower()
     if not re.match(r"^[a-z0-9][a-z0-9._-]{1,48}$", name_part or ""):
         refused.append(f"its id (`{raw_id or 'none'}`) must be short: letters, numbers, dots, dashes")
-    if "/" in raw_id and raw_id.split("/")[0].lower() != login.lower():
+    if "/" in raw_id and raw_id.split("/")[0].lower() not in (login.lower(), "your-github-name"):
         refused.append(f"its id starts with `{raw_id.split('/')[0]}/`, but it's shared by `{login}`: use `{login.lower()}/{name_part}`")
     entry["id"] = f"{login.lower()}/{name_part}"
     for key in ("name", "version", "description", "license"):
@@ -458,6 +501,19 @@ def review(body, login):
         refused.append("the virus scan (ClamAV) flagged: " + hits.replace("\n", "; "))
     notes.append("Virus scan (ClamAV): " + ("nothing found." if scanned == "clean" else "flagged, see above." if scanned else "didn't run this time."))
     entry = r["entry"]
+    if entry and i["update"]:
+        # Studio's Share sends "This is an update to issue #N." for an update: it must be the same maker's same extension, newer.
+        old = next((x for x in load_index().get("extensions", []) if x.get("issue") == i["update"]), None)
+        if not old:
+            notes.append(f"It says it updates #{i['update']}, which isn't on the list, so I read it as a new share.")
+        elif old.get("maker", "").lower() != login.lower() or old["id"] != entry.get("id"):
+            refused.append(f"it says it updates #{i['update']} (`{old['id']}`), but it is `{entry.get('id')}` shared by `{login}`: an update must be the same extension from the same maker")
+        elif vkey(entry.get("version", "")) <= vkey(old.get("version", "")):
+            refused.append(f"it updates {old['name']} {old.get('version')}, so its version must be higher than {old.get('version')}")
+        else:
+            gained = sorted({n["kind"] for n in entry.get("needs", [])} - {n["kind"] for n in old.get("needs", [])})
+            notes.append(f"An update to {old['name']} {old.get('version')} (#{i['update']})." +
+                         (" It needs more than before: " + "; ".join(need_line({"kind": k}) for k in gained) + ". Studio asks again before it updates." if gained else ""))
     if entry:
         entry.update(repo=i["repo"], rev=i["commit"], path=i["folder"],
                      files=[{"path": p, "sha256": rp_h[p], "size": len(rp[p])} for p in sorted(rp)],
@@ -480,17 +536,7 @@ def save_index(ix):
 
 
 def needs_text(e):
-    out = []
-    for n in e.get("needs", []):
-        w = NEED_WORDS.get(n["kind"], n["kind"])
-        if n["kind"] == "internet" and n.get("hosts"):
-            w += ": " + ", ".join(n["hosts"])
-        if n.get("label"):
-            w += f" ({n['label']})"
-        if n.get("paths"):
-            w += ": " + ", ".join(n["paths"])
-        out.append(w)
-    return out
+    return [need_line(n) for n in e.get("needs", [])]
 
 
 def comment(r, final=False):
@@ -506,7 +552,7 @@ def comment(r, final=False):
         if e.get("entries"):
             lines.append("Shows in: " + ", ".join(e["entries"]))
         nt = needs_text(e)
-        lines.append("What it needs (Studio asks before install): " + ("; ".join(nt) if nt else ("nothing: a look only changes Tourne settings" if e.get("kind") == "look" else "nothing beyond its own widgets and panel")))
+        lines.append("What it needs (Studio asks before install):" + ("".join("\n- " + x for x in nt) if nt else " " +  ("nothing: a look only changes Tourne settings" if e.get("kind") == "look" else "nothing beyond its own widgets and panel")))
         if e.get("files"):
             lines.append(f"Files: {len(e['files'])}, pinned to `{e['rev'][:10]}` of [{e['repo']}](https://github.com/{e['repo']}/tree/{e['rev']}/{e.get('path', '')})")
     if r["refused"]:
