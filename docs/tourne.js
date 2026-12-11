@@ -6,6 +6,8 @@ const PIXEL_FONT = {
   N: ['10001','11001','10101','10011','10001','10001','10001'], O: ['01110','10001','10001','10001','10001','10001','01110'],
   P: ['11110','10001','10001','11110','10000','10000','10000'], R: ['11110','10001','10001','11110','10100','10010','10001'],
   S: ['01111','10000','10000','01110','00001','00001','11110'],
+  X: ['10001','10001','01010','00100','01010','10001','10001'], M: ['10001','11011','10101','10101','10001','10001','10001'],
+  D: ['11110','10001','10001','10001','10001','10001','11110'],
   T: ['11111','00100','00100','00100','00100','00100','00100'], U: ['10001','10001','10001','10001','10001','10001','01110'], Y: ['10001','10001','01010','00100','00100','00100','00100'],
 };
 function pixelWord(svg, word) {
@@ -94,11 +96,24 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 // Tourne'Table on this PC: when its "Styles page can send me styles" row is on, it answers on 127.0.0.1 only, and
 // only to this site. Nothing is ever applied from here: the Table asks first, takes a full backup, then opens its
 // own "Set up this style for your screen" placer. Off (the default) or not running: nothing answers.
+// Inside Tourne Desktop's Studio (?embed=studio, its WebView2 pane): no header or footer, and the buttons talk to
+// Studio through WebView2's own message channel, never a port. Studio asks before anything changes, as always.
+const STUDIO_EMBED = /[?&]embed=studio\b/.test(location.search);
+const STUDIO_HOST = STUDIO_EMBED && window.chrome && window.chrome.webview ? window.chrome.webview : null;
+if (STUDIO_EMBED) document.documentElement.classList.add('studio');
+function studioSend(...lines) { if (!STUDIO_HOST) return false; STUDIO_HOST.postMessage(lines.join('\n')); return true; }
+if (STUDIO_HOST) document.addEventListener('click', e => {  // (links off this site open in the default browser)
+  const a = e.target.closest && e.target.closest('a[href]');
+  if (!a || a.target === '_self') return;
+  const u = new URL(a.href, location.href);
+  if (u.protocol === 'https:' && u.host !== location.host) { e.preventDefault(); studioSend('open', u.href); }
+}, true);
 const TABLE_PORT = 47613, TABLE_URL = `http://127.0.0.1:${TABLE_PORT}/tourne-table/`;
 let tableHello = null;
 function tableAsk() {
   // (inside the Table's own Style Editor there's nothing to ask: it hosts the page)
   if (/[?&]embed=table\b/.test(location.search)) return Promise.resolve(null);
+  if (STUDIO_HOST) return Promise.resolve({ app: 'desktop', via: 'studio' });
   if (!tableHello) tableHello = (async () => {
     try {
       const ctl = new AbortController(); setTimeout(() => ctl.abort(), 10000);
@@ -112,6 +127,7 @@ function tableAsk() {
   return asked;
 }
 async function tableSend(what, text) {
+  if (STUDIO_HOST) return studioSend(what, text);
   try {
     const r = await fetch(TABLE_URL + what, { method: 'POST', body: text, headers: { 'Content-Type': 'text/plain' }, cache: 'no-store' });
     return r.ok;

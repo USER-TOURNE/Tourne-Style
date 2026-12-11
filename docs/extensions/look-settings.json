@@ -1,0 +1,1670 @@
+{
+"from": "Tourne Desktop's Studio, settings as of 2026-11-28",
+"rule": "what extension.json may set (ExtensionMaySet)",
+"settings": [
+{
+"key": "glass.bar",
+"kind": "switch",
+"name": "The taskbar in glass",
+"default": "0",
+"options": "",
+"description": "The bar's background becomes the glass, with the bar's colouring (if any) tinting it. With segments, each segment."
+},
+{
+"key": "glass.barClear",
+"kind": "slider",
+"name": "Taskbar glass clearness (%)",
+"default": "62",
+"options": "",
+"description": "How much of the glass shows through the bar's segments, over the menus' ground: 100 all glass, 0 the solid ground. The menus use 38."
+},
+{
+"key": "glass.behind",
+"kind": "choice",
+"name": "Behind the glass",
+"default": "wallpaper",
+"options": "live|wallpaper",
+"description": "Live: the windows behind it, as they change (recordings then read the screen with Windows Graphics Capture, so the glass is in them). Wallpaper: only your wallpaper, the lightest."
+},
+{
+"key": "glass.behindLiving",
+"kind": "switch",
+"name": "Glass follows the living wallpaper",
+"default": "0",
+"options": "",
+"description": "With a living wallpaper on: glass, menu glass and the blur are made from a still of it, not from Windows' picture under it. A still: taken when a living wallpaper starts or changes, and each time the glass's picture is made (the wallpaper, the screens or a setting changing), never every frame."
+},
+{
+"key": "glass.bevel",
+"kind": "slider",
+"name": "Bevel",
+"default": "18",
+"options": "",
+"description": "How far in from the edge the glass curves (pixels)."
+},
+{
+"key": "glass.blur",
+"kind": "slider",
+"name": "Blur",
+"default": "4",
+"options": "",
+"description": "How soft the wallpaper behind is (pixels)."
+},
+{
+"key": "glass.blurAmbient",
+"kind": "slider",
+"name": "Blur ambient light (%)",
+"default": "35",
+"options": "",
+"description": "What's behind a blurred tooltip, menu, flyout, pop-up or panel glowing softly through its middle, as the viewer's ambient light: 0 off. The viewer uses 35."
+},
+{
+"key": "glass.blurSoftness",
+"kind": "slider",
+"name": "Blur softness",
+"default": "60",
+"options": "",
+"description": "How far the wallpaper under a blurred menu or tooltip is spread: 0 about as soft as Windows' own blur, where big shapes in it (a beam, a skyline) still show through as bands; higher melts them into an even wash."
+},
+{
+"key": "glass.blurTint",
+"kind": "slider",
+"name": "Blur colour (%)",
+"default": "25",
+"options": "",
+"description": "How much of the ground colour lies over the blur: 0 only the blur, 100 the solid ground. The viewer's Glass uses 25."
+},
+{
+"key": "glass.brightness",
+"kind": "slider",
+"name": "Brightness",
+"default": "0",
+"options": "",
+"description": "Of what's behind: below 0 darker, above lighter."
+},
+{
+"key": "glass.call",
+"kind": "switch",
+"name": "Call panel in glass",
+"default": "0",
+"options": "",
+"description": "The phone call panel (a call through this PC) with the glass through its ground inside the frame. Pop-ups blurred gives it the blur instead, Glass on or off."
+},
+{
+"key": "glass.clickGlow",
+"kind": "switch",
+"name": "Glow on focus",
+"default": "1",
+"options": "",
+"description": "A rim glows for a moment when its window comes to the front."
+},
+{
+"key": "glass.deskName",
+"kind": "switch",
+"name": "Desktop's name in glass",
+"default": "0",
+"options": "",
+"description": "The card with the desktop's name, with the glass through its ground."
+},
+{
+"key": "glass.edgeGlow",
+"kind": "slider",
+"name": "Edge glow",
+"default": "40",
+"options": "",
+"description": "Light caught along the rim."
+},
+{
+"key": "glass.effect",
+"kind": "choice",
+"name": "Effect",
+"default": "none",
+"options": "none|crt|vhs|grain|chroma|pixelate|dither|halftone|glitch|vignette|duotone|bloom|invert|dark",
+"description": "A shader over the glass, after its own: CRT scanlines, VHS, film grain, pixelate, dither and more. VHS, grain and glitch move, so they cost a little while they show."
+},
+{
+"key": "glass.effectAmount",
+"kind": "slider",
+"name": "Effect strength",
+"default": "60",
+"options": "",
+"description": "0 to 100."
+},
+{
+"key": "glass.enabled",
+"kind": "switch",
+"name": "Glass on",
+"default": "0",
+"options": "",
+"description": "The Studio's own glass, rims and app glass below. The test window works with it off, to try a look."
+},
+{
+"key": "glass.explorerGround",
+"kind": "slider",
+"name": "Explorer and file dialogs on our glass (ground opacity %)",
+"default": "100",
+"options": "",
+"description": "Explorer's ground (the file list, the navigation pane, the panes and the bars) over this glass, as the menus and flyouts have it: 100 Explorer as it is, lower lets more glass through, 0 the glass alone. Needs the suite's Explorer Colours part; once set here it wins over that part's own row. The file list takes a change when a folder opens."
+},
+{
+"key": "glass.explorerGroundColor",
+"kind": "colour",
+"name": "Explorer's ground colour over the glass",
+"default": "",
+"options": "",
+"description": "Empty keeps the colour Explorer fills its ground with."
+},
+{
+"key": "glass.flyoutsBlur",
+"kind": "switch",
+"name": "Flyouts blurred",
+"default": "0",
+"options": "",
+"description": "The same blur behind the flyouts: volume, brightness and the other tray flyouts, the clock and notification centre, quick settings, hidden icons, the pager and its previews. Works with Glass on or off; off, they keep their glass or plain ground."
+},
+{
+"key": "glass.fringe",
+"kind": "slider",
+"name": "Rainbow fringe",
+"default": "30",
+"options": "",
+"description": "Colours split apart where the edge bends, like a prism."
+},
+{
+"key": "glass.grain",
+"kind": "slider",
+"name": "Grain",
+"default": "0",
+"options": "",
+"description": "A still grain in our blurred glass (menus, tooltips, flyouts, pop-ups and panels in Tourne Desktop, and what takes their glass, as the Viewer's main page): 0 none."
+},
+{
+"key": "glass.grainPlace",
+"kind": "choice",
+"name": "Grain sits",
+"default": "top",
+"options": "top|under",
+"description": "On top: over the glass's colour, crisp. Underneath: on the blurred wallpaper, under the colour, which softens it."
+},
+{
+"key": "glass.grainSize",
+"kind": "slider",
+"name": "Grain size (px)",
+"default": "1",
+"options": "",
+"description": "Each grain a square this many pixels across."
+},
+{
+"key": "glass.highlight",
+"kind": "slider",
+"name": "Highlight",
+"default": "60",
+"options": "",
+"description": "Light from above on the top edge, and a thin bright line round it."
+},
+{
+"key": "glass.keystrokes",
+"kind": "switch",
+"name": "Keystrokes' card in glass",
+"default": "0",
+"options": "",
+"description": "Keystrokes' Card look, with the glass through its ground inside the frame."
+},
+{
+"key": "glass.lens",
+"kind": "slider",
+"name": "Lens",
+"default": "20",
+"options": "",
+"description": "The middle magnified, like a dome."
+},
+{
+"key": "glass.look",
+"kind": "choice",
+"name": "Look",
+"default": "clear",
+"options": "clear|liquid|frosted|aero|smoke|prism|oil",
+"description": "A starting point for every setting below. Choosing one puts back the ones you changed."
+},
+{
+"key": "glass.menuScreenEdge",
+"kind": "switch",
+"name": "Menu glass edge along the screens' outer edge",
+"default": "1",
+"options": "",
+"description": "On (as before): menus touching the outer edge of your screens (the top above all) show a brighter, bent strip of the glass's edge there. Off: menus are the same flat glass everywhere."
+},
+{
+"key": "glass.menus",
+"kind": "switch",
+"name": "Menus in glass",
+"default": "1",
+"options": "",
+"description": "Tourne's menus (the bar's, the Start menu's, and Tourne Menus' in File Explorer and other programs) with the glass through their ground inside the frame."
+},
+{
+"key": "glass.menusBlur",
+"kind": "switch",
+"name": "Menus blurred",
+"default": "0",
+"options": "",
+"description": "The same blur behind every menu: Tourne's own (the bar's, the Start menu's, the panels' and the viewer's), and through Tourne Menus, Explorer's and every other program's."
+},
+{
+"key": "glass.oilFilm",
+"kind": "slider",
+"name": "Oil film",
+"default": "0",
+"options": "",
+"description": "Slow swirls of rainbow colour, like oil on water. It moves, so it costs a little while it shows; it rests a few seconds after things stop changing."
+},
+{
+"key": "glass.pager",
+"kind": "switch",
+"name": "The pager's previews in glass",
+"default": "0",
+"options": "",
+"description": "A desktop's preview (pointing at a pager mark) on glass, its ground and wallpaper tinting it at the preview opacity (Taskbar > Desktops pager look)."
+},
+{
+"key": "glass.panelsBlur",
+"kind": "switch",
+"name": "Panels blurred",
+"default": "0",
+"options": "",
+"description": "The same blur behind panels: plugin panels, the sound picker, the launcher, the colour picker and Studio's own window."
+},
+{
+"key": "glass.panelsFields",
+"kind": "switch",
+"name": "Panels' boxes in the same glass",
+"default": "1",
+"options": "",
+"description": "On: a panel's search box and text boxes (Notes' search and editor among them) show the same glass as the rest of the panel, docked or popped out. Off: as before, the search box in Start's darker box and the text boxes solid."
+},
+{
+"key": "glass.popupsBlur",
+"kind": "switch",
+"name": "Pop-ups blurred",
+"default": "0",
+"options": "",
+"description": "The same blur behind pop-ups: notification pop-ups, Capture's toasts, the record bar, the recording pill, its tooltip and the dot."
+},
+{
+"key": "glass.radius",
+"kind": "slider",
+"name": "Corners",
+"default": "18",
+"options": "",
+"description": "Corner roundness of glass panels (pixels)."
+},
+{
+"key": "glass.recording",
+"kind": "switch",
+"name": "Recording popups in glass",
+"default": "1",
+"options": "",
+"description": "Capture's record bar, the recording pill and its tooltip with the glass through their ground inside the frame, and the recording dot with the glass inside its square under its colour (at the dot's opacity). Left out of recordings, as they are."
+},
+{
+"key": "glass.refraction",
+"kind": "slider",
+"name": "Edge bend",
+"default": "55",
+"options": "",
+"description": "How much the glass bends what's behind it at its edges."
+},
+{
+"key": "glass.rims.on",
+"kind": "switch",
+"name": "Rim round the window in front",
+"default": "0",
+"options": "",
+"description": "Not on full-screen or maximised windows."
+},
+{
+"key": "glass.rims.radius",
+"kind": "slider",
+"name": "Window corners",
+"default": "8",
+"options": "",
+"description": "Windows 11 rounds windows by 8; 0 for square windows."
+},
+{
+"key": "glass.rims.width",
+"kind": "slider",
+"name": "Width",
+"default": "6",
+"options": "",
+"description": "Pixels at 100% scaling."
+},
+{
+"key": "glass.saturation",
+"kind": "slider",
+"name": "Saturation (%)",
+"default": "115",
+"options": "",
+"description": "Of what's behind: 100 leaves it, 0 is grey, above 100 is richer."
+},
+{
+"key": "glass.shadow",
+"kind": "slider",
+"name": "Shadow",
+"default": "45",
+"options": "",
+"description": "A soft shadow under glass panels."
+},
+{
+"key": "glass.start",
+"kind": "switch",
+"name": "The Start menu in glass",
+"default": "1",
+"options": "",
+"description": "Tourne's look: each Start menu card acrylic inside its frame (its ground and its raised depth)."
+},
+{
+"key": "glass.studio",
+"kind": "switch",
+"name": "The Studio in glass",
+"default": "1",
+"options": "",
+"description": "This window wears the glass too."
+},
+{
+"key": "glass.switcher",
+"kind": "switch",
+"name": "The switcher in glass",
+"default": "0",
+"options": "",
+"description": "Alt+Tab's list on glass, its ground colour tinting it at the switcher's background opacity."
+},
+{
+"key": "glass.tint",
+"kind": "colour",
+"name": "Tint",
+"default": "#FFFFFF",
+"options": "",
+"description": "The glass's own colour. A theme role (Accent, Ground) follows the theme."
+},
+{
+"key": "glass.tintAmount",
+"kind": "slider",
+"name": "Tint strength",
+"default": "6",
+"options": "",
+"description": "0 is clear, 100 is solid tint."
+},
+{
+"key": "glass.tooltips",
+"kind": "switch",
+"name": "Tooltips in glass",
+"default": "1",
+"options": "",
+"description": "Tourne's tooltips (in the menus' frame) with the glass through them inside their frame."
+},
+{
+"key": "glass.tooltipsBlur",
+"kind": "switch",
+"name": "Tooltips blurred",
+"default": "0",
+"options": "",
+"description": "Windows' own blur behind Tourne's tooltips, tinted with their ground colour, as the picture viewer's Glass background. In place of the glass above; works with Glass on or off."
+},
+{
+"key": "glass.yours.admin",
+"kind": "switch",
+"name": "Admin apps too",
+"default": "0",
+"options": "",
+"description": "Task Manager, Windhawk and other apps that run as administrator: Windows only lets a program with admin rights change their windows, so a small helper with admin rights puts the glass on them (for every app above). Turning it on asks Windows once, to set the helper up to start when you sign in."
+},
+{
+"key": "glass.yours.backdrop",
+"kind": "choice",
+"name": "Kind",
+"default": "mica",
+"options": "mica|acrylic|tabbed|frosted|tourne|none",
+"description": "Mica, Acrylic and Tabbed show where the app lets them; Frosted works in any app."
+},
+{
+"key": "glass.yours.opacity",
+"kind": "slider",
+"name": "Opacity (%)",
+"default": "100",
+"options": "",
+"description": "Below 100 the whole window is see-through, text too. Not used with Tourne glass (the suite's Ground opacity is)."
+},
+{
+"key": "glass.yours.programs",
+"kind": "pick",
+"name": "Programs",
+"default": "",
+"options": "",
+"description": "Add a running program, or find its file."
+},
+{
+"key": "identity.frame",
+"kind": "slider",
+"name": "Frame weight",
+"default": "0",
+"options": "",
+"description": "Drawn borders, in pixels. 0 leaves them as they are."
+},
+{
+"key": "identity.material",
+"kind": "choice",
+"name": "Material",
+"default": "inherit",
+"options": "inherit|none|blur|acrylic|mica",
+"description": "What shows through see-through parts."
+},
+{
+"key": "identity.motion",
+"kind": "choice",
+"name": "Motion",
+"default": "inherit",
+"options": "inherit|off|snap|smooth|lively",
+"description": "How things come and go: Off (at once), Snap (hard and short), Smooth or Lively."
+},
+{
+"key": "identity.opacity",
+"kind": "slider",
+"name": "Opacity",
+"default": "0",
+"options": "",
+"description": "How solid see-through parts are, in percent. 0 leaves them as they are."
+},
+{
+"key": "identity.shape",
+"kind": "choice",
+"name": "Shape",
+"default": "inherit",
+"options": "inherit|square|subtle|rounded|pill",
+"description": "Corners on the switcher, borders, glass and previews."
+},
+{
+"key": "identity.speed",
+"kind": "slider",
+"name": "Motion speed",
+"default": "100",
+"options": "",
+"description": "Percent: 100 as designed, 200 twice as fast."
+},
+{
+"key": "motion.bar",
+"kind": "pick",
+"name": "bar",
+"default": "",
+"options": "",
+"description": "Tourne's bar hiding and coming back: slide, fade, slidefade. Empty: as layers"
+},
+{
+"key": "motion.border",
+"kind": "pick",
+"name": "border",
+"default": "",
+"options": "",
+"description": "Border colours changing. Empty: as global"
+},
+{
+"key": "motion.borderangle",
+"kind": "pick",
+"name": "borderangle",
+"default": "",
+"options": "",
+"description": "A border's gradient turning: once, loop. Empty: as global"
+},
+{
+"key": "motion.cursorClick",
+"kind": "pick",
+"name": "cursorClick",
+"default": "",
+"options": "",
+"description": "The cursor clicked: its effect played in on a press and back out as it's let go (its own line only, a sixth of a second when unset)"
+},
+{
+"key": "motion.cursorHover",
+"kind": "pick",
+"name": "cursorHover",
+"default": "",
+"options": "",
+"description": "A cursor coming up: its own effect, for cursors that have one (its own line only, a fifth of a second when unset)"
+},
+{
+"key": "motion.enabled",
+"kind": "switch",
+"name": "Animations",
+"default": "1",
+"options": "",
+"description": "Off: everything that follows these lines moves at once."
+},
+{
+"key": "motion.fade",
+"kind": "pick",
+"name": "fade",
+"default": "",
+"options": "",
+"description": "Fades. Empty: as global"
+},
+{
+"key": "motion.fadeDim",
+"kind": "pick",
+"name": "fadeDim",
+"default": "",
+"options": "",
+"description": "Dimming inactive windows. Empty: as fade. Not used yet: Tourne doesn't dim inactive windows"
+},
+{
+"key": "motion.fadeDpms",
+"kind": "pick",
+"name": "fadeDpms",
+"default": "",
+"options": "",
+"description": "Screens turning off and on. Empty: as fade. Not used yet: Tourne doesn't turn screens off"
+},
+{
+"key": "motion.fadeGlow",
+"kind": "pick",
+"name": "fadeGlow",
+"default": "",
+"options": "",
+"description": "Glows, as the active window changes. Empty: as fade"
+},
+{
+"key": "motion.fadeIn",
+"kind": "pick",
+"name": "fadeIn",
+"default": "",
+"options": "",
+"description": "Fading in a window that opens. Empty: as fade. Other programs' windows: Windows' own animation, on or off (its speed is Windows')"
+},
+{
+"key": "motion.fadeLayers",
+"kind": "pick",
+"name": "fadeLayers",
+"default": "",
+"options": "",
+"description": "Fades on layers. Empty: as fade"
+},
+{
+"key": "motion.fadeLayersIn",
+"kind": "pick",
+"name": "fadeLayersIn",
+"default": "",
+"options": "",
+"description": "A layer fading in. Empty: as fadeLayers"
+},
+{
+"key": "motion.fadeLayersOut",
+"kind": "pick",
+"name": "fadeLayersOut",
+"default": "",
+"options": "",
+"description": "A layer fading out. Empty: as fadeLayers"
+},
+{
+"key": "motion.fadeOut",
+"kind": "pick",
+"name": "fadeOut",
+"default": "",
+"options": "",
+"description": "Fading out a window that closes. Empty: as fade. Other programs' windows close this way with Switcher > Slipstream > Closing windows set to Motion; off here turns Wake and Derez off too"
+},
+{
+"key": "motion.fadePopups",
+"kind": "pick",
+"name": "fadePopups",
+"default": "",
+"options": "",
+"description": "Fades on popups. Empty: as fade"
+},
+{
+"key": "motion.fadePopupsIn",
+"kind": "pick",
+"name": "fadePopupsIn",
+"default": "",
+"options": "",
+"description": "A popup fading in. Empty: as fadePopups"
+},
+{
+"key": "motion.fadePopupsOut",
+"kind": "pick",
+"name": "fadePopupsOut",
+"default": "",
+"options": "",
+"description": "A popup fading out. Empty: as fadePopups"
+},
+{
+"key": "motion.fadeShadow",
+"kind": "pick",
+"name": "fadeShadow",
+"default": "",
+"options": "",
+"description": "Shadows, as the active window changes. Empty: as fade"
+},
+{
+"key": "motion.fadeSwitch",
+"kind": "pick",
+"name": "fadeSwitch",
+"default": "",
+"options": "",
+"description": "The active window changing. Empty: as fade"
+},
+{
+"key": "motion.global",
+"kind": "pick",
+"name": "global",
+"default": "",
+"options": "",
+"description": "Everything, unless a leaf below says otherwise"
+},
+{
+"key": "motion.glowangle",
+"kind": "pick",
+"name": "glowangle",
+"default": "",
+"options": "",
+"description": "A glow's gradient turning: once, loop. Empty: as global"
+},
+{
+"key": "motion.hover",
+"kind": "pick",
+"name": "hover",
+"default": "",
+"options": "",
+"description": "Items under the pointer lighting up, their tint, pill and text slide (its own line only, an eighth of a second when unset)"
+},
+{
+"key": "motion.layers",
+"kind": "pick",
+"name": "layers",
+"default": "",
+"options": "",
+"description": "Bars, menus and overlays: slide, popin, fade. Empty: as global"
+},
+{
+"key": "motion.layersIn",
+"kind": "pick",
+"name": "layersIn",
+"default": "",
+"options": "",
+"description": "A layer opening. Empty: as layers"
+},
+{
+"key": "motion.layersOut",
+"kind": "pick",
+"name": "layersOut",
+"default": "",
+"options": "",
+"description": "A layer closing. Empty: as layers"
+},
+{
+"key": "motion.monitorAdded",
+"kind": "pick",
+"name": "monitorAdded",
+"default": "",
+"options": "",
+"description": "A screen being added. Empty: as global"
+},
+{
+"key": "motion.pagerPreview",
+"kind": "pick",
+"name": "pagerPreview",
+"default": "",
+"options": "",
+"description": "The pager's desktop previews coming up (a number after pixels sets its block size): pixels, fade, none. Empty: as popups"
+},
+{
+"key": "motion.pagerSwitch",
+"kind": "pick",
+"name": "pagerSwitch",
+"default": "",
+"options": "",
+"description": "Desktops switched from the pager (a number after pixels sets its block size): pixels, fade, slide, slidevert, none. Empty: as workspaces"
+},
+{
+"key": "motion.popups",
+"kind": "pick",
+"name": "popups",
+"default": "",
+"options": "",
+"description": "Flyouts and popup menus. Empty: as layers"
+},
+{
+"key": "motion.reduce",
+"kind": "switch",
+"name": "Reduce motion",
+"default": "0",
+"options": "",
+"description": "Tourne's own, apart from Windows' animation effects. On: the stream previews' glyph trail is off and the liquid change (living wallpapers, desktop switches) is a plain cross-fade."
+},
+{
+"key": "motion.shadowangle",
+"kind": "pick",
+"name": "shadowangle",
+"default": "",
+"options": "",
+"description": "A shadow's gradient turning: once, loop. Empty: as global. Not used yet: borders' shadows have no gradient to turn"
+},
+{
+"key": "motion.specialWorkspace",
+"kind": "pick",
+"name": "specialWorkspace",
+"default": "",
+"options": "",
+"description": "The scratchpad desktop. Empty: as workspaces. Not used yet: Tourne has no scratchpad desktop"
+},
+{
+"key": "motion.specialWorkspaceIn",
+"kind": "pick",
+"name": "specialWorkspaceIn",
+"default": "",
+"options": "",
+"description": "The scratchpad coming in. Empty: as specialWorkspace. Not used yet: Tourne has no scratchpad desktop"
+},
+{
+"key": "motion.specialWorkspaceOut",
+"kind": "pick",
+"name": "specialWorkspaceOut",
+"default": "",
+"options": "",
+"description": "The scratchpad going. Empty: as specialWorkspace. Not used yet: Tourne has no scratchpad desktop"
+},
+{
+"key": "motion.start",
+"kind": "pick",
+"name": "start",
+"default": "",
+"options": "",
+"description": "The Start menu. Empty: as layers"
+},
+{
+"key": "motion.switcher",
+"kind": "pick",
+"name": "switcher",
+"default": "",
+"options": "",
+"description": "The window switcher and its views. Empty: as layers"
+},
+{
+"key": "motion.windows",
+"kind": "pick",
+"name": "windows",
+"default": "",
+"options": "",
+"description": "Windows: slide, popin, gnomed. Empty: as global. Other programs' windows: Windows' own animation, on or off (its speed is Windows')"
+},
+{
+"key": "motion.windowsIn",
+"kind": "pick",
+"name": "windowsIn",
+"default": "",
+"options": "",
+"description": "A window opening (also shatter, melt, dust: Tourne's close effects, backwards). Empty: as windows. Other programs' windows: Windows' own animation, on or off (its speed is Windows')"
+},
+{
+"key": "motion.windowsMove",
+"kind": "pick",
+"name": "windowsMove",
+"default": "",
+"options": "",
+"description": "Moving, dragging and resizing. Empty: as windows"
+},
+{
+"key": "motion.windowsOut",
+"kind": "pick",
+"name": "windowsOut",
+"default": "",
+"options": "",
+"description": "A window closing. Empty: as windows. Other programs' windows close this way with Switcher > Slipstream > Closing windows set to Motion; off here turns Wake and Derez off too"
+},
+{
+"key": "motion.workspaces",
+"kind": "pick",
+"name": "workspaces",
+"default": "",
+"options": "",
+"description": "Desktops changing: slide, slidevert, fade, slidefade, slidefadevert, liquid (Tourne's melt, 0.85 s; also what a switch does with no line set). Empty: as global"
+},
+{
+"key": "motion.workspacesIn",
+"kind": "pick",
+"name": "workspacesIn",
+"default": "",
+"options": "",
+"description": "The desktop you go to. Empty: as workspaces"
+},
+{
+"key": "motion.workspacesOut",
+"kind": "pick",
+"name": "workspacesOut",
+"default": "",
+"options": "",
+"description": "The desktop you leave. Empty: as workspaces"
+},
+{
+"key": "motion.zoomFactor",
+"kind": "pick",
+"name": "zoomFactor",
+"default": "",
+"options": "",
+"description": "Screen zoom. Empty: as global. Not used yet: Tourne has no screen zoom"
+},
+{
+"key": "shader.amount",
+"kind": "slider",
+"name": "Strength",
+"default": "60",
+"options": "",
+"description": "0 to 100."
+},
+{
+"key": "shader.pauseFullscreen",
+"kind": "switch",
+"name": "Step aside for full-screen programs",
+"default": "1",
+"options": "",
+"description": "Games and videos in full screen show as they are."
+},
+{
+"key": "shader.screen",
+"kind": "choice",
+"name": "Effect",
+"default": "none",
+"options": "none|crt|vhs|grain|chroma|pixelate|dither|halftone|glitch|vignette|duotone|bloom|invert|dark",
+"description": "None turns it off."
+},
+{
+"key": "shader.screens",
+"kind": "choice",
+"name": "Screens",
+"default": "all",
+"options": "all|main",
+"description": ""
+},
+{
+"key": "switcher.borders.activeColor",
+"kind": "pick",
+"name": "Colour of the window in front",
+"default": "#64aa89 #121c21 0,1 1,0",
+"options": "",
+"description": "One colour, or several for a gradient: a hex colour (RGB or with alpha, like 64aa89cc), the word accent for Windows' accent colour, or accentInactive for the other windows' one (AccentColorInactive, as the Windows 11 Accent Window Border mod reads it). After the colours, the gradient's direction as an angle (like 45deg) or as start and end points from 0,0 (top left) to 1,1 (bottom right)."
+},
+{
+"key": "switcher.borders.activeSpin",
+"kind": "choice",
+"name": "Spin on the window in front",
+"default": "spiral",
+"options": "none|spiral|reverseSpiral",
+"description": "The gradient turns around the window."
+},
+{
+"key": "switcher.borders.enabled",
+"kind": "switch",
+"name": "Draw borders around windows",
+"default": "0",
+"options": "",
+"description": "A border of your own drawn around each window, as Tacky Borders does: gradients, a spin, a fade between the window in front and the rest, and a glow and shadow. Off until you turn it on. Turn Tacky Borders itself off first, or both draw. While this is on, the suite follows windows as they move, open and close; while it's off, it doesn't watch them at all. The settings start as yours from Tacky Borders."
+},
+{
+"key": "switcher.borders.fade",
+"kind": "switch",
+"name": "Fade between the two colours",
+"default": "1",
+"options": "",
+"description": "As the focus moves, the window it leaves fades to the other windows' colour and the window it reaches fades to the front's."
+},
+{
+"key": "switcher.borders.fadeDuration",
+"kind": "slider",
+"name": "Fade time (ms)",
+"default": "1500",
+"options": "",
+"description": ""
+},
+{
+"key": "switcher.borders.floatingColor",
+"kind": "colour",
+"name": "Colour of a floating window in front",
+"default": "",
+"options": "",
+"description": "Written the same way (komorebi's floating border). Empty: as the window in front."
+},
+{
+"key": "switcher.borders.followMoves",
+"kind": "choice",
+"name": "Follow window moves",
+"default": "front",
+"options": "front|all",
+"description": "Window in front: borders follow the window in front as it moves, a window dragged anywhere, and the windows the tiling moves; a window behind that moves itself is caught up when the windows' order or the front changes. Every window: every move on the PC is followed, which costs a little work all the time, even while you only move the mouse."
+},
+{
+"key": "switcher.borders.followNative",
+"kind": "switch",
+"name": "Only where Windows draws its own border",
+"default": "1",
+"options": "",
+"description": "No border on maximised windows, or on windows that have no border of their own."
+},
+{
+"key": "switcher.borders.fps",
+"kind": "slider",
+"name": "Frames per second",
+"default": "60",
+"options": "",
+"description": "For the spin and the fade. Nothing is drawn while nothing moves; while a border spins or fades, it is redrawn this often."
+},
+{
+"key": "switcher.borders.glow",
+"kind": "choice",
+"name": "Glow",
+"default": "all",
+"options": "none|active|all",
+"description": "The border's colours, blurred outward."
+},
+{
+"key": "switcher.borders.glowBlur",
+"kind": "slider",
+"name": "Glow blur",
+"default": "1",
+"options": "",
+"description": "In pixels at 100% scale."
+},
+{
+"key": "switcher.borders.glowOpacity",
+"kind": "slider",
+"name": "Glow opacity (%)",
+"default": "100",
+"options": "",
+"description": ""
+},
+{
+"key": "switcher.borders.glowSpread",
+"kind": "slider",
+"name": "Glow spread",
+"default": "0",
+"options": "",
+"description": "How much wider than the border the glow starts, in pixels."
+},
+{
+"key": "switcher.borders.inactiveColor",
+"kind": "pick",
+"name": "Colour of the other windows",
+"default": "#121c21 #64aa89 0,1 1,0",
+"options": "",
+"description": "Written the same way. Empty for no border on them."
+},
+{
+"key": "switcher.borders.inactiveSpin",
+"kind": "choice",
+"name": "Spin on the other windows",
+"default": "none",
+"options": "none|spiral|reverseSpiral",
+"description": ""
+},
+{
+"key": "switcher.borders.initDelay",
+"kind": "slider",
+"name": "Delay for a new window (ms)",
+"default": "200",
+"options": "",
+"description": "Lets the window's opening animation finish first; 0 for none."
+},
+{
+"key": "switcher.borders.menuFrameBand",
+"kind": "slider",
+"name": "Menu frame look: band width (px)",
+"default": "-1",
+"options": "",
+"description": "The band between the lines, in pixels at 100%. -1 is the menus' own (Taskbar > Menu frame gap). 0 is no band: one line only (the thinnest, with its glow)."
+},
+{
+"key": "switcher.borders.menuFrameExact",
+"kind": "switch",
+"name": "Menu frame look: widths in real pixels",
+"default": "0",
+"options": "",
+"description": "On, the line and band widths above are real pixels on every screen; off (as before), they grow with the screen's scale (1 is 2 pixels at 150%)."
+},
+{
+"key": "switcher.borders.menuFrameGlow",
+"kind": "slider",
+"name": "Menu frame look: glow",
+"default": "-1",
+"options": "",
+"description": "The soft light round the lines, 0 (none) to 100, as the menus' glow: a row of it outside the frame, two above 50. -1 is the menus' own (Taskbar > Menu frame glow). It stays as set when the lines are made thinner."
+},
+{
+"key": "switcher.borders.menuFrameLine",
+"kind": "slider",
+"name": "Menu frame look: line width (px)",
+"default": "1",
+"options": "",
+"description": "Each of the two lines, in pixels at 100% (it grows with the screen's scale). The menus' own is 1."
+},
+{
+"key": "switcher.borders.monocleColor",
+"kind": "colour",
+"name": "Colour of the window in front in a monocle layout",
+"default": "",
+"options": "",
+"description": "Written the same way (komorebi's monocle border). Empty: as the window in front."
+},
+{
+"key": "switcher.borders.offset",
+"kind": "slider",
+"name": "Offset",
+"default": "-1",
+"options": "",
+"description": "How far out from the window's edge the border sits, in pixels. Negative values draw it over the window's edge (-1 covers Windows' own thin border)."
+},
+{
+"key": "switcher.borders.onSwitcherThread",
+"kind": "switch",
+"name": "Follow windows on the Switcher's thread",
+"default": "0",
+"options": "",
+"description": "On: the old way, for comparing (borders follow windows from the Switcher's own thread, shared with tiling, binds and window rules). Off (the start value): borders have a thread of their own, so nothing else running makes a border fall behind its window."
+},
+{
+"key": "switcher.borders.paint",
+"kind": "choice",
+"name": "Painted on",
+"default": "gpu",
+"options": "gpu|cpu",
+"description": "The graphics card (the default): the same pixels as the CPU, drawn in well under a millisecond, so fades, glows and resizes keep up, in both looks. The CPU: the old way, kept for comparing."
+},
+{
+"key": "switcher.borders.radius",
+"kind": "choice",
+"name": "Corners",
+"default": "square",
+"options": "auto|square|round|roundSmall|custom",
+"description": ""
+},
+{
+"key": "switcher.borders.radiusCustom",
+"kind": "slider",
+"name": "Corner radius",
+"default": "8",
+"options": "",
+"description": "In pixels at 100% scale."
+},
+{
+"key": "switcher.borders.shadow",
+"kind": "choice",
+"name": "Shadow",
+"default": "all",
+"options": "none|active|all",
+"description": ""
+},
+{
+"key": "switcher.borders.shadowBlur",
+"kind": "slider",
+"name": "Shadow blur",
+"default": "1",
+"options": "",
+"description": "In pixels at 100% scale."
+},
+{
+"key": "switcher.borders.shadowOpacity",
+"kind": "slider",
+"name": "Shadow opacity (%)",
+"default": "100",
+"options": "",
+"description": ""
+},
+{
+"key": "switcher.borders.shadowX",
+"kind": "slider",
+"name": "Shadow offset across",
+"default": "0",
+"options": "",
+"description": ""
+},
+{
+"key": "switcher.borders.shadowY",
+"kind": "slider",
+"name": "Shadow offset down",
+"default": "0",
+"options": "",
+"description": ""
+},
+{
+"key": "switcher.borders.skipApps",
+"kind": "pick",
+"name": "Programs without borders",
+"default": "tacky-borders.exe, zebar.exe",
+"options": "",
+"description": "File names, separated by commas; * and ? match any text."
+},
+{
+"key": "switcher.borders.skipClasses",
+"kind": "pick",
+"name": "Window classes without borders",
+"default": "Windows.UI.Core.CoreWindow, XamlExplorerHostIslandWindow",
+"options": "",
+"description": ""
+},
+{
+"key": "switcher.borders.skipTitles",
+"kind": "pick",
+"name": "Window titles without borders",
+"default": "komorebi-bar, keyviz, Picture-in-Picture",
+"options": "",
+"description": ""
+},
+{
+"key": "switcher.borders.spinDuration",
+"kind": "slider",
+"name": "Time for one turn (ms)",
+"default": "2500",
+"options": "",
+"description": ""
+},
+{
+"key": "switcher.borders.spinRepeat",
+"kind": "choice",
+"name": "How long it spins",
+"default": "once",
+"options": "once|always",
+"description": "Once: one turn each time a window comes to the front or leaves it, then it stands still and nothing is drawn. Always: it keeps turning, and the borders that spin are redrawn every frame while they show."
+},
+{
+"key": "switcher.borders.style",
+"kind": "choice",
+"name": "Look",
+"default": "tacky",
+"options": "tacky|menuFrame",
+"description": "Tacky: the settings below (gradients, spin, glow, shadow). Menu frame: the frame Tourne's menus wear (Studio > Taskbar > Menu frame), the same drawing window rules' frame uses: an outer line, the band and an inner line, square, one look for every window. The settings below are kept for going back."
+},
+{
+"key": "switcher.borders.unminimizeDelay",
+"kind": "slider",
+"name": "Delay for a restored window (ms)",
+"default": "150",
+"options": "",
+"description": "Lets the window's restore animation finish first; 0 for none."
+},
+{
+"key": "switcher.borders.width",
+"kind": "slider",
+"name": "Width",
+"default": "1",
+"options": "",
+"description": "In pixels at 100% scale; it grows with the screen's scale."
+},
+{
+"key": "switcher.borders.zOrder",
+"kind": "choice",
+"name": "Draw it",
+"default": "above",
+"options": "above|below",
+"description": ""
+},
+{
+"key": "switcher.theme.backdrop",
+"kind": "choice",
+"name": "Backdrop",
+"default": "none",
+"options": "none|acrylic",
+"description": "Acrylic blurs what's behind the switcher; lower the background opacity to see it."
+},
+{
+"key": "switcher.theme.colorMode",
+"kind": "choice",
+"name": "Light or dark",
+"default": "system",
+"options": "system|dark|light",
+"description": "Which of the two colour sets below is used."
+},
+{
+"key": "switcher.theme.highlight",
+"kind": "choice",
+"name": "Selection style",
+"default": "fillAndBorder",
+"options": "border|fill|fillAndBorder",
+"description": ""
+},
+{
+"key": "switcher.theme.opacity",
+"kind": "slider",
+"name": "Background opacity (%)",
+"default": "100",
+"options": "",
+"description": ""
+},
+{
+"key": "switcher.theme.style",
+"kind": "choice",
+"name": "Style",
+"default": "auto",
+"options": "auto|visualStyle|tourneStyle|scheme|matchTaskbar|Bouquet SAB.msstyles|Plain8.msstyles|Windows 7.msstyles|(a file under the user folder)",
+"description": "Automatic starts from what you already have: Simple Window Switcher's colours if you've used it, otherwise your visual style's (the .msstyles Windows is using), otherwise Windows' own look. Or pick Tourne'Style, the suite's colour scheme, the taskbar's visual style, or any theme's menu colours."
+},
+{
+"key": "switcher.tiling.auto",
+"kind": "switch",
+"name": "Tile automatically",
+"default": "0",
+"options": "",
+"description": "Windows are tiled as they open, close, minimise and restore; a dragged window dropped on another's place swaps with it."
+},
+{
+"key": "switcher.tiling.borderRoom",
+"kind": "switch",
+"name": "Make room for borders",
+"default": "0",
+"options": "",
+"description": "With borders on, every gap grows by how far a border reaches out past its window (the Menu frame look and its glow, or a Tacky border's width and offset), so the gaps set here are what shows between two borders, and between a border and the screen's edge."
+},
+{
+"key": "switcher.tiling.desktopGaps",
+"kind": "text",
+"name": "Gaps on one desktop",
+"default": "",
+"options": "",
+"description": "The same for one of Windows' desktops (komorebi's per workspace padding), by number from 1; over a screen's own. Empty: the same on every desktop."
+},
+{
+"key": "switcher.tiling.desktopLayouts",
+"kind": "text",
+"name": "A desktop's own layout",
+"default": "",
+"options": "",
+"description": "1: bsp, 2: columns gives Windows' desktops their own layouts (komorebi's workspace layouts). A layout picked by hand (the tiling key) still wins. Empty: every desktop as above."
+},
+{
+"key": "switcher.tiling.floatApps",
+"kind": "pick",
+"name": "Programs left floating",
+"default": "",
+"options": "",
+"description": "Program file names, separated by commas, like SnippingTool.exe; * and ? match any text."
+},
+{
+"key": "switcher.tiling.floatClasses",
+"kind": "pick",
+"name": "Window classes left floating",
+"default": "",
+"options": "",
+"description": "Separated by commas; * and ? match any text."
+},
+{
+"key": "switcher.tiling.floatTitles",
+"kind": "pick",
+"name": "Window titles left floating",
+"default": "",
+"options": "",
+"description": "Separated by commas; * and ? match any text, like *Properties."
+},
+{
+"key": "switcher.tiling.focusBorder",
+"kind": "choice",
+"name": "Border on the focused window",
+"default": "none",
+"options": "none|tiled|all",
+"description": "The window in front draws its thin border in a colour, and gives it back when the focus moves on (Windows 11)."
+},
+{
+"key": "switcher.tiling.focusColor",
+"kind": "colour",
+"name": "Focus border's own colour",
+"default": "66EA97",
+"options": "",
+"description": ""
+},
+{
+"key": "switcher.tiling.focusColors",
+"kind": "choice",
+"name": "Focus border colour",
+"default": "accent",
+"options": "accent|custom",
+"description": ""
+},
+{
+"key": "switcher.tiling.focusFollowsMouse",
+"kind": "switch",
+"name": "The focus follows the pointer",
+"default": "0",
+"options": "",
+"description": "The window under the pointer comes into focus by itself after a moment, as komorebi's focus_follows_mouse and GlazeWM's focus_follows_cursor. This is Windows' own (activate a window by hovering over it), set while this is on and put back as it was when it's turned off, so nothing of Tourne's runs as the pointer moves."
+},
+{
+"key": "switcher.tiling.focusFollowsMouseDelay",
+"kind": "slider",
+"name": "Its wait (ms)",
+"default": "150",
+"options": "",
+"description": "How long the pointer rests on a window before it takes the focus."
+},
+{
+"key": "switcher.tiling.focusedOpacity",
+"kind": "number",
+"name": "The window in front, opacity (%)",
+"default": "100",
+"options": "",
+"description": "GlazeWM's transparency: below 100 the window in front is see-through, text too. Changed as the window in front changes (tiling's own listener); programs that make their own windows see-through are left as they are."
+},
+{
+"key": "switcher.tiling.gapBottom",
+"kind": "slider",
+"name": "Gap at the bottom (px)",
+"default": "2",
+"options": "",
+"description": ""
+},
+{
+"key": "switcher.tiling.gapInner",
+"kind": "slider",
+"name": "Gap between windows (px)",
+"default": "6",
+"options": "",
+"description": ""
+},
+{
+"key": "switcher.tiling.gapLeft",
+"kind": "slider",
+"name": "Gap at the left (px)",
+"default": "6",
+"options": "",
+"description": ""
+},
+{
+"key": "switcher.tiling.gapRight",
+"kind": "slider",
+"name": "Gap at the right (px)",
+"default": "6",
+"options": "",
+"description": ""
+},
+{
+"key": "switcher.tiling.gapTop",
+"kind": "slider",
+"name": "Gap at the top (px)",
+"default": "4",
+"options": "",
+"description": ""
+},
+{
+"key": "switcher.tiling.keepResized",
+"kind": "switch",
+"name": "Leave a window you resize where you put it",
+"default": "1",
+"options": "",
+"description": "Resizing a tiled window by hand takes it out of the tiling, so it isn't snapped back, and its place is remembered for that program: its next window opens there. The tiling key and Space put it back in the tiling and forget the place."
+},
+{
+"key": "switcher.tiling.layout",
+"kind": "choice",
+"name": "Layout",
+"default": "columns",
+"options": "columns|rows|verticalStack|rightMainVerticalStack|horizontalStack|ultrawideVerticalStack|grid|bsp|spiral|threeColumn|slice|screenSplit|script|monocle|layers|hand",
+"description": ""
+},
+{
+"key": "switcher.tiling.layoutRules",
+"kind": "text",
+"name": "Layout by window count",
+"default": "",
+"options": "",
+"description": "From so many windows on a screen, another layout, as komorebi's layout_rules: 1: bsp, 4: grid is BSP from one window and Grid from four. Layout names as above (columns, rows, verticalStack, grid, bsp, monocle...). Empty: the layout above whatever the count. A layout you pick with the Tiling key's N stays put on that screen."
+},
+{
+"key": "switcher.tiling.leader",
+"kind": "pick",
+"name": "Tiling key",
+"default": "",
+"options": "",
+"description": "The key you hold for the tiling's shortcuts. None until you set one. Hold it and press Tab to tile the screen with the active window; the arrows to move the active window that way; H, J, K, L to focus the window left, down, up, right (in Monocle, left and right go through the windows in turn); Space to float or tile the active window; N for the next layout; [ and ] to shrink or grow the main window; A to turn automatic tiling on or off; M to open Window layouts, where layouts are saved, applied, edited, renamed and deleted; 1 to 9 to apply the first nine. The layout and size you pick are kept for that screen on that desktop, across restarts too. Pressed on its own the key still does what it did, and in a fullscreen app the keys are left alone. Once set, the suite takes that key press for itself while it's held: the program in front never hears it or the keys pressed with it, so any shortcut it had on the same keys silently stops working. Pick a combination with two modifiers (like Ctrl+Alt or Win+Alt) that nothing else you use takes; with just Ctrl, Ctrl+S could stop saving without any sign. With Win in it, Win+L still locks the PC, as nothing can take that."
+},
+{
+"key": "switcher.tiling.mainRatio",
+"kind": "slider",
+"name": "Main window's share (%)",
+"default": "50",
+"options": "",
+"description": "For the stacks and BSP."
+},
+{
+"key": "switcher.tiling.minHeight",
+"kind": "slider",
+"name": "Leave out windows shorter than (px)",
+"default": "0",
+"options": "",
+"description": ""
+},
+{
+"key": "switcher.tiling.minWidth",
+"kind": "slider",
+"name": "Leave out windows narrower than (px)",
+"default": "0",
+"options": "",
+"description": "Little windows of their own stay floating; 0 for no limit."
+},
+{
+"key": "switcher.tiling.mouseFollowsFocus",
+"kind": "switch",
+"name": "The pointer follows the focus",
+"default": "0",
+"options": "",
+"description": "A window the tiling's keys focus (focus left, right, up or down) takes the pointer to its middle, as komorebi's mouse_follows_focus and GlazeWM's cursor_jump do. Clicks and the switcher don't move it."
+},
+{
+"key": "switcher.tiling.newWindow",
+"kind": "choice",
+"name": "Where a window that opens goes",
+"default": "end",
+"options": "end|first|afterFocused|beforeFocused",
+"description": "A new window joins the screen's order at the end, which is the last tile in the layout. First makes it the main window instead; the other two put it either side of the window you were in, as qtile's new_client_position does."
+},
+{
+"key": "switcher.tiling.otherLayout",
+"kind": "choice",
+"name": "Layout on other screens",
+"default": "same",
+"options": "same|off|columns|rows|verticalStack|rightMainVerticalStack|horizontalStack|ultrawideVerticalStack|grid|bsp|spiral|threeColumn|slice|screenSplit|script|monocle|layers|hand",
+"description": ""
+},
+{
+"key": "switcher.tiling.otherOpacity",
+"kind": "number",
+"name": "The other windows, opacity (%)",
+"default": "100",
+"options": "",
+"description": "The same for every window once it's no longer in front. 100 on both puts them all back."
+},
+{
+"key": "switcher.tiling.rememberAll",
+"kind": "switch",
+"name": "Remember where every window closed",
+"default": "0",
+"options": "",
+"description": "Every kind of window (programs' windows, dialogs, tool windows) opens where the last of its kind was when it closed, unless the tiling places it. A dialog is told apart by its title too. Off until you turn it on, so windows open where their programs put them."
+},
+{
+"key": "switcher.tiling.reserveTaskbar",
+"kind": "switch",
+"name": "Keep clear of the taskbar",
+"default": "1",
+"options": "",
+"description": "The suite's taskbar's space is left free even while it hides."
+},
+{
+"key": "switcher.tiling.restoreMaximized",
+"kind": "switch",
+"name": "Tile maximised windows too",
+"default": "1",
+"options": "",
+"description": ""
+},
+{
+"key": "switcher.tiling.screenGaps",
+"kind": "text",
+"name": "Gaps on one screen",
+"default": "",
+"options": "",
+"description": "A screen's own gaps, over the ones above (komorebi's per monitor padding): 2: 10 6 is screen 2 (from the left) with outer gaps 10 and inner 6; one number sets the outer gaps only, four are top right bottom left, five add the inner. Several with commas. Empty: the same on every screen."
+},
+{
+"key": "switcher.tiling.script",
+"kind": "text",
+"name": "Your own layout: which file",
+"default": "",
+"options": "",
+"description": "For the Your own layout choice. The name of a .luau file in %LOCALAPPDATA%\\Tourne\\Layouts (without the .luau), and after a comma anything you want the layout itself to read: spread, 3. The folder is made with three commented examples in it the first time Tourne looks for it, and saving a file is all it takes: the next window that moves uses the new one. A layout is handed the screen, the gap, the ratio and the windows (with each one's program, class and title) and answers with where each window goes; it can't reach anything else, and a layout that stops or answers with the wrong thing lays out in columns and says so in the log. Tourne Desktop only: in the Windhawk suite this lays out in columns."
+},
+{
+"key": "switcher.tiling.sliceEdge",
+"kind": "choice",
+"name": "Slice: which edge",
+"default": "left",
+"options": "left|right|top|bottom",
+"description": ""
+},
+{
+"key": "switcher.tiling.sliceLayout",
+"kind": "choice",
+"name": "Slice: the rest of the windows",
+"default": "verticalStack",
+"options": "columns|rows|verticalStack|rightMainVerticalStack|horizontalStack|ultrawideVerticalStack|threeColumn|grid|bsp|spiral|monocle|layers|hand",
+"description": "The layout for everything that isn't in the strip."
+},
+{
+"key": "switcher.tiling.sliceSize",
+"kind": "number",
+"name": "Slice: how much of the screen the strip takes (%)",
+"default": "0",
+"options": "",
+"description": "0 uses the main window's share above."
+},
+{
+"key": "switcher.tiling.sliceWindow",
+"kind": "text",
+"name": "Slice: the window with the strip",
+"default": "",
+"options": "",
+"description": "For the Slice layout. The program, class or title of the window that keeps the strip along the edge, with * and ? matching any text (Spotify.exe, or Discord). Empty: whichever window is first on the screen. Several, separated by commas: the first one found takes it."
+},
+{
+"key": "switcher.tiling.split[0]",
+"kind": "text",
+"name": "",
+"default": "",
+"options": "",
+"description": ""
+},
+{
+"key": "switcher.tiling.tileElevated",
+"kind": "switch",
+"name": "Tile programs running as administrator",
+"default": "0",
+"options": "",
+"description": "Through a small helper the suite starts inside each such program, so the tiling itself never needs administrator rights."
+},
+{
+"key": "switcher.tiling.tooSmall",
+"kind": "choice",
+"name": "When a window won't shrink to its tile",
+"default": "float",
+"options": "force|overlap|float",
+"description": "Some programs have a minimum size. Force ignores it, as dwm does with resizehints = 0 (its content may be cut off); Overlap lets it keep its size over its neighbours, as resizehints = 1 does; Float leaves it out and tiles the rest without it."
+},
+{
+"key": "switcher.view.blur",
+"kind": "slider",
+"name": "Background blur",
+"default": "6",
+"options": "",
+"description": "0 to 10."
+},
+{
+"key": "switcher.view.dim",
+"kind": "slider",
+"name": "Background dim (%)",
+"default": "55",
+"options": "",
+"description": ""
+},
+{
+"key": "switcher.view.live",
+"kind": "switch",
+"name": "Live windows",
+"default": "1",
+"options": "",
+"description": "The windows keep moving in the view (Windows' own screen capture, Windows 10 1903 and later). Off: a still of each, taken as it opens."
+},
+{
+"key": "switcher.view.overview",
+"kind": "choice",
+"name": "Overview (Win+Tab and the overview command)",
+"default": "canvas",
+"options": "canvas|mission|bullet",
+"description": "The canvas (PrinceWM's): every window live on a canvas you pan, flick and zoom, tiles kept where you put them, an app's windows in one stack (middle click opens it), a tile dropped on another puts the two side by side, notes and pasted pictures pinned, and paint; / finds a window by typing, 1 to 9 jump straight to one, G shows or hides the minimap, and with \"The switcher in glass\" on it sits on Tourne's glass. Or Mission Control."
+},
+{
+"key": "switcher.view.style",
+"kind": "choice",
+"name": "View",
+"default": "list",
+"options": "list|flip3d|coverflow|grid|mission|ring|shelf|canvas|deck",
+"description": "How Alt+Tab shows your windows. Flip 3D stacks them on a slant with the chosen one in front; Cover Flow lines them up with the chosen one facing you and the rest turned to the sides. Grid shows them all at once; Mission Control does too, keeping them roughly where they sit on the screen. Ring stands them in a turning circle; Shelf in one row like a dock, magnified under the pointer. All fly your windows in from where they are, over a dimmed, blurred copy of the screen; the motion settings' \"switcher\" line sets how they move."
+},
+{
+"key": "theme.contrast",
+"kind": "choice",
+"name": "Text contrast",
+"default": "4.5",
+"options": "3|4.5|7",
+"description": "Against its ground, as WCAG measures it: 4.5 is AA, 7 is AAA."
+},
+{
+"key": "theme.mode",
+"kind": "choice",
+"name": "Dark or light",
+"default": "auto",
+"options": "auto|dark|light",
+"description": ""
+},
+{
+"key": "theme.preset",
+"kind": "choice",
+"name": "The preset",
+"default": "",
+"options": "identity-wise-wolf|identity-wise-wolf-snow|identity-everforest|identity-ghost-shell|pick-catppuccin-mocha|pick-catppuccin-latte|pick-rose-pine|pick-rose-pine-dawn|pick-tokyo-night|pick-nord|pick-gruvbox-material-dark|pick-everforest|pick-kanagawa|pick-dracula|pick-matte-black|pick-edge-runner|pick-synthwave-84|pick-flexoki-light|pick-oxocarbon|windots-catppuccin|omarchy-catppuccin-latte|omarchy-catppuccin|omarchy-ethereal|omarchy-everforest|omarchy-gruvbox|omarchy-hackerman|omarchy-kanagawa|omarchy-lumon|omarchy-miasma|omarchy-nord|omarchy-osaka-jade|omarchy-retro-82|omarchy-ristretto|omarchy-rose-pine|omarchy-tokyo-night|omarchy-vantablack|omarchy-white|hyde-mac-os|hyde-catppuccin-latte|hyde-catppuccin-mocha|hyde-decay-green|hyde-frosted-glass|hyde-graphite-mono|hyde-gruvbox-retro|hyde-material-sakura|hyde-nordic-blue|hyde-synth-wave|hyde-tokyo-night|hyde-rose-pine|b16-ayu-dark|b16-ayu-light|b16-ayu-mirage|b16-catppuccin-frappe|b16-catppuccin-latte|b16-catppuccin-macchiato|b16-catppuccin-mocha|b16-everforest-dark-hard|b16-everforest-dark-soft|b16-everforest|b16-gruvbox-dark-hard|b16-gruvbox-dark-medium|b16-gruvbox-dark-pale|b16-gruvbox-dark-soft|b16-gruvbox-dark|b16-gruvbox-light-hard|b16-gruvbox-light-medium|b16-gruvbox-light-soft|b16-gruvbox-light|b16-gruvbox-material-dark-hard|b16-gruvbox-material-dark-soft|b16-gruvbox-material-light-hard|b16-gruvbox-material-light-medium|b16-gruvbox-material-light-soft|b16-kanagawa-dragon|b16-kanagawa|b16-material-darker|b16-material-lighter|b16-material-palenight|b16-material-vivid|b16-material|b16-monokai|b16-nord-light|b16-one-light|b16-onedark-dark|b16-onedark|b16-oxocarbon-light|b16-rose-pine-dawn|b16-rose-pine-moon|b16-rose-pine|b16-solarized-dark|b16-solarized-light|b16-tokyo-city-dark|b16-tokyo-city-light|b16-tokyo-city-terminal-dark|b16-tokyo-city-terminal-light|b16-tokyo-night-dark|b16-tokyo-night-light|b16-tokyo-night-moon|b16-tokyo-night-storm|b16-tokyo-night-terminal-dark|b16-tokyo-night-terminal-light|b16-tokyo-night-terminal-storm|b16-tokyodark-terminal|b16-tokyodark|b24-builtin-solarized-dark|b24-builtin-solarized-light|b24-dimmed-monokai|b24-material-dark|b24-material|b24-monokai-vivid|b24-night-owlish-light|b24-oceanic-material|b24-one-dark|b24-one-light|b24-solarized-dark-higher-contrast|b24-solarized-dark-patched|alacritty-ayu-dark|alacritty-ayu-light|alacritty-ayu-mirage|alacritty-carbonfox|alacritty-catppuccin|alacritty-catppuccin-frappe|alacritty-catppuccin-latte|alacritty-catppuccin-macchiato|alacritty-catppuccin-mocha|alacritty-cyber-punk-neon|alacritty-dawnfox|alacritty-dayfox|alacritty-dracula|alacritty-dracula-plus|alacritty-duskfox|alacritty-everforest-light|alacritty-gruvbox-dark|alacritty-gruvbox-light|alacritty-gruvbox-material|alacritty-gruvbox-material-hard-dark|alacritty-gruvbox-material-hard-light|alacritty-gruvbox-material-medium-dark|alacritty-gruvbox-material-medium-light|alacritty-kanagawa-dragon|alacritty-material-theme|alacritty-material-theme-mod|alacritty-monokai|alacritty-monokai-charcoal|alacritty-monokai-pro|alacritty-night-owl|alacritty-night-owlish-light|alacritty-nightfox|alacritty-nord|alacritty-nord-light|alacritty-nordfox|alacritty-nordic|alacritty-one-dark|alacritty-one-light|alacritty-oxocarbon|alacritty-palenight|alacritty-rose-pine|alacritty-rose-pine-dawn|alacritty-rose-pine-moon|alacritty-solarized-dark|alacritty-solarized-light|alacritty-solarized-osaka|alacritty-terafox|alacritty-tokyo-night|alacritty-tokyo-night-enhanced|alacritty-tokyo-night-storm|catppuccin-frappe|catppuccin-macchiato|rose-pine-moon|tokyo-night-storm|tokyo-night-moon|tokyo-night-day|omarchy-community-temerald|omarchy-community-matrix|omarchy-community-oligarchy|omarchy-community-citrus-cynapse|omarchy-community-purple-moon|omarchy-community-black-gold|omarchy-community-nujabes|omarchy-community-azure-glow|omarchy-community-pink-blood|omarchy-community-map-quest|omarchy-community-midnight|omarchy-community-rose-pine-moon|omarchy-community-van-gogh|omarchy-community-biscuit-de-mar-dark|omarchy-community-infernium|omarchy-community-neovoid|omarchy-community-omacarchy|omarchy-community-drac|omarchy-community-monochrome|omarchy-community-felix|omarchy-community-space-monkey|omarchy-community-super-game-bro|omarchy-community-ayaka|omarchy-community-forest-green|omarchy-community-hermarchy|omarchy-community-futurist|omarchy-community-ash|omarchy-community-aura|omarchy-community-fireside|omarchy-community-frost|omarchy-community-futurism|omarchy-community-monokai|omarchy-community-nes|omarchy-community-pina|omarchy-community-pulsar|omarchy-community-sakura|omarchy-community-snow|omarchy-community-naysayer|omarchy-community-omaled|omarchy-community-commit|omarchy-community-gand|omarchy-community-pagan|omarchy-community-dracula|omarchy-community-winslow|omarchy-community-gruvbox-material|omarchy-community-neon-dusk|omarchy-community-archwave|omarchy-community-mini-jcw|omarchy-community-neptune-blue|omarchy-community-japan-night|omarchy-community-eldritch|omarchy-community-red-pill|omarchy-community-fuchsblau|omarchy-community-all-hallows-eve|omarchy-community-rose-pine-dark|omarchy-community-blue-ridge-dark|omarchy-community-milky-matcha|omarchy-community-waveform-dark|omarchy-community-cobalt2|omarchy-community-pandora|omarchy-community-cincinnati|omarchy-community-one-dark|omarchy-community-starry-night|omarchy-community-crimson-gold|omarchy-community-vulkanite|omarchy-community-tycho|omarchy-community-venice-from-above|omarchy-community-coffee|omarchy-community-neo-sploosh|omarchy-community-darcula|omarchy-community-synthwave-84|omarchy-community-lawson-night|omarchy-community-black-sand|omarchy-community-periphery|omarchy-community-quattrocento-light|omarchy-community-starsend|omarchy-community-terminus|omarchy-community-vault|omarchy-community-retropc|omarchy-community-sunset|omarchy-community-one-dark-pro|omarchy-community-castle-on-a-lake|omarchy-community-bauhaus|omarchy-community-nagai-poolside|omarchy-community-mars|omarchy-community-amberbyte|omarchy-community-artzen|omarchy-community-lamplight|omarchy-community-vesper|omarchy-community-arc-blueberry|hyde-bad-blood|hyde-windows-11|hyde-hack-the-box|hyde-one-dark|hyde-dracula|hyde-abyssgreen|hyde-abyssal-wave|hyde-red-stone|hyde-rain-dark|hyde-paranoid-sweet|hyde-solarized-dark|hyde-green-lush|hyde-greenify|hyde-monokai|hyde-scarlet-night|hyde-oxo-carbon|hyde-ice-age|hyde-cat-latte|hyde-monterey-frost|hyde-pixel-dream|hyde-crimson-blade|hyde-vanta-black|hyde-another-world|hyde-eternal-arctic|hyde-ever-blushing|hyde-bluesky|hyde-nightbrew|hyde-code-garden|hyde-crimson-blue|hyde-obsidian-purple|hyde-agency|hyde-mi6|hyde-soulsborne|hyde-ancientaliens|hyde-1-bit|hyde-lock-in|hyde-limefrenzy|hyde-doombringers|hyde-peace-of-mind|hyde-breezy-autumn|hyde-joker|hyde-grukai|hyde-timeless-dream|hyde-nier|hyde-drawbridge|hyde-oregairu|hyde-moonlight|hyde-cosmic-blue|hyde-tundra|hyde-amethyst-aura-2|hyde-chisa|hyde-catppuccin-macchiato|gh0stzk-aline|gh0stzk-andrea|gh0stzk-brenda|gh0stzk-cristina|gh0stzk-cynthia|gh0stzk-daniela|gh0stzk-emilia|gh0stzk-h4ck3r|gh0stzk-isabel|gh0stzk-jan|gh0stzk-karla|gh0stzk-marisol|gh0stzk-melissa|gh0stzk-pamela|gh0stzk-silvia|gh0stzk-varinka|gh0stzk-yael|gh0stzk-z0mbi3|b16-3024|b16-apathy|b16-apprentice|b16-ashes|b16-atelier-cave-light|b16-atelier-cave|b16-atelier-dune-light|b16-atelier-dune|b16-atelier-estuary-light|b16-atelier-estuary|b16-atelier-forest-light|b16-atelier-forest|b16-atelier-heath-light|b16-atelier-heath|b16-atelier-lakeside-light|b16-atelier-lakeside|b16-atelier-plateau-light|b16-atelier-plateau|b16-atelier-savanna-light|b16-atelier-savanna|b16-atelier-seaside-light|b16-atelier-seaside|b16-atelier-sulphurpool-light|b16-atelier-sulphurpool|b16-atlas|b16-aztec|b16-bespin|b16-black-metal-bathory|b16-black-metal-burzum|b16-black-metal-dark-funeral|b16-black-metal-gorgoroth|b16-black-metal-immortal|b16-black-metal-khold|b16-black-metal-marduk|b16-black-metal-mayhem|b16-black-metal-nile|b16-black-metal-venom|b16-black-metal|b16-blueforest|b16-blueish|b16-brewer|b16-bright|b16-brogrammer|b16-brushtrees-dark|b16-brushtrees|b16-caroline|b16-chalk|b16-circus|b16-classic-dark|b16-classic-light|b16-codeschool|b16-colors|b16-cupcake|b16-cupertino|b16-da-one-black|b16-da-one-gray|b16-da-one-ocean|b16-da-one-paper|b16-da-one-sea|b16-da-one-white|b16-danqing-light|b16-danqing|b16-darcula|b16-darkmoss|b16-darktooth|b16-darkviolet|b16-decaf|b16-deep-oceanic-next|b16-default-dark|b16-default-light|b16-digital-rain|b16-dirtysea|b16-edge-dark|b16-edge-light|b16-eighties|b16-embers-light|b16-embers|b16-emil|b16-equilibrium-dark|b16-equilibrium-gray-dark|b16-equilibrium-gray-light|b16-equilibrium-light|b16-eris|b16-espresso|b16-eva-dim|b16-eva|b16-evenok-dark|b16-flat|b16-framer|b16-fruit-soda|b16-gigavolt|b16-github-dark|b16-github|b16-google-dark|b16-google-light|b16-gotham|b16-grayscale-dark|b16-grayscale-light|b16-greenscreen|b16-gruber|b16-hardcore|b16-harmonic16-dark|b16-harmonic16-light|b16-heetch-light|b16-heetch|b16-helios|b16-hopscotch|b16-horizon-dark|b16-horizon-light|b16-horizon-terminal-dark|b16-horizon-terminal-light|b16-humanoid-dark|b16-humanoid-light|b16-ia-dark|b16-ia-light|b16-icy|b16-irblack|b16-isotope|b16-jabuti|b16-katy|b16-kimber|b16-lime|b16-macintosh|b16-marrakesh|b16-materia|b16-measured-dark|b16-measured-light|b16-mellow-purple|b16-mexico-light|b16-mocha|b16-moonlight|b16-mountain|b16-nebula|b16-nova|b16-ocean|b16-oceanicnext|b16-outrun-dark|b16-pandora|b16-papercolor-dark|b16-papercolor-light|b16-paraiso|b16-pasque|b16-phd|b16-pico|b16-pinky|b16-pop|b16-porple|b16-precious-dark-eleven|b16-precious-dark-fifteen|b16-precious-light-warm|b16-precious-light-white|b16-primer-dark-dimmed|b16-primer-dark|b16-primer-light|b16-purpledream|b16-qualia|b16-railscasts|b16-rebecca|b16-saga|b16-sagelight|b16-sakura|b16-sandcastle|b16-selenized-black|b16-selenized-dark|b16-selenized-light|b16-selenized-white|b16-seti|b16-shades-of-purple|b16-shadesmear-dark|b16-shadesmear-light|b16-shapeshifter|b16-silk-dark|b16-silk-light|b16-snazzy|b16-solarflare-light|b16-solarflare|b16-spaceduck|b16-spacemacs|b16-sparky|b16-standardized-dark|b16-standardized-light|b16-stella|b16-still-alive|b16-summercamp|b16-summerfruit-dark|b16-summerfruit-light|b16-synth-midnight-dark|b16-synth-midnight-light|b16-tango|b16-tarot|b16-tender|b16-terracotta-dark|b16-terracotta|b16-tomorrow-night-eighties|b16-tomorrow-night|b16-tomorrow|b16-tube|b16-twilight|b16-unikitty-dark|b16-unikitty-light|b16-unikitty-reversible|b16-uwunicorn|b16-valua|b16-vesper|b16-vice|b16-vulcan|b16-windows-10-light|b16-windows-10|b16-windows-95-light|b16-windows-95|b16-windows-highcontrast-light|b16-windows-highcontrast|b16-windows-nt-light|b16-windows-nt|b16-woodland|b16-xcode-dusk|b16-zenbones|b16-zenburn|b24-3024-day|b24-3024-night|b24-adventure-time|b24-alien-blood|b24-argonaut|b24-arthur|b24-atelier-sulphurpool|b24-banana-blueberry|b24-batman|b24-birds-of-paradise|b24-blazer|b24-blue-berry-pie|b24-blue-matrix|b24-bluloco-dark|b24-bluloco-light|b24-borland|b24-breeze|b24-broadcast|b24-brogrammer|b24-builtin-dark|b24-builtin-light|b24-builtin-pastel-dark|b24-builtin-tango-dark|b24-builtin-tango-light|b24-chalk|b24-chalkboard|b24-challenger-deep|b24-ciapre|b24-clrs|b24-cobalt-neon|b24-cobalt2|b24-crayon-pony-fish|b24-cyberdyne|b24-dark-plus|b24-deep|b24-desert|b24-earthsong|b24-elemental|b24-elementary|b24-embarcadero|b24-encom|b24-espresso-libre|b24-espresso|b24-fideloper|b24-firefox-dev|b24-fish-tank|b24-flat|b24-flatland|b24-floraverse|b24-forest-blue|b24-framer|b24-front-end-delight|b24-fun-forrest|b24-galaxy|b24-grape|b24-hacktober|b24-highway|b24-hipster-green|b24-hivacruz|b24-homebrew|b24-hopscotch|b24-hurtado|b24-hybrid|b24-ic-green-ppl|b24-ic-orange-ppl|b24-idea|b24-idle-toes|b24-jackie-brown|b24-japanesque|b24-jellybeans|b24-jet-brains-darcula|b24-kibble|b24-lab-fox|b24-laser|b24-later-this-evening|b24-lavandula|b24-lovelace|b24-man-page|b24-mathias|b24-medallion|b24-mission-brogue|b24-misterioso|b24-molokai|b24-mona-lisa|b24-night-lion-v1|b24-night-lion-v2|b24-nocturnal-winter|b24-obsidian|b24-ocean|b24-ollie|b24-one-black|b24-one-half-light|b24-operator-mono-dark|b24-pandora|b24-paul-millr|b24-pencil-dark|b24-pencil-light|b24-piatto-light|b24-pnevma|b24-pro-light|b24-pro|b24-purple-rain|b24-purplepeter|b24-rebecca|b24-red-alert|b24-red-planet|b24-red-sands|b24-rippedcasts|b24-royal|b24-scarlet-protocol|b24-sea-shells|b24-seafoam-pastel|b24-shades-of-purple|b24-shaman|b24-slate|b24-sleepy-hollow|b24-smyck|b24-space-gray-eighties-dull|b24-space-gray-eighties|b24-spacedust|b24-spiderman|b24-square|b24-sundried|b24-tango-adapted|b24-tango-half-adapted|b24-terminal-basic|b24-thayer-bright|b24-the-hulk|b24-toy-chest|b24-treehouse|b24-twilight|b24-ubuntu|b24-ultra-violet|b24-under-the-sea|b24-unikitty|b24-vibrant-ink|b24-violet-dark|b24-violet-light|b24-warm-neon|b24-wez|b24-wild-cherry|b24-wombat|b24-wryan|b24-zenburn|alacritty-cobalt2|alacritty-mariana|alacritty-acme|alacritty-afterglow|alacritty-alabaster|alacritty-alabaster-dark|alacritty-argonaut|alacritty-ashes-dark|alacritty-ashes-light|alacritty-aura|alacritty-autumn|alacritty-baitong|alacritty-base16-default-dark|alacritty-blood-moon|alacritty-bluish|alacritty-breeze|alacritty-campbell|alacritty-challenger-deep|alacritty-chicago95|alacritty-dark-pastels|alacritty-dark-plus|alacritty-dark-pride|alacritty-deep-space|alacritty-enfocado-dark|alacritty-enfocado-light|alacritty-falcon|alacritty-flat-remix|alacritty-flexoki|alacritty-github-dark|alacritty-github-dark-colorblind|alacritty-github-dark-dimmed|alacritty-github-dark-high-contrast|alacritty-github-dark-tritanopia|alacritty-github-light|alacritty-github-light-colorblind|alacritty-github-light-high-contrast|alacritty-github-light-tritanopia|alacritty-gnome-terminal|alacritty-google|alacritty-gotham|alacritty-gruber-darker|alacritty-hardhacker|alacritty-hatsunemiku|alacritty-high-contrast|alacritty-horizon-dark|alacritty-hyper|alacritty-inferno|alacritty-iris|alacritty-iterm|alacritty-kimbie-dark|alacritty-kimbie-light|alacritty-konsole-linux|alacritty-low-contrast|alacritty-marine-dark|alacritty-meliora|alacritty-miasma|alacritty-midnight-haze|alacritty-moonfly|alacritty-moonlight-ii-vscode|alacritty-msx|alacritty-nightfly|alacritty-noctis-lux|alacritty-oceanic-next|alacritty-omni|alacritty-papercolor-dark|alacritty-papercolor-light|alacritty-papertheme|alacritty-pastel-dark|alacritty-pencil-dark|alacritty-pencil-light|alacritty-rainbow|alacritty-remedy-dark|alacritty-rigel|alacritty-seashells|alacritty-selenized-dark|alacritty-selenized-light|alacritty-seoul256-light|alacritty-smoooooth|alacritty-snazzy|alacritty-sonokai|alacritty-spacegray|alacritty-taerminal|alacritty-tango-dark|alacritty-tender|alacritty-terminal-app|alacritty-thelovelace|alacritty-tomorrow-night|alacritty-tomorrow-night-bright|alacritty-ubuntu|alacritty-vscode|alacritty-wombat|alacritty-xterm|alacritty-zenburn|yasb-frosted-glass-revamp|yasb-glazing-mocha|yasb-deep-work-control|yasb-cosmic-bar|yasb-aurora-dock|yasb-kosmo|yasb-minty-green|yasb-catppuccin-mocha-reimagined|yasb-simple-widgets|jakoolit-waybar-0-vertical-catpuccin-mocha|jakoolit-waybar-catppuccin-frappe|jakoolit-waybar-catppuccin-latte|jakoolit-waybar-extra-modern-combined|hyprpanel-catppuccin-frappe|hyprpanel-catppuccin-frappe-split|hyprpanel-catppuccin-latte|hyprpanel-catppuccin-latte-split|hyprpanel-catppuccin-macchiato|hyprpanel-catppuccin-macchiato-split|hyprpanel-catppuccin-mocha|hyprpanel-catppuccin-mocha-split|hyprpanel-cyberpunk|hyprpanel-cyberpunk-split|hyprpanel-dracula|hyprpanel-dracula-split|hyprpanel-everforest|hyprpanel-everforest-split|hyprpanel-gruvbox|hyprpanel-gruvbox-split|hyprpanel-monochrome|hyprpanel-monochrome-split|hyprpanel-nord|hyprpanel-nord-split|hyprpanel-one-dark|hyprpanel-one-dark-split|hyprpanel-rose-pine|hyprpanel-rose-pine-moon|hyprpanel-rose-pine-moon-split|hyprpanel-rose-pine-split|hyprpanel-tokyo-night|hyprpanel-tokyo-night-moon",
+"description": "Used when it's made from a preset (above). The Presets page shows them."
+},
+{
+"key": "theme.profile",
+"kind": "choice",
+"name": "Profile",
+"default": "adaptive",
+"options": "adaptive|monochrome|muted|vivid|pastel",
+"description": "How colourful it is."
+},
+{
+"key": "theme.seed",
+"kind": "colour",
+"name": "The one colour",
+"default": "#64AA89",
+"options": "",
+"description": "Used when it's made from one colour."
+},
+{
+"key": "theme.source",
+"kind": "choice",
+"name": "Made from",
+"default": "off",
+"options": "off|wallpaper|seed|preset",
+"description": ""
+},
+{
+"key": "theme.windows",
+"kind": "choice",
+"name": "Windows' own colours",
+"default": "off",
+"options": "off|accent|both",
+"description": "Windows' accent colour (title bars, Start, Settings, every app that asks Windows) set from this theme's accent each time it's made; \"both\" sets Windows' dark or light mode too, when the theme isn't following Windows' (Dark or light, above). It changes how every app looks."
+}
+]
+}

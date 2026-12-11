@@ -84,3 +84,12 @@ details.all .row .v i { display: inline-block; width: 11px; height: 11px; border
   pointer-events: none; opacity: 0; transition: opacity .12s; }
 .tip.on { opacity: 1; }
 .btn.off { opacity: .55; }
+
+/* inside Studio (?embed=studio): Studio draws its own tabs and frame around the page */
+html.studio header, html.studio footer, html.studio .weave { display: none; }
+html.studio body { background-image: none; }
+html.studio main { padding: 10px 12px; max-width: none; }
+html.studio ::-webkit-scrollbar { width: 8px; background: transparent; }
+html.studio ::-webkit-scrollbar-button { display: none; }
+html.studio ::-webkit-scrollbar-track { background: repeating-linear-gradient(to bottom, var(--edge) 0 2px, transparent 2px 4px) center / 2px 100% no-repeat; }
+html.studio ::-webkit-scrollbar-thumb { background: repeating-linear-gradient(to bottom, var(--neon) 0 2px, transparent 2px 4px) center / 4px 100% no-repeat; }

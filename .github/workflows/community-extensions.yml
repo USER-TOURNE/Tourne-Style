@@ -1,0 +1,100 @@
+# Tourne Desktop community extensions: reads a "Share an extension" issue (zip + repo + commit), checks that the zip
+# is the repo at that commit, scans it (ClamAV too), and answers with what it found. When I label it "approved" it is
+# inspected again and listed in docs/extensions/index.json (Studio's Community tab and the Extensions page). "pulled"
+# takes it off the list again. The issue text is only ever read by extensions.py from the event file, never put into
+# a shell command.
+name: Community extensions
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+  push:
+    branches: [main]
+    paths: ["docs/extensions/**", "community/tools/extensions.py"]
+  pull_request:
+    paths: ["docs/extensions/**", "community/tools/extensions.py"]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: community-extensions
+  cancel-in-progress: false
+
+jobs:
+  read-issue:
+    if: >-
+      github.event_name == 'issues' && github.event.action != 'labeled' && startsWith(github.event.issue.title, 'Extension:')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Virus scanner
+        continue-on-error: true
+        run: sudo apt-get update -q && sudo apt-get install -y -q clamav && sudo systemctl stop clamav-freshclam || true; sudo freshclam --quiet || true
+      - name: Read and inspect the share
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 community/tools/extensions.py issue "$RUNNER_TEMP/result.json"
+      - name: Answer
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const r = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/result.json', 'utf8'));
+            const issue_number = context.issue.number;
+            await github.rest.issues.createComment({ ...context.repo, issue_number, body: r.comment });
+            try {
+              await github.rest.issues.addLabels({ ...context.repo, issue_number, labels: ['community-extension', r.ok ? 'checks-passed' : 'needs-changes'] });
+              await github.rest.issues.removeLabel({ ...context.repo, issue_number, name: r.ok ? 'needs-changes' : 'checks-passed' });
+            } catch (e) { core.info('label: ' + e.message); }
+
+  add-extension:
+    if: >-
+      github.event_name == 'issues' && github.event.action == 'labeled' &&
+      (github.event.label.name == 'approved' || github.event.label.name == 'pulled') &&
+      startsWith(github.event.issue.title, 'Extension:')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Virus scanner
+        if: github.event.label.name == 'approved'
+        continue-on-error: true
+        run: sudo apt-get update -q && sudo apt-get install -y -q clamav && sudo systemctl stop clamav-freshclam || true; sudo freshclam --quiet || true
+      - name: Inspect again and list it (or take it off)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WHAT: ${{ github.event.label.name == 'approved' && 'add' || 'pull' }}
+        run: python3 community/tools/extensions.py "$WHAT" "$RUNNER_TEMP/result.json"
+      - name: Commit
+        run: |
+          git config user.name "tourne-community-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/extensions
+          if git diff --cached --quiet; then echo "nothing to change"; exit 0; fi
+          git commit -m "Extensions: ${{ github.event.label.name == 'approved' && 'list' || 'take off' }} #${{ github.event.issue.number }}"
+          git push
+      - name: Answer
+        uses: actions/github-script@v7
+        env:
+          DISCORD: ${{ secrets.DISCORD_EXTENSIONS_WEBHOOK }}
+        with:
+          script: |
+            const fs = require('fs');
+            const r = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/result.json', 'utf8'));
+            const issue_number = context.issue.number;
+            await github.rest.issues.createComment({ ...context.repo, issue_number, body: r.comment });
+            if (r.ok && context.payload.label.name === 'approved') {
+              await github.rest.issues.update({ ...context.repo, issue_number, state: 'closed' });
+              if (process.env.DISCORD) {
+                const content = `**${r.name}** is in the Community tab now (beta). ${r.about || ''}\nhttps://user-tourne.github.io/Tourne-Style/extensions.html#${encodeURIComponent(r.id)}`;
+                await fetch(process.env.DISCORD, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) });
+              }
+            }
+
+  check:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 community/tools/extensions.py check

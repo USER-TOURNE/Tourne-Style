@@ -1,0 +1,46 @@
+# Your plugin's card: Studio reads this file first. Change the id's second half, the name and the rest.
+# The id's first half is always your GitHub name (the bot sets it when you share), so no one can share as you.
+
+id = "your-github-name/hello"
+name = "Hello"
+version = "1.0.0"          # numbers only; raise it every time you share an update
+plugin_api = 9             # the plugin calls you use (9 is fine for everything in this starter)
+author = "Your name"
+license = "MIT"            # the licence people get your plugin under
+tags = ["example"]
+icon = "hand-stop"         # a Tabler icon name (tabler.io/icons)
+description = "A starter: a bar button that counts your clicks and a panel that shows the count."
+
+# A setting: it shows in Studio > Plugins, and in the panel's settings, with one stored value.
+[[setting]]
+key = "greeting"
+type = "string"
+label = "What the button says"
+description = "Shown on the bar next to the count"
+default = "Hello"
+
+[[setting]]
+key = "step"
+type = "int"
+label = "Each click adds"
+default = 1
+min = 1
+max = 10
+
+# Where it shows. A widget is a button on the bar; a panel opens from it.
+[[widget]]
+id = "bar"
+entry = "widget.luau"
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 300
+height = 220
+placement = "attached"
+
+# Only if your plugin reads or bins files outside its own folder, say where (the bot asks for this):
+# [[need]]
+# type = "reads"            # or "deletes" (to the Recycle Bin)
+# label = "Some program's settings file"
+# paths = ["<the folder>\\settings.json"]

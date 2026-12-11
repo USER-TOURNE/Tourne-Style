@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tourne Desktop Extensions</title>
+<meta name="description" content="Community plugins and looks for Tourne Desktop (beta): each one reviewed and approved by hand before it's listed. Install them from Studio's Community tab.">
+<link rel="stylesheet" href="tourne.css?v=10">
+<script src="tourne.js?v=10"></script>
+<style>
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips .btn[aria-pressed="true"] { border-color: var(--neon); color: var(--neon); }
+  .needs { list-style: none; margin: 4px 0 0; padding: 0; font-size: 11px; line-height: 18px; color: var(--green); }
+  .needs li::before { content: "> "; color: var(--dim); }
+  .needs li.none { color: var(--dim); }
+  .card .meta { font-size: 11px; color: var(--dim); line-height: 18px; }
+  .card .update { font-size: 11px; color: var(--red); line-height: 18px; }
+  .card:target { border-color: var(--neon); }
+  .pulled { margin-top: 26px; }
+</style>
+</head>
+<body>
+<header>
+  <nav><a href="./">STYLES</a><a href="lyrics.html">LYRICS</a><a href="extensions.html" aria-current="page">EXTENSIONS</a><a href="icons.html">ICON PACKS</a></nav>
+  <div class="frame" data-label="TOURNE'STYLE // EXTENSIONS">
+    <div class="top">
+      <div>
+        <svg id="word" role="img" aria-label="Extensions"></svg>
+        <p class="tag">TOURNE DESKTOP <b>//</b> COMMUNITY EXTENSIONS (BETA)</p>
+      </div>
+      <ul class="term">
+        <li><span class="k">&gt; OPEN</span><span class="v">Studio, Extensions, Community</span><span class="s">[ 01 ]</span></li>
+        <li><span class="k">&gt; READ</span><span class="v">what it needs, on its card</span><span class="s">[ 02 ]</span></li>
+        <li><span class="k">&gt; INSTALL</span><span class="v">Studio asks first, then it runs</span><span class="s">[ 03 ]</span></li>
+        <li><span class="k">&gt; LIST</span><span class="v" id="count">reading the list</span><span class="s" id="state">[ LOADING ]</span></li>
+      </ul>
+    </div>
+    <p class="lede">Plugins and looks people made for Tourne Desktop. A look only changes how things look (motion, glass, shaders, views, borders, theme) and can never run anything. A plugin is a bar button, panel or desktop widget written in Luau; it runs in Tourne Desktop's own sandbox and is allowed only what its card says it needs, after you agree to it. I read every one before it's listed here: the bot checks that the files people upload are exactly the files in their repo, scans them, and tells me what it found. Install happens in Studio, from the same files, checked again file by file.</p>
+  </div>
+  <div class="bar">
+    <label class="prompt"><span>&gt;</span><input type="search" id="q" placeholder="search by name, maker or what it does" aria-label="Search extensions"></label>
+    <span class="chips" id="chips"></span>
+    <a class="btn primary" href="make-an-extension.html" data-tip="How to make a plugin or a look, from the starter folder to sharing it here. Studio's Make page walks you through the same steps.">Make one</a>
+  </div>
+</header>
+<main>
+  <div class="grid" id="grid"></div>
+  <div class="pulled" id="pulled"></div>
+  <p class="note">Tourne Desktop and this list are in beta. A card's needs are what the plugin's code asks for, found by the bot and checked by me; Studio shows them again before it installs and the plugin can't do anything else. If a listed extension turns out to be wrong, I take it off the list and Studio turns it off wherever it's installed and says why. Found a problem? Use Report on its card.</p>
+</main>
+<footer><span class="blk">&#9635;</span> Part of <a href="https://github.com/USER-TOURNE/Tourne-Style">Tourne'Style</a>. Extensions stay their makers', under the licence on each card. <a href="https://discord.gg/5JsHEMBxvY">Discord</a> Type: <a href="fonts/OFL.txt">Departure Mono</a> by Helena Zhang (SIL OFL 1.1).</footer>
+<div class="toast" id="toast"></div>
+<script>
+pixelWord(document.getElementById('word'), 'EXTENSIONS');
+const REPO = 'USER-TOURNE/Tourne-Style';
+// What each need means, said as Studio says it before install (Tourne Desktop's plugins.cpp).
+const NEED_WORDS = {
+  internet: 'Connects to the internet', program: 'Runs a program you install yourself', open: 'Opens links and files in their usual apps',
+  files: 'Saves files in its own folder (or a folder you choose in its settings)', clipboardRead: 'Reads the clipboard',
+  clipboardWrite: 'Copies to the clipboard', notify: 'Shows notifications', systemInfo: 'Reads CPU, memory and disk use',
+  wallpaper: 'Reads your wallpaper and may change it', sound: 'Plays sounds', processes: 'Ends programs you pick in it',
+  power: 'Changes power mode, plan and turbo, and can lock, sleep or shut down',
+  systemSound: 'Records the sound your PC plays, while you record with it', microphone: 'Records from your microphone, only while you record with it',
+  reads: 'Reads another program\'s files, without changing them', deletes: 'Moves files to the Recycle Bin when you ask it to',
+  screen: 'Takes pictures of your screen when you pick a region, window or colour in it',
+};
+const SURFACE = { widget: 'Bar', panel: 'Panel', desktop_widget: 'Desktop', service: 'Background', launcher_provider: 'Launcher' };
+const toast = t => { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2600); };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function needLine(n) {
+  let w = NEED_WORDS[n.kind] || n.kind;
+  if (n.kind === 'internet' && n.hosts && n.hosts.length) w += ': ' + n.hosts.join(', ');
+  if (n.label) w += ' (' + n.label + ')';
+  if (n.paths && n.paths.length) w += ': ' + n.paths.join(', ');
+  return w;
+}
+let all = [], kind = '';
+function card(e) {
+  const el = document.createElement('article'); el.className = 'card'; el.id = e.id;
+  const surfaces = (e.entries || []).map(s => SURFACE[s] || s);
+  const needs = (e.needs || []).map(needLine);
+  const tree = `https://github.com/${e.repo}/tree/${e.rev}/${e.path || ''}`;
+  el.innerHTML = `<div class="head"><span>${esc(e.kind === 'look' ? 'LOOK' + (e.look ? ' / ' + e.look : '') : 'PLUGIN')}</span><span>V${esc(e.version)}</span></div>
+    <div class="body">
+      <div class="name">${esc(e.name)}</div>
+      <div class="by">by ${esc(e.author || e.maker)} &middot; <a href="https://github.com/${esc(e.maker || e.id.split('/')[0])}">@${esc(e.maker || e.id.split('/')[0])}</a></div>
+      <div class="about">${esc(e.description)}</div>
+      ${e.update && e.update.from ? `<div class="update">Updated from ${esc(e.update.from)}${e.update.newNeeds && e.update.newNeeds.length ? '; it now also needs: ' + esc(e.update.newNeeds.map(k => NEED_WORDS[k] || k).join('; ')) + ' (Studio asks again)' : ''}</div>` : ''}
+      <div class="meta">${surfaces.length ? 'Shows on: ' + esc(surfaces.join(', ')) + ' &middot; ' : ''}${esc(e.license || 'no licence given')} &middot; ${(e.files || []).length} files &middot; listed ${esc(e.added || '')}</div>
+      <ul class="needs">${needs.length ? needs.map(n => `<li>${esc(n)}</li>`).join('') : `<li class="none">${e.kind === 'look' ? 'Needs nothing: a look only changes Tourne settings' : 'Needs nothing beyond its own button and panel'}</li>`}</ul>
+      <div class="tags">${(e.tags || []).map(t => `<span>${esc(t)}</span>`).join('')}</div>
+      <div class="actions"></div>
+    </div>`;
+  const act = el.querySelector('.actions');
+  const install = document.createElement('button'); install.className = 'btn primary'; install.textContent = 'Install in Studio';
+  install.dataset.tip = STUDIO_HOST ? 'Opens its card in Studio\'s Community tab and starts the install. Studio checks every file against the list and shows what it needs before anything runs.'
+    : 'Install it from Tourne Desktop: Studio, Extensions, Community (turn on Browse community extensions online there). Studio checks every file and asks before anything runs.';
+  install.onclick = () => { if (!studioSend('install', e.id)) toast('Open Studio, Extensions, Community, and find ' + e.name + ' there.'); };
+  const src = document.createElement('a'); src.className = 'btn'; src.textContent = 'See how it\'s made'; src.href = tree;
+  src.dataset.tip = 'Opens its files on GitHub at the exact commit that was reviewed and that Studio installs. A good way to learn: copy what it does.';
+  const report = document.createElement('a'); report.className = 'btn'; report.textContent = 'Report';
+  report.href = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent('Report: ' + e.id)}&body=${encodeURIComponent('What is wrong with ' + e.id + ' (' + e.version + ', ' + e.rev.slice(0, 10) + '):\n\n')}`;
+  report.dataset.tip = 'Tells me something is wrong with it (it does something its card doesn\'t say, it breaks, it\'s not the maker\'s). I can take it off the list for everyone.';
+  act.append(install, src, report);
+  return el;
+}
+function draw() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const grid = document.getElementById('grid'); grid.innerHTML = '';
+  const shown = all.filter(e => (!kind || e.kind === kind) &&
+    (!q || [e.name, e.author, e.maker, e.description, (e.tags || []).join(' ')].join(' ').toLowerCase().includes(q)));
+  shown.forEach(e => grid.appendChild(card(e)));
+  if (!shown.length) grid.innerHTML = `<div class="empty">${all.length ? 'Nothing matches.' : 'Nothing listed yet: this is new. <a href="make-an-extension.html">Make the first one</a>.'}</div>`;
+  if (location.hash) { const t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView(); }
+}
+const chips = document.getElementById('chips');
+[['', 'All'], ['plugin', 'Plugins'], ['look', 'Looks']].forEach(([k, label]) => {
+  const b = document.createElement('button'); b.className = 'btn'; b.textContent = label; b.setAttribute('aria-pressed', String(k === kind));
+  b.dataset.tip = k === 'plugin' ? 'Bar buttons, panels and desktop widgets, written in Luau. Each says what it needs.' : k === 'look' ? 'Settings only: motion, glass, shaders, views, borders, theme. A look can\'t run anything.' : 'Everything listed.';
+  b.onclick = () => { kind = k; [...chips.children].forEach(c => c.setAttribute('aria-pressed', String(c === b))); draw(); };
+  chips.appendChild(b);
+});
+document.getElementById('q').addEventListener('input', draw);
+fetch('extensions/index.json', { cache: 'no-store' }).then(r => r.json()).then(ix => {
+  all = ix.extensions || [];
+  document.getElementById('count').textContent = `${all.length} listed`;
+  document.getElementById('state').textContent = '[ READY ]';
+  const pulled = ix.pulled || [];
+  if (pulled.length) document.getElementById('pulled').innerHTML = '<p class="note">Taken off the list (Studio turns these off where they\'re installed): ' +
+    pulled.map(p => esc(p.id) + ' (' + esc(p.why) + ')').join('; ') + '</p>';
+  draw();
+}).catch(() => { document.getElementById('state').textContent = '[ OFFLINE ]'; document.getElementById('count').textContent = 'couldn\'t read the list'; });
+</script>
+</body>
+</html>

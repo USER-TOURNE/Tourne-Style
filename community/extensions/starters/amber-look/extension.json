@@ -1,0 +1,13 @@
+{
+  "id": "amber-terminal",
+  "name": "Amber terminal",
+  "author": "Your name",
+  "licence": "MIT",
+  "kind": "Shader",
+  "version": "1.0",
+  "description": "A starter look: a warm duotone over every screen, like an amber monitor. Change the settings, save, and watch the preview.",
+  "settings": {
+    "shader.screen": "duotone",
+    "shader.amount": 85
+  }
+}
