@@ -505,6 +505,10 @@ function webSing(c, t) {
 
 function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1600); }
 
+const LY_TIP_AFTER = '\nIt plays on your own lyrics at once, with your Lyrics look, and asks Keep or No. No keeps what you had.';
+const LY_TIP_OFF = 'Sends this animation to Tourne\'Table on this PC to try it on your lyrics.\nTourne\'Table isn\'t answering: turn on Interaction > "Styles page can send me styles" in Tourne\'Table (off by default; it listens only on this PC, and only to these pages).' + LY_TIP_AFTER;
+const LY_TIP_WINDHAWK = 'Sends this animation to Tourne\'Table in Windhawk on this PC.' + LY_TIP_AFTER;
+const LY_TIP_DESKTOP = 'Sends this animation to Tourne\'Table in Tourne Desktop on this PC.' + LY_TIP_AFTER;
 const cards = [];
 function card(entry, text) {
   if (!text) return null;
@@ -561,6 +565,19 @@ function card(entry, text) {
   show.dataset.tip = 'Shows the animation\'s text: every key the Table reads.';
   show.onclick = () => { el.classList.toggle('open'); show.textContent = el.classList.contains('open') ? 'Hide file' : 'File'; };
   actions.append(copy, dl, show);
+  if (!EMBED) {  // (on this PC: Tourne'Table, in Windhawk or in Tourne Desktop, plays it on your lyrics and asks Keep or No)
+    const tryOn = document.createElement('button'); tryOn.className = 'btn off'; tryOn.textContent = 'Try it on my screen';
+    tryOn.dataset.tip = LY_TIP_OFF;
+    const lit = hi => { if (!hi) return; tryOn.classList.remove('off'); tryOn.dataset.tip = hi.app === 'desktop' ? LY_TIP_DESKTOP : LY_TIP_WINDHAWK; };
+    tryOn.onclick = async () => {
+      const hi = await tableAsk(); lit(hi);
+      if (!hi) { toast('Tourne\'Table isn\'t answering. Point at the button to see how to turn it on.'); return; }
+      toast(await tableSend('trylyrics', entry.name + '\n' + text) ? 'Sent. It plays on your lyrics and asks Keep or No.' : 'Tourne\'Table didn\'t take it. Try again, or use Copy.');
+    };
+    tableAsk().then(lit);
+    addEventListener('focus', () => { if (tryOn.classList.contains('off')) tableAsk().then(lit); });  // (turned on while away)
+    actions.appendChild(tryOn);
+  }
   el.appendChild(body);
   el.id = entry.file;
   if (EMBED) {
