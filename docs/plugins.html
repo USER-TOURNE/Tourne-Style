@@ -34,7 +34,9 @@
   .card ul.files li b { color: var(--green); font-weight: normal; }
   .card .meta { font-size: 11px; color: var(--dim); line-height: 18px; }
   .card .needs { font-size: 11px; color: var(--green); line-height: 18px; }
-  .card .needs::before { content: "NEEDS  "; color: var(--dim); letter-spacing: 2px; }
+  .card .needs::before { content: "USER.NEEDS  "; color: var(--dim); letter-spacing: 2px; }
+  .card .needs.vencord::before { content: "USER.NEEDS // [ DESKTOP VENCORD ]  "; }
+  .card .needs.spicetify::before { content: "USER.NEEDS // [ SPICETIFY ]  "; }
   .card .with { font-size: 11px; color: var(--red); line-height: 18px; }
   .card .with::before { content: "GOES WITH  "; color: var(--dim); letter-spacing: 2px; }
   .card:target { border-color: var(--neon); }
@@ -112,7 +114,7 @@ function card(p) {
       <ul class="list" data-sec="does">${(p.does || []).map(d => `<li>${esc(d)}</li>`).join('')}</ul>
       <button class="sec" type="button" data-sec="in">What's in it<span class="n">${(p.contains || []).length}</span></button>
       <ul class="list files" data-sec="in">${(p.contains || []).map(([f, w]) => `<li><b>${esc(f)}</b>: ${esc(w)}</li>`).join('')}</ul>
-      ${p.needs ? `<div class="needs">${esc(p.needs)}</div>` : ''}
+      ${p.needs ? `<div class="needs ${p.client === 'spicetify' ? 'spicetify' : 'vencord'}">${esc(p.needs)}</div>` : ''}
       ${p.worksWith ? `<div class="with">${esc(p.worksWith)}</div>` : ''}
       <div class="meta">${esc(p.license)} &middot; ${(p.files || []).length} ${(p.files || []).length === 1 ? "file" : "files"}, ${(size / 1024).toFixed(1)} KB &middot; added ${esc(p.added || '')}</div>
       <div class="tags">${(p.tags || []).map(t => `<span>${esc(t)}</span>`).join('')}</div>
