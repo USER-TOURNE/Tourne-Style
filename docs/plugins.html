@@ -25,6 +25,12 @@
   .card ul.list li.shut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card ul.list li:hover::before { color: var(--neon); }
   .card .btn.in { border-color: var(--green); color: var(--green); }
+  /* The name's own chevron folds the whole card to its name. */
+  .card .name { cursor: pointer; }
+  .card .name:hover { color: var(--green); }
+  .card .name::before { content: "v "; }
+  .card.folded .name::before { content: "> "; }
+  .card.folded .name ~ * { display: none; }
   .card ul.files li b { color: var(--green); font-weight: normal; }
   .card .meta { font-size: 11px; color: var(--dim); line-height: 18px; }
   .card .needs { font-size: 11px; color: var(--green); line-height: 18px; }
@@ -111,6 +117,12 @@ function card(p) {
   // Folding: a section by its title, a line by a click on it. What's folded is kept for this card (in this browser, or
   // in Studio), so it's the same the next time.
   const mine = folds[p.id] || {};
+  const name = el.querySelector('.name');
+  const fold = shut => { el.classList.toggle('folded', shut); name.dataset.tip = shut ? 'Show this card.' : 'Fold this card to its name.'; };
+  fold(mine.card === false);
+  name.setAttribute('role', 'button'); name.tabIndex = 0;
+  name.onclick = () => { if (String(getSelection())) return; const shut = !el.classList.contains('folded'); fold(shut); keepFold(p.id, 'card', shut ? false : undefined); };
+  name.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); name.onclick(); } };
   el.querySelectorAll('button.sec').forEach(b => {
     const key = b.dataset.sec;
     const set = open => { b.setAttribute('aria-expanded', String(open)); b.dataset.tip = open ? 'Fold this part away.' : 'Show this part.'; };
