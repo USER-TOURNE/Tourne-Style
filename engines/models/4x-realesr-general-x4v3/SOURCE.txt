@@ -1,0 +1,9 @@
+Real-ESRGAN General x4v3 (realesr-general-x4v3) by Xintao Wang and the Real-ESRGAN authors
+Original: https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0
+Original file sha256: 8dc7edb9ac80ccdc30c3a5dca6616509367f05fbc184ad95b731f05bece96292
+Licence: BSD 3-Clause (LICENSE.txt beside this file)
+
+I converted the original PyTorch file to ONNX (opset 17) so Tourne Desktop's Viewer can run it on the graphics card.
+The trained weights are unchanged. Checked: the ONNX file and the original give the same picture (largest difference under 0.000002 on a 0 to 1 scale).
+Input: RGB, 0 to 1, any size. Output: RGB at 4x the size.
+This file is fetched only by the Viewer's Models menu. All credit for the model goes to its author.

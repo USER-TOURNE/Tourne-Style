@@ -1,0 +1,9 @@
+4x PixelPerfect V4 by mutin-choler
+Original: https://openmodeldb.info/models/4x-PixelPerfectV4
+Original file sha256: 52bcda86effc93e07d868036f53dd2f4a38016cdd636b66ebbf6c4525223eb5f
+Licence: WTFPL (LICENSE.txt beside this file)
+
+I converted the original PyTorch file to ONNX (opset 17) so Tourne Desktop's Viewer can run it on the graphics card.
+The trained weights are unchanged. Checked: the ONNX file and the original give the same picture (largest difference under 0.000002 on a 0 to 1 scale).
+Input: RGB, 0 to 1, any size. Output: RGB at 4x the size.
+This file is fetched only by the Viewer's Models menu. All credit for the model goes to its author.

@@ -1,0 +1,9 @@
+2xLexicaRRDBNet by Philip Hofmann (Phhofm)
+Original: https://openmodeldb.info/models/2x-LexicaRRDBNet
+Original file sha256: 47c4ecdb06717b13e16da3000485cce72e378e18b7b7ee2e1020562283f7ac31
+Licence: CC BY 4.0 (LICENSE.txt beside this file)
+
+I converted the original PyTorch file to ONNX (opset 17) so Tourne Desktop's Viewer can run it on the graphics card.
+The trained weights are unchanged. Checked: the ONNX file and the original give the same picture (largest difference under 0.000002 on a 0 to 1 scale).
+Input: RGB, 0 to 1, any size. Output: RGB at 2x the size.
+This file is fetched only by the Viewer's Models menu. All credit for the model goes to its author.

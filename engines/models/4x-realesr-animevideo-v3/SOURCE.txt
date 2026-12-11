@@ -1,0 +1,9 @@
+Real-ESRGAN AnimeVideo v3 (realesr-animevideov3) by Xintao Wang and the Real-ESRGAN authors
+Original: https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0
+Original file sha256: b8a8376811077954d82ca3fcf476f1ac3da3e8a68a4f4d71363008000a18b75d
+Licence: BSD 3-Clause (LICENSE.txt beside this file)
+
+I converted the original PyTorch file to ONNX (opset 17) so Tourne Desktop's Viewer can run it on the graphics card.
+The trained weights are unchanged. Checked: the ONNX file and the original give the same picture (largest difference under 0.000002 on a 0 to 1 scale).
+Input: RGB, 0 to 1, any size. Output: RGB at 4x the size.
+This file is fetched only by the Viewer's Models menu. All credit for the model goes to its author.
