@@ -1,6 +1,6 @@
 # Devlogs
 
-How Tourne'Style got built, from the first borrowed visualizer to a Windows shell of its own, in about seven weeks. Read it in order and you're following along with me.
+How Tourne'Style got built, from the first borrowed visualizer to a Windows shell of its own, in about three months. Read it in order and you're following along with me.
 
 | | Chapter | When |
 |---|---|---|
@@ -13,6 +13,9 @@ How Tourne'Style got built, from the first borrowed visualizer to a Windows shel
 | 07 | [Making it move, and making it Hyprland](07-making-it-move.md) | Oct 5 to 14 |
 | 08 | [Plugins, devices, and Tourne'Style](08-plugins-devices-and-tourne-style.md) | Oct 12 to 15 |
 | 09 | [Bass, glass, and square corners](09-bass-glass-and-square-corners.md) | Oct 15 to 29 |
+| 10 | [Glass on everything](10-glass-on-everything.md) | Oct 29 to Nov 14 |
+| 11 | [Explorer on glass, and the viewer grows up](11-explorer-on-glass.md) | Nov 15 to 29 |
+| 12 | [Looks, extensions, and a voice](12-looks-extensions-and-a-voice.md) | Nov 30 to Dec 13 |
 
 And the short versions:
 

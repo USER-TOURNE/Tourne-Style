@@ -38,9 +38,17 @@ What a month of beating Windows into shape taught me. If you're building Windhaw
 - Windows won't let you cloak another program's window, but it will let you turn off its transitions, and a layered window at alpha 0 still has a live DWM thumbnail.
 - Task view's desktop manager is undocumented and its slots change between builds. Check it answers before you call it.
 - Store app logos are dozens of qualified PNGs, and some apps keep theirs outside their own folder.
+- A call out to a Windows service from inside a message another thread sent can be refused. When the answer needs Windows, post the message instead of sending it.
+- Preview handlers run at low integrity. They can read your settings but can't write them.
+- Windows waits on a low-level hook's thread for every mouse move. Give each hook a thread with nothing else to do.
 
 ## Process
 
 - **Generate, don't hand-edit.** The suite, Tourne'Icons Lasting, Tourne Menus and Tourne'Table 2.0 are all built by scripts from their parts. Anchors that must match an exact number of times make a stale edit fail loudly.
 - **Test outside the real process.** A test bar, a test runner for plugins, harnesses that call the hooks directly. You can't debug a shell from inside the shell.
 - **Write it down.** Every build has a devlog entry saying what was checked and what wasn't. "Not tried on Windows yet" is a perfectly good sentence.
+- **Never hold a lock across a GPU frame.** A living wallpaper that did froze the whole shell.
+- **Run their code in yours.** When the bug lives in someone else's process, bring their code into a test process. Explorer's own list and tree code in mine found every glass bug before a build did.
+- **Blend in a better space.** Two far-apart colours blended in sRGB go muddy in the middle. Blend somewhere better, or don't blend where they meet.
+- **Asks say what a plugin can't do,** not only what it can.
+- **Theme by role, not by name.** Style other people's apps by what an element is (a tooltip's role), not by the name the app gave it this week.

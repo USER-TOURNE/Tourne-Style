@@ -32,3 +32,11 @@ The TL;DR of everything that went wrong. The bugs that cost the most, in one lin
 | The capture bar vanished the moment it was clicked. | The hook's idea of the pointer didn't match the screen's. | Ask Windows where the cursor is, on the capture thread. |
 | The GMK87's screen and settings did nothing over 2.4 GHz. | The dongle only passes VIA. | Lighting over VIA, the rest by cable, and the panel says so. |
 | Tourne'Table 2.1 was 64-bit only. Again. | 2.0 kept the line the catalog maintainer asked me to remove in September. | Removed. Compiles for both. |
+| Glass menus opened grey until I hovered them. | Every settings save rebuilt the shared glass picture, about once a second while Studio was open. | Leave an unchanged picture alone; copy a changed one over the live one. |
+| A living wallpaper froze the whole shell. | It painted every screen at 144 Hz while holding a lock the UI thread needed. | Paint off the lock, each screen at its own rate. |
+| Explorer's search box came out lime. | One colour read with red and blue swapped. | Every reader takes colours the same way. |
+| Wallpaper effects never fired. | The Table handed beats to the bars only from its Classic engine. I run Precision. | Every engine hands them over. |
+| A picked wallpaper rained in, then the old one came back. Only in shell mode. | The desktop asked Windows for the picture from inside a message another thread sent, and Windows refused the call. | Tell the desktop with a posted message instead. |
+| Discord's hovers ate a whole CPU core. | Two `:has()` rules testing an inline style: every hover restyled 4,462 elements. | Rules that don't look at inline styles. |
+| The frames' gradients looked yellow. | Green to coral blended in sRGB passes through olive. | No blend where the two meet. |
+| 23 settings never showed up in Studio. | No page held them. | Studio's layout check lists any setting with no page. |
