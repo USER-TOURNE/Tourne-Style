@@ -1188,20 +1188,36 @@ void main() {
 }`;
 
 // One WebGL canvas draws every frame card in turn (browsers allow only a few at once); each card copies its picture.
-const FG = { gl: null, prog: null, loc: {}, wall: null, data: null, bytes: new Uint8Array(256 * 4 * 4), failed: false };
+// Its glass program is big: the first time a PC builds it, that takes a while (seconds on a fresh PC, far more with
+// no graphics card), and the page used to wait on it with every other card frozen. Now it's started as soon as the
+// cards are made, and built in the background where the browser can (KHR_parallel_shader_compile): the frame cards
+// show "Getting the glass ready" and the rest move meanwhile. With no graphics card (the browser drawing in software),
+// the glass isn't built at all: those cards say so, and nothing waits.
+const FG = { gl: null, prog: null, loc: {}, wall: null, data: null, bytes: new Uint8Array(256 * 4 * 4), failed: false, soft: false, build: null };
 function frameGL() {
   if (FG.gl || FG.failed) return FG.gl;
-  const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { premultipliedAlpha: false, preserveDrawingBuffer: true });
-  if (!gl) { FG.failed = true; return null; }
-  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  if (!FG.build) {
+    const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { premultipliedAlpha: false, preserveDrawingBuffer: true });
+    if (!gl) { FG.failed = true; return null; }
+    try {  // (software drawing: SwiftShader, llvmpipe, Windows' Basic Render or WARP)
+      const d = gl.getExtension('WEBGL_debug_renderer_info'), r = d ? String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)) : '';
+      if (/swiftshader|llvmpipe|softpipe|basic render|microsoft basic|warp/i.test(r)) { FG.failed = FG.soft = true; return null; }
+    } catch {}
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const p = gl.createProgram(), vs = sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}'), fs = sh(gl.FRAGMENT_SHADER, FRAME_FS);
+    gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p);
+    FG.build = { gl, p, vs, fs, ext: gl.getExtension('KHR_parallel_shader_compile'), at: performance.now() };
+  }
+  const { gl, p, vs, fs, ext } = FG.build;
+  // (not built yet: asked without waiting where the browser can; elsewhere it's given a second and a half, with the
+  // other cards drawing, before the page asks and waits)
+  if (ext ? !gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR) : performance.now() - FG.build.at < 1500) return null;
   try {
-    const p = gl.createProgram();
-    gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}'));
-    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FRAME_FS));
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+      throw new Error((gl.getShaderInfoLog(fs) || '') + (gl.getShaderInfoLog(vs) || '') + (gl.getProgramInfoLog(p) || ''));
     gl.useProgram(p); FG.prog = p;
-  } catch (e) { console.warn('Glass Frame preview:', e.message); FG.failed = true; return null; }
+  } catch (e) { console.warn('Glass Frame preview:', e.message); FG.failed = true; FG.build = null; return null; }
+  FG.build = null;
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   const al = gl.getAttribLocation(FG.prog, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
@@ -1301,7 +1317,13 @@ function frameDraw(card, t) {
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const ctx = cv.getContext('2d');
-  if (!gl) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0c1417'; ctx.fillRect(0, 0, cv.width, cv.height); return; }
+  if (!gl) {  // (the glass not built yet, or not here: the card's plain dark, and a line saying which)
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0c1417'; ctx.fillRect(0, 0, cv.width, cv.height);
+    const say = FG.soft ? 'The glass preview needs a graphics card' : FG.failed ? '' : 'Getting the glass ready\u2026';
+    if (say) { ctx.font = `${Math.round(12 * dpr)}px "Departure Mono", monospace`; ctx.fillStyle = '#5d8d6f'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(say, cv.width / 2, cv.height / 2); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'; }
+    return;
+  }
   const F = card.F;
   card.view = frameView(F, W / H);
   frameStep(card, t);
@@ -2652,6 +2674,7 @@ async function load() {
     texts = await Promise.all(entries.map(e => fetch(RAW + e.file).then(r => r.ok ? r.text() : '').catch(() => '')));
   }
   entries.forEach((e, i) => { const c = card(e, texts[i]); if (c) grid.appendChild(c); });
+  if (cards.some(c => c.F)) frameGL();  // (the frame cards' glass program starts building now, out of the way)
   setState(`${cards.length} style${cards.length === 1 ? '' : 's'}, live from the repo`, '[ LIVE ]');
   if (location.hash) { const to = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (to) to.scrollIntoView({ block: 'center' }); }
   // Previews move all at once, or only the one under the pointer (a tap plays one on a touch screen): the Animate
