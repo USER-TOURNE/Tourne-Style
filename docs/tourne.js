@@ -138,3 +138,50 @@ async function tableSend(what, text) {
     return r.ok;
   } catch { return false; }
 }
+
+// How the gallery's previews move (the Styles and Lyrics pages, one choice for both, remembered on this browser).
+// Still until you point at one (on a touch screen, tap it), unless a box is ticked: "Animate all at once" moves every
+// preview, "Animate cards on the row" moves the row of cards nearest the middle of the view as you scroll. Tourne,
+// 2026-12-14: all at once is never the default. `forced` (the Style Editor's own rule) shows no boxes. Returns the
+// test of whether a card moves now.
+function animateChoice(cards, grid, forced) {
+  const KEY = 'tt-animate-v2';
+  let mode = 'hover', row = null, queued = false;
+  try { const m = localStorage.getItem(KEY); if (m === 'all' || m === 'row') mode = m; } catch {}
+  if (forced) mode = forced;
+  // (the row looked at: of the cards on screen, the one whose middle is nearest the view's middle, and every card level with it)
+  const findRow = () => {
+    queued = false; row = null;
+    if (mode !== 'row') return;
+    let best = Infinity;
+    cards.forEach(c => {
+      if (c.el.style.display === 'none') return;
+      const r = c.el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight || !r.height) return;
+      const d = Math.abs((r.top + r.bottom) / 2 - innerHeight / 2);
+      if (d < best) { best = d; row = c.el.offsetTop; }
+    });
+  };
+  const later = () => { if (!queued) { queued = true; requestAnimationFrame(findRow); } };
+  addEventListener('scroll', later, { passive: true }); addEventListener('resize', later);
+  const q = document.getElementById('q'); if (q) q.addEventListener('input', later);
+  if (!forced && grid) {
+    const bar = document.createElement('div'); bar.className = 'animate';
+    const box = (value, text, tip) => {
+      const l = document.createElement('label'), i = document.createElement('input');
+      i.type = 'checkbox'; i.checked = mode === value; l.dataset.tip = tip;
+      i.addEventListener('change', () => {
+        mode = i.checked ? value : 'hover';
+        bar.querySelectorAll('input').forEach(o => { if (o !== i) o.checked = false; });
+        try { mode === 'hover' ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, mode); } catch {}
+        later();
+      });
+      l.append(i, document.createTextNode(text)); bar.appendChild(l);
+    };
+    box('all', 'Animate all at once', 'Every preview moves at once. Off: a preview moves only while you point at it (on a touch screen, tap it). Remembered on this browser.');
+    box('row', 'Animate cards on the row', 'Only the row of cards in the middle of the view moves, and the next one as you scroll. Off: a preview moves only while you point at it. Remembered on this browser.');
+    grid.parentNode.insertBefore(bar, grid);
+  }
+  findRow();
+  return c => mode === 'all' || !!c.over || (mode === 'row' && row !== null && c.el.offsetTop === row);
+}

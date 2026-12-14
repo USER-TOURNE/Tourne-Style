@@ -93,3 +93,11 @@ html.studio ::-webkit-scrollbar { width: 8px; background: transparent; }
 html.studio ::-webkit-scrollbar-button { display: none; }
 html.studio ::-webkit-scrollbar-track { background: repeating-linear-gradient(to bottom, var(--edge) 0 2px, transparent 2px 4px) center / 2px 100% no-repeat; }
 html.studio ::-webkit-scrollbar-thumb { background: repeating-linear-gradient(to bottom, var(--neon) 0 2px, transparent 2px 4px) center / 4px 100% no-repeat; }
+/* the gallery's Animate boxes (tourne.js animateChoice) */
+.animate { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 14px; font-size: 11px; letter-spacing: 2px; color: var(--dim); }
+.animate label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+.animate label:hover { color: var(--text); }
+.animate input { appearance: none; -webkit-appearance: none; width: 12px; height: 12px; margin: 0; border: 1px solid var(--edge); background: var(--panel); cursor: pointer; }
+.animate label:hover input { border-color: var(--text); }
+.animate input:checked { background: var(--neon); border-color: var(--neon); box-shadow: inset 0 0 0 2px var(--panel); }
+.animate input:focus-visible { outline: 1px solid var(--neon); outline-offset: 2px; }
