@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tourne'Tone Kits</title>
+<meta name="description" content="Kits for Tourne'Tone (beta), the beat pad in Tourne Desktop: pad names, settings and file names for a sound pack you get from its maker. Never audio.">
+<link rel="stylesheet" href="tourne.css?v=12">
+<script src="tourne.js?v=12"></script>
+<style>
+  main h2 { color: var(--neon); font-size: 11px; letter-spacing: 3px; font-weight: normal; margin: 34px 0 10px; }
+  main p, main li { font-size: 11px; line-height: 22px; max-width: 760px; }
+  main ol, main ul.plain { padding-left: 18px; }
+  .card .meta { font-size: 11px; color: var(--dim); line-height: 18px; }
+  .card .pack { font-size: 11px; color: var(--green); line-height: 18px; }
+  .card .pack::before { content: "> "; color: var(--dim); }
+  .card:target { border-color: var(--neon); }
+  .head .beta { color: var(--red); }
+</style>
+</head>
+<body>
+<header>
+  <nav><a href="./">STYLES</a><a href="lyrics.html">LYRICS</a><a href="extensions.html">EXTENSIONS</a><a href="plugins.html">CLIENT PLUGINS</a><a href="icons.html">ICON PACKS</a></nav>
+  <div class="frame" data-label="TOURNE'STYLE // TOURNE'TONE KITS">
+    <div class="top">
+      <div>
+        <svg id="word" role="img" aria-label="Kits"></svg>
+        <p class="tag">TOURNE'TONE <b>//</b> KITS (BETA)</p>
+      </div>
+      <ul class="term">
+        <li><span class="k">&gt; GET</span><span class="v">the pack, from its maker</span><span class="s">[ 01 ]</span></li>
+        <li><span class="k">&gt; SAVE</span><span class="v">the kit in Tourne'Tone's kits folder</span><span class="s">[ 02 ]</span></li>
+        <li><span class="k">&gt; PICK</span><span class="v">it under Kits in the pads window</span><span class="s">[ 03 ]</span></li>
+        <li><span class="k">&gt; LIST</span><span class="v" id="count">reading the list</span><span class="s" id="state">[ LOADING ]</span></li>
+      </ul>
+    </div>
+    <p class="lede">A kit is how someone laid out a sound pack on Tourne'Tone's 64 pads: which file goes on which pad, its name, key, MIDI note and settings, the shapers, modulators and cables, and the step row. It's a small .tournekit file of names, numbers and file names. It never holds audio: you get the pack from its maker (each card links to their page), and the kit finds the files inside it. A kit can't run anything.</p>
+  </div>
+  <div class="bar">
+    <label class="prompt"><span>&gt;</span><input type="search" id="q" placeholder="search by name, maker or pack" aria-label="Search kits"></label>
+    <a class="btn primary" href="https://github.com/USER-TOURNE/Tourne-Style/issues/new?template=share-a-tourne-tone-kit.md" data-tip="Opens a GitHub issue with the steps: drag in your .tournekit file and link the pack's maker. Never the pack's sounds. I read every kit before it's listed.">Share a kit</a>
+    <a class="btn" href="extensions.html#tourne-tone" data-tip="What Tourne'Tone is and what comes with it, on the Extensions page.">About Tourne'Tone</a>
+  </div>
+</header>
+<main>
+  <div class="grid" id="grid"></div>
+
+  <h2>USING A KIT</h2>
+  <ol>
+    <li>Get the pack it's made for from the link on its card, and unzip it anywhere.</li>
+    <li>Download the kit and put it in Tourne'Tone's kits folder. In the pads window: Kits, Open the kits folder.</li>
+    <li>Point Tourne'Tone at the pack's folder with Pack in the pads window, then pick the kit under Kits. Each file is found by its path inside the pack; a pad whose file isn't there stays silent and keeps its name.</li>
+    <li>Effects a kit names (CLAP or VST3) you install yourself. The kit holds only their settings; without the effect, that slot passes the sound on unchanged.</li>
+  </ol>
+
+  <h2>WHAT A KIT CAN'T DO</h2>
+  <ul class="plain">
+    <li>Hold or fetch audio. Every file is a path inside the pack folder you pick: no drive, no user name, no "..". Tourne'Tone drops any path that tries to leave the pack, and that pad comes back empty.</li>
+    <li>Run code. It's settings only, read by Tourne'Tone; plugins and looks are on the <a href="extensions.html">Extensions</a> page.</li>
+    <li>Install an effect or change anything outside Tourne'Tone.</li>
+  </ul>
+
+  <h2>SHARING ONE</h2>
+  <p>Save your kit in the pads window (Save keeps names and settings only), then use Share a kit above. Link the pack's maker; never attach their sounds or anything that isn't yours. I read each kit by hand and list it here with a link back to you.</p>
+
+  <p class="note">Tourne'Tone, Tourne Desktop and this page are in beta. A kit stays its maker's. Found a problem with one? Use Report on its card and I'll take it off the list.</p>
+</main>
+<footer><span class="blk">&#9635;</span> Part of <a href="https://github.com/USER-TOURNE/Tourne-Style">Tourne'Style</a>. Kits stay their makers'; packs stay their makers' and are only ever linked. <a href="https://discord.gg/5JsHEMBxvY">Discord</a> Type: <a href="fonts/OFL.txt">Departure Mono</a> by Helena Zhang (SIL OFL 1.1).</footer>
+<script>
+pixelWord(document.getElementById('word'), 'KITS');
+const REPO = 'USER-TOURNE/Tourne-Style';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const safeLink = u => /^https:\/\//i.test(String(u || '')) ? String(u) : '';
+const safeFile = f => /^kits\/[A-Za-z0-9._-]+\.tournekit$/.test(String(f || '')) ? String(f) : '';
+let all = [];
+function card(k) {
+  const el = document.createElement('article'); el.className = 'card'; el.id = String(k.id || '');
+  const pack = k.pack || {};
+  const link = safeLink(pack.link), file = safeFile(k.file);
+  el.innerHTML = `<div class="head"><span>KIT</span><span class="beta">BETA</span></div>
+    <div class="body">
+      <div class="name">${esc(k.name)}</div>
+      <div class="by">by ${esc(k.author || k.maker)}${k.maker ? ` &middot; <a href="https://github.com/${encodeURIComponent(k.maker)}">@${esc(k.maker)}</a>` : ''}</div>
+      <div class="about">${esc(k.about)}</div>
+      <div class="pack">For ${link ? `<a href="${esc(link)}">${esc(pack.name || link)}</a>` : esc(pack.name || 'a pack')} (get it from its maker; not included)</div>
+      <div class="meta">${esc(k.pads || 0)} pads${(k.effects || []).length ? ' &middot; effects you install yourself: ' + esc(k.effects.join(', ')) : ''} &middot; ${esc(k.license || 'MIT')} &middot; listed ${esc(k.added || '')}</div>
+      <div class="tags">${(k.tags || []).map(t => `<span>${esc(t)}</span>`).join('')}</div>
+      <div class="actions"></div>
+    </div>`;
+  const act = el.querySelector('.actions');
+  if (file) {
+    const dl = document.createElement('a'); dl.className = 'btn primary'; dl.textContent = 'Download kit'; dl.href = file; dl.download = '';
+    dl.dataset.tip = 'The .tournekit file: names, settings and file names only. Put it in Tourne\'Tone\'s kits folder (pads window, Kits, Open the kits folder).';
+    act.appendChild(dl);
+  }
+  if (link) {
+    const p = document.createElement('a'); p.className = 'btn'; p.textContent = 'Get the pack'; p.href = link;
+    p.dataset.tip = 'The pack\'s maker\'s own page. Their sounds, their terms: the kit only points at the files.';
+    act.appendChild(p);
+  }
+  const report = document.createElement('a'); report.className = 'btn'; report.textContent = 'Report';
+  report.href = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent('Report kit: ' + (k.id || k.name))}`;
+  report.dataset.tip = 'Tells me something is wrong with it (it doesn\'t load, its pack link is wrong, it isn\'t the maker\'s). I can take it off the list.';
+  act.appendChild(report);
+  return el;
+}
+function draw() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const grid = document.getElementById('grid'); grid.innerHTML = '';
+  const shown = all.filter(k => !q || [k.name, k.author, k.maker, k.about, (k.pack || {}).name, (k.tags || []).join(' ')].join(' ').toLowerCase().includes(q));
+  shown.forEach(k => grid.appendChild(card(k)));
+  if (!shown.length) grid.innerHTML = `<div class="empty">${all.length ? 'Nothing matches.' : 'No kits yet: this is new. Make one in Tourne\'Tone and <a href="https://github.com/' + REPO + '/issues/new?template=share-a-tourne-tone-kit.md">share it</a>.'}</div>`;
+  if (location.hash) { const t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView(); }
+}
+document.getElementById('q').addEventListener('input', draw);
+fetch('kits/index.json', { cache: 'no-store' }).then(r => r.json()).then(ix => {
+  all = ix.kits || [];
+  document.getElementById('count').textContent = `${all.length} listed`;
+  document.getElementById('state').textContent = '[ READY ]';
+  draw();
+}).catch(() => { document.getElementById('state').textContent = '[ OFFLINE ]'; document.getElementById('count').textContent = 'couldn\'t read the list'; });
+</script>
+</body>
+</html>

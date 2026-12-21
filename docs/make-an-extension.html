@@ -167,6 +167,8 @@ placement = "attached"</pre>
   <tr><td>barRead</td><td>Reads what other plugins show on the bar: their text, icon and tip. It can't press them with this</td><td>tourne.barItems</td></tr>
   <tr><td>keyPresses</td><td>Hears that a key or mouse button was pressed, to play a sound or move with your typing. It is never told which key, letter or number, so it can't read what you type: not a keylogger</td><td>tourne.keyEvents</td></tr>
   <tr><td>games</td><td>Lists the games you have in Steam and the Epic Games Launcher, and starts them through those. It can't start any other program this way</td><td>tourne.games, launchGame</td></tr>
+  <tr><td>pads</td><td>Plays and lets go of Tourne'Tone's pads, and hears which pad was hit and how hard. It can't load other sounds, change a kit or record with this</td><td>tourne.padHit, padRelease, padEvents, padsWindow</td></tr>
+  <tr><td>midiIn</td><td>Hears the notes Tourne'Tone's MIDI in port gets: which note, how hard and on which channel. It can't send MIDI, change your devices or pick the port</td><td>tourne.midiEvents</td></tr>
   <tr><td>logs</td><td>Reads Tourne Desktop's own logs, only while you have Logs to Notes on. It can't read any other file this way</td><td>tourne.logRead, logFiles</td></tr>
   <tr><td>reads</td><td>Reads &lt;what&gt; (&lt;folders&gt;), without changing them. No other folder</td><td>say where, in plugin.toml (below)</td></tr>
   <tr><td>deletes</td><td>Moves &lt;what&gt; to the Recycle Bin, where you can put them back (&lt;folders&gt;). No other folder, and never past the Recycle Bin</td><td>tourne.trash, and say where in plugin.toml (below)</td></tr>

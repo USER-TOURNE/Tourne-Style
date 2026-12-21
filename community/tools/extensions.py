@@ -69,6 +69,8 @@ NEEDS = [  # (the same calls as tourne.d.luau's "needs:" lines, made from the ru
     ("keyPresses", r"tourne\.keyEvents\b"),
     ("games", r"tourne\.(games|launchGame)\b"),
     ("logs", r"tourne\.(logRead|logFiles)\b"),
+    ("pads", r"tourne\.(padHit|padRelease|padEvents|padsWindow)\b"),
+    ("midiIn", r"tourne\.midiEvents\b"),
 ]
 # What each need lets it do and what it can't, word for word as Studio asks at install (desktop/host/plugins.cpp).
 NEED_WORDS = {
@@ -95,6 +97,8 @@ NEED_WORDS = {
     "keyPresses": "Hears that a key or mouse button was pressed, to play a sound or move with your typing. It is never told which key, letter or number, so it can't read what you type: not a keylogger",
     "games": "Lists the games you have in Steam and the Epic Games Launcher, and starts them through those. It can't start any other program this way",
     "logs": "Reads Tourne Desktop's own logs, only while you have Logs to Notes on. It can't read any other file this way",
+    "pads": "Plays and lets go of Tourne'Tone's pads, and hears which pad was hit and how hard. It can't load other sounds, change a kit or record with this",
+    "midiIn": "Hears the notes Tourne'Tone's MIDI in port gets: which note, how hard and on which channel. It can't send MIDI, change your devices or pick the port",
 }
 
 

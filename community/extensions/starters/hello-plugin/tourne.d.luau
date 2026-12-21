@@ -185,6 +185,16 @@ declare tourne: {
   -- needs: keyPresses
   keyEvents: (...any) -> ...any,
   keySounds: (...any) -> ...any,
+  -- needs: pads
+  padHit: (...any) -> ...any,
+  -- needs: pads
+  padRelease: (...any) -> ...any,
+  -- needs: pads
+  padsWindow: (...any) -> ...any,
+  -- needs: pads
+  padEvents: (...any) -> ...any,
+  -- needs: midiIn
+  midiEvents: (...any) -> ...any,
   -- needs: logs
   logFiles: (...any) -> ...any,
   -- needs: logs

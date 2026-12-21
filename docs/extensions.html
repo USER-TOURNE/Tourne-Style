@@ -17,6 +17,9 @@
   .card .update { font-size: 11px; color: var(--red); line-height: 18px; }
   .card:target { border-color: var(--neon); }
   .pulled { margin-top: 26px; }
+  main h2 { color: var(--neon); font-size: 11px; letter-spacing: 3px; font-weight: normal; margin: 6px 0 12px; }
+  main h2.community { margin-top: 34px; }
+  .own .head .beta { color: var(--red); }
 </style>
 </head>
 <body>
@@ -44,6 +47,27 @@
   </div>
 </header>
 <main>
+  <h2 id="tournes-own">TOURNE'S OWN</h2>
+  <div class="grid own">
+    <article class="card" id="tourne-tone">
+      <div class="head"><span>BUILT IN</span><span class="beta">BETA</span></div>
+      <div class="body">
+        <div class="name">Tourne'Tone</div>
+        <div class="by">by Tourne &middot; part of Tourne Desktop</div>
+        <div class="about">A beat pad and modular synth for the Table. 64 pads in 4 banks, each one a WAV from a sound pack you own, its own synth voice or your audio input. Shape the sound with filters, drive, crush, echo and room, or your own CLAP and VST3 effects (they run in a separate process, so a crash takes down only that process). Slow waves, a loudness follower and the Table's beat move any knob through cables. A step row with tempo and swing, record and save the loop, software MIDI in and out. Every hit can light the Table and Wallpaper VFX.</div>
+        <div class="meta">Coming with the next Tourne Desktop beta &middot; Studio, Apps, Tourne'Tone &middot; off until you turn it on &middot; packs are linked to their makers, never bundled</div>
+        <ul class="needs">
+          <li>Its Tone bar button (comes with it): Plays and lets go of Tourne'Tone's pads, and hears which pad was hit and how hard. It can't load other sounds, change a kit or record with this</li>
+        </ul>
+        <div class="tags"><span>pads</span><span>synth</span><span>midi</span><span>table</span></div>
+        <div class="actions">
+          <a class="btn primary" href="kits.html" data-tip="Kits people made for Tourne'Tone: pad names, settings and file names for a pack you get from its maker. Never audio.">Kits</a>
+          <a class="btn" href="make-an-extension.html#plugins" data-tip="Your own plugin can play the pads and hear them (the pads need), or hear Tourne'Tone's MIDI in port (the midiIn need). Studio asks before it allows either.">Make a plugin for it</a>
+        </div>
+      </div>
+    </article>
+  </div>
+  <h2 class="community">COMMUNITY</h2>
   <div class="grid" id="grid"></div>
   <div class="pulled" id="pulled"></div>
   <p class="note">Tourne Desktop and this list are in beta. A card's needs are what the plugin's code asks for, found by the bot and checked by me; Studio shows them again before it installs and the plugin can't do anything else. If a listed extension turns out to be wrong, I take it off the list and Studio turns it off wherever it's installed and says why. Found a problem? Use Report on its card.</p>
@@ -77,7 +101,9 @@ const NEED_WORDS = {
  "barRead": "Reads what other plugins show on the bar: their text, icon and tip. It can't press them with this",
  "keyPresses": "Hears that a key or mouse button was pressed, to play a sound or move with your typing. It is never told which key, letter or number, so it can't read what you type: not a keylogger",
  "games": "Lists the games you have in Steam and the Epic Games Launcher, and starts them through those. It can't start any other program this way",
- "logs": "Reads Tourne Desktop's own logs, only while you have Logs to Notes on. It can't read any other file this way"
+ "logs": "Reads Tourne Desktop's own logs, only while you have Logs to Notes on. It can't read any other file this way",
+ "pads": "Plays and lets go of Tourne'Tone's pads, and hears which pad was hit and how hard. It can't load other sounds, change a kit or record with this",
+ "midiIn": "Hears the notes Tourne'Tone's MIDI in port gets: which note, how hard and on which channel. It can't send MIDI, change your devices or pick the port"
 };
 const SURFACE = { widget: 'Bar', panel: 'Panel', desktop_widget: 'Desktop', service: 'Background', launcher_provider: 'Launcher' };
 const toast = t => { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2600); };
