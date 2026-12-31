@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tourne Icon Packs</title>
-<meta name="description" content="Every icon in Tourne's icon packs: the ink pack, the UI vector icons, the red and green pack, the pixel tray icons, the media icons, Start orbs and button icons.">
+<meta name="description" content="Every icon in Tourne's icon packs: the four Grimoire identities (Umbral, Lumen, Vellum, Fresh hide), the ink pack, the UI vector icons, the red and green pack, the pixel tray icons, the media icons, Start orbs and button icons.">
 <link rel="stylesheet" href="tourne.css?v=12">
 <script src="tourne.js?v=12"></script>
 <style>
@@ -15,7 +15,7 @@
   .pack { background: var(--panel); border: 1px solid var(--edge); margin-bottom: 22px; }
   .pack .body { gap: 10px; }
   .pack .about { font-size: 11px; max-width: 820px; flex: none; }
-  .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 4px; padding: 14px; border-top: 1px solid var(--edge); background: #0c1417; }
+  .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 4px; padding: 14px; border-top: 1px solid var(--edge); background: #0c1417; content-visibility: auto; contain-intrinsic-size: auto 2400px; }
   .tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border: 1px solid transparent; min-width: 0; cursor: default; }
   .tile:hover { border-color: var(--edge); background: var(--panel); }
   .tile i { display: block; background-repeat: no-repeat; flex: none; }
@@ -57,7 +57,7 @@
 <script>
 pixelWord(document.getElementById('word'), 'ICONS');
 const REPO = 'https://github.com/USER-TOURNE/Tourne-Style/tree/main/icon-packs/';
-const KINDS = { ui: 'UI icon', program: 'program', package: 'Store app', icon: 'Windows icon', filetype: 'file type', button: 'taskbar button', tray: 'tray icon', orb: 'Start orb', media: 'media button' };
+const KINDS = { ui: 'UI icon', program: 'program', package: 'Store app', icon: 'Windows icon', filetype: 'file type', button: 'taskbar button', tray: 'tray icon', orb: 'Start orb', media: 'media button', place: 'place', badge: 'corner badge', spare: 'pick it by hand' };
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 let packs = [], pick = 'all';
 
@@ -91,7 +91,7 @@ async function load() {
     p.tiles = p.icons.map((ic, i) => {
       const t = el('div', 'tile'), pic = el('i');
       if (p.vector) { pic.style.cssText = `width:${s}px;height:${s}px;--svg:url(icons/${p.id}/${ic.f})`; t.onclick = () => t.setAttribute('aria-pressed', t.getAttribute('aria-pressed') !== 'true'); }
-      else pic.style.cssText = `width:${s}px;height:${s}px;background-image:url(icons/${p.id}.png);background-size:${p.cols * s}px auto;background-position:-${(i % p.cols) * s}px -${Math.floor(i / p.cols) * s}px`;
+      else pic.style.cssText = `width:${s}px;height:${s}px;background-image:url(icons/${p.img || p.id + '.png'});background-size:${p.cols * s}px auto;background-position:-${(i % p.cols) * s}px -${Math.floor(i / p.cols) * s}px`;
       const kind = KINDS[ic.k] || ic.k;
       t.title = `${ic.n}\n${kind}${ic.w ? ' · ' + ic.w.toLowerCase() : ''}`;
       t.append(pic, el('span', null, ic.n)); grid.append(t);

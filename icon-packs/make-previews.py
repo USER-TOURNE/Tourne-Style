@@ -25,20 +25,51 @@ def from_tsv(folder):
         seen[pic] = {'n': name, 'k': kind, 'w': where, 'f': pic}
     return list(seen.values())
 
-def sheet(pid, items, cell, load):
+def native(path, cell):
+    im = Image.open(path); im.size = (cell, cell)  # (drawn at this very size)
+    return im.convert('RGBA')
+
+LEAD = ['Folder', 'Folder open', 'This PC', 'Recycle Bin', 'Recycle Bin full', 'Desktop', 'Documents', 'Downloads', 'Pictures', 'Music', 'Videos',
+        'User folder', 'Network']
+
+def from_pack(folder):
+    """Every picture once, named by its file: folders and places, programs, file types, Windows' numbered ones, corner badges."""
+    base = os.path.join(ROOT, folder); rows = {it['f'].lower(): it for it in from_tsv(folder)}; items = []
+    for p in glob.glob(os.path.join(base, 'icons', '**', '*.ico'), recursive=True):
+        f = os.path.relpath(p, base).replace(os.sep, '/'); name = os.path.basename(f)[:-4]; sub = f.split('/')[1] if f.count('/') > 1 else ''
+        row = rows.get(f.lower())
+        kind = {'Badges': 'badge', 'File types': 'filetype', 'Windows': 'icon'}.get(sub) or (row['k'] if row else 'spare')
+        order = (LEAD.index(name) if name in LEAD else len(LEAD) + name.startswith('Drive') * -.5) if not sub else 100 + ['File types', 'Windows', 'Badges'].index(sub)
+        items.append((order, int(name) if name.isdigit() else 0, name.lower(), {'n': '.' + name if kind == 'filetype' and name != 'File' else 'Windows icon ' + name if sub == 'Windows' else name, 'k': kind, 'w': '', 'f': f}))
+    return [it for *_, it in sorted(items, key=lambda t: t[:3])]
+
+def sheet(pid, items, cell, load, ext='png'):
     cols = min(32, len(items)); rows = math.ceil(len(items) / cols)
     img = Image.new('RGBA', (cols * cell, rows * cell))
     for i, it in enumerate(items):
         img.paste(load(it), ((i % cols) * cell, (i // cols) * cell))
-    img.save(os.path.join(OUT, pid + '.png'), optimize=True)
+    if ext == 'webp': img.save(os.path.join(OUT, pid + '.webp'), lossless=True, method=6)
+    else: img.save(os.path.join(OUT, pid + '.png'), optimize=True)
     for it in items: it.pop('f', None)
     return cols
 
 packs = []
-def add(pid, folder, name, about, items, cell, show, load, pixel=False):
-    cols = sheet(pid, items, cell, load)
+def add(pid, folder, name, about, items, cell, show, load, pixel=False, ext='png'):
+    cols = sheet(pid, items, cell, load, ext)
     packs.append({'id': pid, 'folder': folder, 'name': name, 'about': about, 'cell': cell, 'show': show,
-                  'cols': cols, 'pixel': pixel, 'icons': items})
+                  'cols': cols, 'pixel': pixel, **({'img': pid + '.webp'} if ext == 'webp' else {}), 'icons': items})
+
+# The Grimoire looks: one set of icons drawn as four identities, each a pack of its own.
+GRIMOIRE = [
+    ('umbral', 'Umbral', "Necromancy: everything as bone, with a soul's light burning in it."),
+    ('lumen', 'Lumen', "Alchemy: gold, glass and rays, each thing lit like a manuscript's sun."),
+    ('vellum', 'Vellum', "Druidic: bark, antler, leaf and moss, grown into the shape of the thing."),
+    ('fresh-hide', 'Fresh hide', "Blood rite: skin, stitches and teeth. The one with the stomach for it."),
+]
+for slug, name, about in GRIMOIRE:
+    folder = 'tourne-grimoire-' + slug
+    add('grimoire-' + slug, folder, 'Tourne Grimoire: ' + name, about + " The whole set: programs, Store apps, Windows' own icons, folders, drives and file types, drawn dot by dot at every size from 16 to 64.",
+        from_pack(folder), 48, 48, lambda it, f=folder: native(os.path.join(ROOT, f, it['f']), 48), pixel=True, ext='webp')
 
 for pid, folder, name, about in [
     ('ink', 'tourne-ink-pack', "Tourne ink pack", "The complete ink set in my dark green: programs, Store apps, Windows' own icons, file types and Tourne Desktop's taskbar buttons."),
@@ -88,7 +119,7 @@ for path in sorted(glob.glob(os.path.join(ROOT, 'tourne-ui-icons', 'svg', '*.svg
     name = os.path.basename(path)[:-4]
     shutil.copyfile(path, os.path.join(OUT, 'ui', name + '.svg'))
     ui.append({'n': name, 'k': 'ui', 'w': UI_WHERE.get(name, ''), 'f': name + '.svg'})
-packs.insert(1, {'id': 'ui', 'folder': 'tourne-ui-icons', 'name': 'Tourne UI icons',
+packs.insert(len(GRIMOIRE) + 1, {'id': 'ui', 'folder': 'tourne-ui-icons', 'name': 'Tourne UI icons',
     'about': "Vector line icons for an app's chrome: channel kinds, header buttons, the message box, the user panel and the hover bar. Drawn for my Discord theme on a 24 grid with square 2-unit strokes, sharp at any size, one colour (currentColor) so they take any palette. Hover one for green, click it for the on state.",
     'show': 28, 'vector': True, 'icons': ui})
 

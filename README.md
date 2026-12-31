@@ -19,7 +19,7 @@
 |---|---|---|
 | **Tourne Desktop** `[ BETA ]` | The taskbar, Start menu, switcher with tiling, system icons and flyouts, Studio, plugins and the built-in Tourne'Table, as one program. On my PC it runs as the Windows shell. | [`tourne-desktop/`](tourne-desktop/) |
 | **Windhawk mods** | Tourne'Suite (every hook part in one), Tourne'Table, Tourne'Icons, Tourne Menus, and the standalones. | [`windhawk-mods/`](windhawk-mods/) |
-| **Icon packs** | The complete ink pack (add-ons folded in), the UI vector icons, the red and green pack, the pixel tray icons, Start orbs. | [`icon-packs/`](icon-packs/) |
+| **Icon packs** | The four Grimoire identities (Umbral, Lumen, Vellum, Fresh hide), the complete ink pack (add-ons folded in), the UI vector icons, the red and green pack, the pixel tray icons, Start orbs. | [`icon-packs/`](icon-packs/) |
 | **Community styles** | Tourne'Table styles people share, with a gallery and a bot that takes them in. | [`community/`](community/) |
 | **Devlogs** | The story of how it was built, from the first build to now. | [`devlogs/`](devlogs/) |
 | **The pages** | The ecosystem page, the styles gallery, the lyrics page and the icons page. | [`docs/`](docs/) |
