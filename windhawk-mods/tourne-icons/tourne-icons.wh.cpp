@@ -2,13 +2,14 @@
 // @id              tourne-icons
 // @name            Tourne'Icons
 // @description     Change any icon once, by picking it from your taskbar, tray, desktop or Start, and it changes everywhere. No system file is changed
-// @version         2.7.4
+// @version         2.12.0
 // @author          USER-TOURNE
 // @github          https://github.com/USER-TOURNE
 // @donateUrl       https://ko-fi.com/tourne
 // @include         *
 // @include         windhawk.exe
 // @exclude         vgc.exe
+// @exclude         LogonUI.exe
 // @compilerOptions -luser32 -lshell32 -lole32 -lgdi32 -ladvapi32 -luuid
 // @license         GPL-3.0
 // ==/WindhawkMod==
@@ -65,6 +66,11 @@ pictures, point the first column of `pack.tsv` at them (or swap the pictures
 in place), and click **Apply a pack** to put them all on at once. Rows with no
 picture are skipped; Your changes lists everything it changed.
 
+A theme pack's folder of loose icons works too: in **Apply a pack**, pick any
+icon in it. Icons named for Windows' places (pc, trash, trash-full, network,
+user, documents, pictures, music, videos, downloads, desktop, folder,
+control-panel) go to those places; it lists them first and asks.
+
 A pack keeps the icons you set already (in Your changes, the suite's Icon
 Redirect or Tourne Desktop's button icons, by entry or by the file the icon
 comes from) unless you say to replace them too; it asks first. Entries a pack
@@ -72,9 +78,53 @@ set aren't counted as yours, so a newer pack replaces them. A picture of `-`
 puts that entry back, and rows saved from Your changes go back on as they
 were.
 
+A pack also changes single shortcuts' icons and Windows' own icon settings
+(folders, drives, This PC and the like; kind `place`). Those are written once
+and stay with the mod off. Some belong to every account, so Windows asks for
+admin, once for all of them; it says which and why first. Put back original
+gives each what it had. For a place, `=file,number` as the picture uses that
+icon where it is.
+
+## 7TSP icon packs
+
+7TSP packs (the `.7z` or `.zip` you download, or a folder holding its
+`Pack.ini`) go on without changing a single Windows file. Click **Import a
+7TSP pack…** under the lists, or drop the pack into
+`%LOCALAPPDATA%\Tourne\Packs\7tsp`, which this mod watches; Tourne Studio's
+Icons page has the same button. Windows' own `tar` unpacks it; nothing in the
+pack is run.
+
+Each `.res` file's icons and pictures are put on the Windows file 7TSP would
+have patched (the same file names and places 7TSP uses), under the same
+numbers, and the pack shows in Your changes as one row. Icons you pick
+yourself win over a pack's. Put back original removes
+the pack and puts back everything it changed. A dropped pack gets a
+`<pack>.imported.txt` note beside it; delete the note to import it again.
+
+When a pack holds more than icons (cursors, sounds, fonts, Task Manager
+colours, copy colours, a theme patch), a popup says what, and asks whether
+to apply all of it. Each of those parts also has its own switch in Tourne
+Studio (Look > Icons > 7TSP packs), off until you turn it on, and turning one
+off puts back what it changed:
+
+- **Cursors**: copied to `%LOCALAPPDATA%\Tourne\Cursors\<pack>` and set
+  as a cursor scheme for you (Tourne Studio's Cursors page lists it too).
+- **Sounds**: copied to `%LOCALAPPDATA%\Tourne\Sounds\<pack>`; each of
+  your sound events that plays a sound with the same file name plays the
+  pack's instead.
+- **Fonts**: installed for you only (no admin); ones you already have are
+  left alone.
+- **Task Manager colours**: given to Tourne'Task Manager Graphs (classic
+  Task Manager), which needs to be installed for them to show.
+- **Copy colours**: File Explorer's copy window draws its progress chart in
+  the pack's colours while this mod runs.
+- **Theme patches** aren't done: nothing patches Windows. If your PC already
+  loads unsigned themes (SecureUxTheme), the pack's theme works anyway.
+
 ## Good to know
 
-- No admin is needed, and no Windows file is touched. Your choices and the
+- No admin is needed, except for a pack's entries that belong to every
+  account (it asks first), and no Windows file is touched. Your choices and the
   icons made from your pictures are kept in this mod's own folder.
 - Tray icons change straight away, and Explorer is told to refresh its icons
   straight away. A program that's already open shows its new icon on its own
@@ -325,7 +375,10 @@ over them.
       $description: >-
         A theme DLL or EXE with the same resource ids, an .ico file to
         replace the program's main icon, or a folder of pictures named by
-        resource id (123.png, 124.svg, 131.bmp).
+        resource id (123.png, 124.svg, 131.bmp, 132.ico, 133.tif). Each comes
+        in the form and size of the picture it replaces: a TIFF for a TIFF
+        (as Windows' cast window, WMPDMC.exe, keeps its buttons), a PNG for a
+        PNG.
   $name: Redirects
   $description: >-
     Later rows win over earlier rows and over themes. Changes made in the
@@ -362,6 +415,20 @@ over them.
     What to leave as Windows or the app set it: program file names, .ext file
     types or the names shown in Your changes, separated by commas; * matches
     any text.
+- plainFolderIcons: false
+  $name: Plain folder icons
+  $description: >-
+    Folders show a plain folder icon instead of a preview of what's in them;
+    files keep their thumbnails. Off leaves folders as Windows shows them.
+- copyColoursLog: false
+  $name: Log the copy window's colours
+  $description: >-
+    For checking a 7TSP pack's copy colours. On: every colour File Explorer's
+    copy window asks for is listed once in copy-colours-log.txt in this
+    mod's storage folder, with the colour it was given, so you can see which
+    ones a pack changes. The file only grows while new colours show up, but
+    leave it off (recommended) unless you're checking; turning it on or off
+    takes effect when Explorer next starts.
 - allResourceRedirect: true
   $name: All resource types
   $description: >-
@@ -397,6 +464,7 @@ over them.
 #include <map>
 #include <memory>
 #include <set>
+#include <deque>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -710,13 +778,17 @@ std::vector<BYTE> ReadWholeFile(std::wstring const& path) {
 ////////////////////////////////////////////////////////////////////////////////
 // Folders of pictures
 
-// A folder of pictures named by resource id (123.png, 1123.bmp, 2123.svg)
-// stands in for a file's IMAGE and PNG resources (as PNG data) and its
-// BITMAP resources (as a DIB). Each picture has two resource entries, [2i]
-// for the first kind and [2i + 1] for the second, filled in when first asked
-// for: a PNG as it is, a .bmp as a BITMAP as it is, anything else converted
-// once and kept.
-enum class PictureKind { Png, Bmp, Svg };
+// A folder of pictures named by resource id (123.png, 1123.bmp, 2123.svg,
+// 124.ico, 125.tif, 126.jpg) stands in for a file's IMAGE and PNG resources
+// and its BITMAP resources (as a DIB). Each picture has two resource entries,
+// [2i] for the first kind and [2i + 1] for the second, filled in when first
+// asked for: a PNG as it is where the original is a PNG, a .bmp as a BITMAP as
+// it is, anything else converted once and kept. A converted one comes in the
+// original's own form and size: a TIFF where the program keeps TIFFs (Windows'
+// cast window, WMPDMC.exe, keeps every button so, compressed with ZIP), at
+// the original's pixel size (an .ico's nearest frame; a smaller picture grown
+// by a whole number with hard edges, so pixel icons stay sharp, and centred).
+enum class PictureKind { Png, Bmp, Svg, Other };  // (Other: .ico, .tif, .tiff, .jpg, .jpeg, read by WIC)
 
 struct FolderPicture {
     WORD id;
@@ -756,6 +828,10 @@ ImageFolder* ReadImageFolder(std::wstring const& path) {
             kind = PictureKind::Bmp;
         } else if (_wcsicmp(ext.data(), L".svg") == 0) {
             kind = PictureKind::Svg;
+        } else if (_wcsicmp(ext.data(), L".ico") == 0 || _wcsicmp(ext.data(), L".tif") == 0 ||
+                   _wcsicmp(ext.data(), L".tiff") == 0 || _wcsicmp(ext.data(), L".jpg") == 0 ||
+                   _wcsicmp(ext.data(), L".jpeg") == 0) {
+            kind = PictureKind::Other;
         } else {
             continue;
         }
@@ -768,7 +844,7 @@ ImageFolder* ReadImageFolder(std::wstring const& path) {
         if (!number || !id || id > 0xFFFF) {
             continue;
         }
-        // One picture per id: a PNG before a .bmp before an .svg.
+        // One picture per id: a PNG before a .bmp before an .svg before the rest.
         auto same = std::find_if(folder->pictures.begin(), folder->pictures.end(),
                                  [&](FolderPicture const& p) { return p.id == id; });
         if (same != folder->pictures.end() && same->kind <= kind) {
@@ -800,10 +876,8 @@ ImageFolder* ReadImageFolder(std::wstring const& path) {
         auto const& file = folder->pictures[i].file;
         folder->data[2 * i] = nullptr;
         folder->data[2 * i + 1] = nullptr;
-        if (folder->pictures[i].kind == PictureKind::Png) {
-            folder->entries[2 * i].Size = (DWORD)file.size();
-            folder->data[2 * i] = file.data();
-        } else if (folder->pictures[i].kind == PictureKind::Bmp) {
+        // (a PNG's IMAGE form is decided when first asked for: as it is over a PNG, converted over a TIFF)
+        if (folder->pictures[i].kind == PictureKind::Bmp) {
             // A BITMAP resource is the file without its 14 byte header.
             folder->entries[2 * i + 1].Size = (DWORD)file.size() - 14;
             folder->data[2 * i + 1] = file.data() + 14;
@@ -831,6 +905,7 @@ constexpr GUID kClsidWicImagingFactory = {0xcacaf262, 0x9370, 0x4615, {0xa1, 0x3
 constexpr GUID kWicFormatBgra = {0x6fddc324, 0x4e03, 0x4bfe, {0xb1, 0x85, 0x3d, 0x77, 0x76, 0x8d, 0xc9, 0x0f}};
 constexpr GUID kWicFormatPbgra = {0x6fddc324, 0x4e03, 0x4bfe, {0xb1, 0x85, 0x3d, 0x77, 0x76, 0x8d, 0xc9, 0x10}};
 constexpr GUID kWicContainerPng = {0x1b7cfaf4, 0x713f, 0x473c, {0xbb, 0xcd, 0x61, 0x37, 0x42, 0x5f, 0xae, 0xaf}};
+constexpr GUID kWicContainerTiff = {0x163bcc30, 0xe2e9, 0x4f0b, {0x96, 0x1d, 0xa3, 0xe9, 0xfd, 0xb7, 0x88, 0xa3}};
 
 template <typename T>
 struct Com {
@@ -877,6 +952,79 @@ bool DecodePicture(IWICImagingFactory* wic, std::vector<BYTE> const& file, Pixel
     }
     out->bgra.resize((size_t)out->width * out->height * 4);
     return SUCCEEDED(converter->CopyPixels(nullptr, out->width * 4, (UINT)out->bgra.size(), out->bgra.data()));
+}
+
+// A picture at a given size (0 by 0: its own): an .ico's frame nearest that size (the biggest that fits inside it,
+// so a 24 px frame in a 25 px slot stays pixel for pixel; else the smallest), fitted inside it and centred. Grown by a whole number with hard edges when it's smaller (pixel
+// icons stay sharp), shrunk smoothly when it's bigger.
+bool DecodePictureSized(IWICImagingFactory* wic, std::vector<BYTE> const& file, UINT width, UINT height, Pixels* out) {
+    Com<IStream> stream;
+    stream.p = StreamOn(file);
+    Com<IWICBitmapDecoder> decoder;
+    UINT frames = 0;
+    if (!stream || FAILED(wic->CreateDecoderFromStream(stream.p, nullptr, WICDecodeMetadataCacheOnDemand, &decoder)) ||
+        FAILED(decoder->GetFrameCount(&frames)) || !frames) {
+        return false;
+    }
+    UINT best = 0, bestW = 0, bestH = 0;
+    for (UINT i = 0; i < frames && i < 64; i++) {
+        Com<IWICBitmapFrameDecode> f;
+        UINT fw = 0, fh = 0;
+        if (FAILED(decoder->GetFrame(i, &f)) || FAILED(f->GetSize(&fw, &fh)) || !fw || !fh) {
+            continue;
+        }
+        bool fits = !width || (fw <= width && fh <= height), bestFits = bestW && (!width || (bestW <= width && bestH <= height));
+        bool better = !bestW || (fits && !bestFits) || (fits && bestFits && fw * fh > bestW * bestH) ||
+                      (!fits && !bestFits && fw * fh < bestW * bestH);
+        if (better) {
+            best = i, bestW = fw, bestH = fh;
+        }
+    }
+    Com<IWICBitmapFrameDecode> frame;
+    Com<IWICFormatConverter> converter;
+    if (!bestW || FAILED(decoder->GetFrame(best, &frame)) || FAILED(wic->CreateFormatConverter(&converter)) ||
+        FAILED(converter->Initialize(frame.p, kWicFormatPbgra, WICBitmapDitherTypeNone, nullptr, 0,
+                                     WICBitmapPaletteTypeCustom))) {
+        return false;
+    }
+    if (!width || !height || (bestW == width && bestH == height)) {
+        out->width = bestW, out->height = bestH;
+        out->bgra.resize((size_t)bestW * bestH * 4);
+        return SUCCEEDED(converter->CopyPixels(nullptr, bestW * 4, (UINT)out->bgra.size(), out->bgra.data()));
+    }
+    UINT sw, sh;
+    WICBitmapInterpolationMode mode;
+    if (bestW <= width && bestH <= height) {
+        UINT k = std::max(1u, std::min(width / bestW, height / bestH));
+        sw = bestW * k, sh = bestH * k, mode = WICBitmapInterpolationModeNearestNeighbor;
+    } else {
+        double r = std::min((double)width / bestW, (double)height / bestH);
+        sw = std::max(1u, (UINT)(bestW * r + 0.5)), sh = std::max(1u, (UINT)(bestH * r + 0.5)), mode = WICBitmapInterpolationModeFant;
+    }
+    Com<IWICBitmapScaler> scaler;
+    std::vector<BYTE> scaled((size_t)sw * sh * 4);
+    if (FAILED(wic->CreateBitmapScaler(&scaler)) || FAILED(scaler->Initialize(converter.p, sw, sh, mode)) ||
+        FAILED(scaler->CopyPixels(nullptr, sw * 4, (UINT)scaled.size(), scaled.data()))) {
+        return false;
+    }
+    out->width = width, out->height = height;
+    out->bgra.assign((size_t)width * height * 4, 0);
+    UINT x0 = (width - std::min(sw, width)) / 2, y0 = (height - std::min(sh, height)) / 2;
+    for (UINT y = 0; y < sh && y0 + y < height; y++) {
+        memcpy(out->bgra.data() + ((size_t)(y0 + y) * width + x0) * 4, scaled.data() + (size_t)y * sw * 4,
+               (size_t)std::min(sw, width - x0) * 4);
+    }
+    return true;
+}
+
+// What kind of picture a resource holds, by its first bytes.
+enum class Held { Unknown, Png, Tiff, Bmp };
+Held HeldIn(const BYTE* data, DWORD size) {
+    if (!data || size < 8) return Held::Unknown;
+    if (memcmp(data, "\x89PNG", 4) == 0) return Held::Png;
+    if (memcmp(data, "II*\0", 4) == 0 || memcmp(data, "MM\0*", 4) == 0) return Held::Tiff;
+    if ((data[0] == 'B' && data[1] == 'M') || *(const DWORD*)data == sizeof(BITMAPINFOHEADER)) return Held::Bmp;
+    return Held::Unknown;
 }
 
 // An .svg keeps its own width and height, so its root tag is rewritten to
@@ -958,8 +1106,9 @@ bool RenderSvg(IWICImagingFactory* wic, std::vector<BYTE> const& original, UINT 
     return SUCCEEDED(bitmap->CopyPixels(nullptr, width * 4, (UINT)out->bgra.size(), out->bgra.data()));
 }
 
-bool EncodePng(IWICImagingFactory* wic, Pixels const& pixels, std::vector<BYTE>* png) {
-    // PNG keeps straight alpha.
+// PNG, or TIFF compressed with ZIP (deflate) as Windows' own TIFF resources are.
+bool EncodePicture(IWICImagingFactory* wic, Pixels const& pixels, bool tiff, std::vector<BYTE>* png) {
+    // PNG and TIFF keep straight alpha.
     std::vector<BYTE> straight = pixels.bgra;
     for (size_t i = 0; i < straight.size(); i += 4) {
         if (BYTE a = straight[i + 3]; a && a < 255) {
@@ -970,13 +1119,25 @@ bool EncodePng(IWICImagingFactory* wic, Pixels const& pixels, std::vector<BYTE>*
     Com<IStream> stream;
     Com<IWICBitmapEncoder> encoder;
     Com<IWICBitmapFrameEncode> frame;
+    Com<IPropertyBag2> options;
     WICPixelFormatGUID format = kWicFormatBgra;
     if (FAILED(wic->CreateBitmapFromMemory(pixels.width, pixels.height, kWicFormatBgra, pixels.width * 4,
                                            (UINT)straight.size(), straight.data(), &bitmap)) ||
         FAILED(CreateStreamOnHGlobal(nullptr, TRUE, &stream)) ||
-        FAILED(wic->CreateEncoder(kWicContainerPng, nullptr, &encoder)) ||
+        FAILED(wic->CreateEncoder(tiff ? kWicContainerTiff : kWicContainerPng, nullptr, &encoder)) ||
         FAILED(encoder->Initialize(stream.p, WICBitmapEncoderNoCache)) ||
-        FAILED(encoder->CreateNewFrame(&frame, nullptr)) || FAILED(frame->Initialize(nullptr)) ||
+        FAILED(encoder->CreateNewFrame(&frame, &options))) {
+        return false;
+    }
+    if (tiff && options) {
+        PROPBAG2 option{};
+        option.pstrName = (LPOLESTR)L"TiffCompressionMethod";
+        VARIANT value{};
+        value.vt = VT_UI1;
+        value.bVal = WICTiffCompressionZIP;
+        options->Write(1, &option, &value);
+    }
+    if (FAILED(frame->Initialize(options.p)) ||
         FAILED(frame->SetSize(pixels.width, pixels.height)) || FAILED(frame->SetPixelFormat(&format)) ||
         FAILED(frame->WriteSource(bitmap.p, nullptr)) || FAILED(frame->Commit()) || FAILED(encoder->Commit())) {
         return false;
@@ -990,6 +1151,10 @@ bool EncodePng(IWICImagingFactory* wic, Pixels const& pixels, std::vector<BYTE>*
     memcpy(png->data(), GlobalLock(memory), png->size());
     GlobalUnlock(memory);
     return true;
+}
+
+bool EncodePng(IWICImagingFactory* wic, Pixels const& pixels, std::vector<BYTE>* png) {
+    return EncodePicture(wic, pixels, false, png);
 }
 
 // A 32-bit bottom-up DIB, as a BITMAP resource holds it.
@@ -1532,6 +1697,29 @@ void AddListRule(RuleSet& set, ListRow const& row) {
             rule->pick = number < 0 ? Pick::Id : Pick::Index;
             rule->number = number < 0 ? -number : number;
         }
+    } else if (row.kind == L"pack7tsp" && row.icon == L"on") {
+        // A 7TSP pack's map.tsv (see "7TSP icon packs"): each icon by its id, its pictures as a folder.
+        std::vector<BYTE> data = ReadWholeFile(row.original + L"\\map.tsv");
+        if (data.size() < 2 || data[0] != 0xFF || data[1] != 0xFE) {
+            return;
+        }
+        std::wstring_view text((const WCHAR*)(data.data() + 2), (data.size() - 2) / sizeof(WCHAR));
+        for (size_t at = 0; at < text.size();) {
+            size_t end = text.find(L'\n', at);
+            std::wstring_view line = text.substr(at, end == std::wstring_view::npos ? std::wstring_view::npos : end - at);
+            at = end == std::wstring_view::npos ? text.size() : end + 1;
+            if (!line.empty() && line.back() == L'\r') line.remove_suffix(1);
+            std::vector<std::wstring> f = SplitTabs(line);
+            if (f.size() < 4 || f[3].empty()) continue;
+            if (f[0] == L"icon") {
+                if (Rule* rule = AddRule(set, f[1], row.original + L"\\" + f[3]); rule && rule->target->icoFile) {
+                    rule->pick = Pick::Id;
+                    rule->number = _wtoi(f[2].c_str());
+                }
+            } else if (f[0] == L"pictures") {
+                AddRule(set, f[1], row.original + L"\\" + f[3]);
+            }
+        }
     }
 }
 
@@ -2007,38 +2195,60 @@ HRSRC FolderResource(ImageFolder* folder, HMODULE module, LPCWSTR type, LPCWSTR 
     if (folder->data[entry].load(std::memory_order_acquire)) {
         return (HRSRC)&folder->entries[entry];
     }
+    FolderPicture const& picture = folder->pictures[index];
+    // The picture it replaces: its form (a TIFF is answered with a TIFF) and its size.
+    HRSRC original = FindResourceExW_Original(module, type, name, language);
+    if (!original) {
+        original = FindResourceExW_Original(module, type, name, 0);
+    }
+    HGLOBAL loaded = original ? LoadResource_Original(module, original) : nullptr;
+    DWORD loadedSize = loaded ? SizeofResource_Original(module, original) : 0;
+    Held held = HeldIn((const BYTE*)loaded, loadedSize);
+    // A PNG over a PNG (or over nothing known) goes as it is, as before: no conversion, so no COM.
+    if (form == 0 && picture.kind == PictureKind::Png && held != Held::Tiff) {
+        AcquireSRWLockExclusive(&folder->lock);
+        if (!folder->data[entry].load(std::memory_order_acquire)) {
+            folder->entries[entry].Size = (DWORD)picture.file.size();
+            folder->data[entry].store(picture.file.data(), std::memory_order_release);
+        }
+        ReleaseSRWLockExclusive(&folder->lock);
+        return (HRSRC)&folder->entries[entry];
+    }
     if (LoaderLockHeld()) {
         return nullptr;
     }
 
     AcquireSRWLockExclusive(&folder->lock);
     if (!folder->data[entry].load(std::memory_order_acquire)) {
-        FolderPicture const& picture = folder->pictures[index];
-        // An .svg takes the size of the picture it replaces.
         UINT width = 0, height = 0;
-        if (picture.kind == PictureKind::Svg) {
-            HRSRC original = FindResourceExW_Original(module, type, name, language);
-            if (!original) {
-                original = FindResourceExW_Original(module, type, name, 0);
-            }
-            HGLOBAL loaded = original ? LoadResource_Original(module, original) : nullptr;
-            if (!loaded || !PictureSize((const BYTE*)loaded, SizeofResource_Original(module, original), &width, &height)) {
-                width = height = 256;
-            }
-        }
+        bool sized = loaded && PictureSize((const BYTE*)loaded, loadedSize, &width, &height);
         HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
         {
             Com<IWICImagingFactory> wic;
             Pixels pixels;
             std::vector<BYTE> made;
             if (SUCCEEDED(CoCreateInstance(kClsidWicImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
-                                           __uuidof(IWICImagingFactory), (void**)&wic)) &&
-                (picture.kind == PictureKind::Svg ? RenderSvg(wic.p, picture.file, width, height, &pixels)
-                                                  : DecodePicture(wic.p, picture.file, &pixels))) {
-                if (form == 0) {
-                    EncodePng(wic.p, pixels, &made);
-                } else {
-                    made = MakeDib(pixels);
+                                           __uuidof(IWICImagingFactory), (void**)&wic))) {
+                // (a TIFF's size from WIC: PictureSize reads PNG and BMP headers only)
+                if (!sized && loaded && held == Held::Tiff) {
+                    Pixels was;
+                    std::vector<BYTE> bytes((const BYTE*)loaded, (const BYTE*)loaded + loadedSize);
+                    if (DecodePicture(wic.p, bytes, &was)) width = was.width, height = was.height, sized = true;
+                }
+                // An .svg takes the size of the picture it replaces (256 when that's unknown); so does anything
+                // else converted (its own size when the original's is unknown).
+                if (!sized && picture.kind == PictureKind::Svg) {
+                    width = height = 256;
+                }
+                bool drawn = picture.kind == PictureKind::Svg ? RenderSvg(wic.p, picture.file, width, height, &pixels)
+                                                              : DecodePictureSized(wic.p, picture.file, sized ? width : 0,
+                                                                                   sized ? height : 0, &pixels);
+                if (drawn) {
+                    if (form == 0) {
+                        EncodePicture(wic.p, pixels, held == Held::Tiff, &made);
+                    } else {
+                        made = MakeDib(pixels);
+                    }
                 }
             }
             if (!made.empty()) {
@@ -2261,6 +2471,33 @@ UINT WINAPI PrivateExtractIconsW_Hook(LPCWSTR file,
                                              flags);
     }
     return PrivateExtractIconsW_Original(file, index, cx, cy, icons, ids, count, flags);
+}
+
+// Windows' Volume Mixer (SndVol.exe) asks the shell for a program's icon (SHGetFileInfo), which answers from its icon
+// cache, the original icon, without reading the program's file. There, a program's icon is read from its file
+// instead (PrivateExtractIcons: the changed icon, when it has one).
+bool IsModuleFile(std::wstring const& path);
+using SHGetFileInfoW_t = decltype(&SHGetFileInfoW);
+SHGetFileInfoW_t SHGetFileInfoW_Original;
+DWORD_PTR WINAPI SHGetFileInfoW_Hook(LPCWSTR path, DWORD attributes, SHFILEINFOW* info, UINT infoSize, UINT flags) {
+    if (path && info && infoSize >= sizeof(SHFILEINFOW) && (flags & SHGFI_ICON) &&
+        !(flags & (SHGFI_USEFILEATTRIBUTES | SHGFI_PIDL | SHGFI_SYSICONINDEX)) && IsModuleFile(path)) {
+        int size = GetSystemMetrics((flags & SHGFI_SMALLICON) ? SM_CXSMICON : SM_CXICON);
+        HICON icon = nullptr;
+        if (PrivateExtractIconsW(path, 0, size, size, &icon, nullptr, 1, 0) == 1 && icon) {
+            DWORD_PTR rest = (flags & ~(SHGFI_ICON | SHGFI_SMALLICON | SHGFI_LARGEICON | SHGFI_SHELLICONSIZE | SHGFI_OPENICON |
+                                        SHGFI_LINKOVERLAY | SHGFI_SELECTED))
+                                 ? SHGetFileInfoW_Original(path, attributes, info, infoSize,
+                                                           flags & ~(SHGFI_ICON | SHGFI_SMALLICON | SHGFI_LARGEICON |
+                                                                     SHGFI_SHELLICONSIZE | SHGFI_OPENICON |
+                                                                     SHGFI_LINKOVERLAY | SHGFI_SELECTED))
+                                 : 1;
+            info->hIcon = icon;
+            info->iIcon = 0;
+            return rest ? rest : 1;
+        }
+    }
+    return SHGetFileInfoW_Original(path, attributes, info, infoSize, flags);
 }
 
 using LoadImageW_t = decltype(&LoadImageW);
@@ -2808,8 +3045,13 @@ void OnRulesChanged() {
 SRWLOCK g_listChangeLock = SRWLOCK_INIT;
 std::atomic<bool> g_listChangeAgain{false};
 
+namespace copycolours {
+void Read();
+}
+
 void CALLBACK ListChanged(PVOID, BOOLEAN) {
     FindNextChangeNotification(g_listChange);
+    copycolours::Read();  // (a pack's copy colours switched: Explorer only)
     g_listChangeAgain = true;
     if (!TryAcquireSRWLockExclusive(&g_listChangeLock)) {
         return;  // The one running sees the flag.
@@ -2819,6 +3061,9 @@ void CALLBACK ListChanged(PVOID, BOOLEAN) {
             if (RebuildRules()) {
                 OnRulesChanged();
             }
+            // (The tool hands Tourne Desktop the button rows again, so a list
+            // written by something else, like a take-in, reaches its taskbar too.)
+            if (g_publishButtons) PublishButtons(ReadList());
         } catch (...) {
             Wh_Log(L"Couldn't read the changed list; keeping the icons as they were");
         }
@@ -3941,6 +4186,1150 @@ void RestartStart() {
 }  // namespace store
 
 ////////////////////////////////////////////////////////////////////////////////
+// 7TSP icon packs
+//
+// A 7TSP pack was made for 7TSP GUI, which installs it by taking over Windows' own files and rewriting them. A pack
+// is a Pack.ini and Resources\<windows file>.res: compiled resources (icon groups and their pictures, bitmaps) under
+// the same ids as the Windows file named by the .res file's name (imageres.dll.mun.res is imageres's icons). Its
+// Extra\ folder can hold a preview, cursors, fonts and sounds; Pack.ini can ask for Task Manager's and the copy
+// window's colours and a theme patch.
+//
+// Here nothing in Windows is rewritten. Importing lays each icon group out as an .ico and each bitmap as a .bmp in
+// this mod's storage (packs\<name>\), with map.tsv saying which Windows file and id each stands in for, and adds a
+// "pack7tsp" row to the list (its icon field "on" or "off"), which turns them into ordinary rules. The rest of the pack
+// is listed in pack.txt with a switch each, off until asked for; each switch off puts back what it changed.
+//
+// The one way in, for the picker, Tourne Studio and the theme folder importer alike:
+//   - the drop folder %LOCALAPPDATA%\Tourne\Packs\7tsp\: an archive (.7z, .zip, ".7z.remove") or a pack folder put
+//     there is imported once; "<entry>.imported.txt" beside it says what came in.
+//   - WM_COPYDATA to the tool window (class TourneIcons_Tool), dwData kPackCopyData, text "import<tab>path",
+//     "switch<tab>pack folder<tab>key<tab>0|1" or "remove<tab>pack folder". Keys: icons, cursors, sounds, fonts,
+//     taskmgr, copy (theme has nothing to switch: unsigned themes load or they don't).
+
+namespace tsp {
+
+constexpr ULONG_PTR kPackCopyData = 0x54553770;  // "TU7p"
+constexpr const WCHAR* kKeys[] = {L"icons", L"cursors", L"sounds", L"fonts", L"taskmgr", L"copy", L"theme"};
+constexpr UINT kImportedMessage = WM_APP + 20;  // To the tool window: lParam an Imported*, taken over.
+HWND g_notify;                                  // The tool window.
+
+bool Remove(std::wstring const& pack);
+
+std::wstring PacksRoot() {
+    std::wstring root = StorageRoot();
+    return root.empty() ? root : root + L"\\packs";
+}
+
+// Whether a path names one pack's own folder (packs\<name>, nothing above or deeper): Tourne Studio's switches and
+// Remove act only on those, since Remove deletes the folder.
+bool InPacks(std::wstring const& path) {
+    std::wstring root = PacksRoot();
+    if (root.empty() || path.size() <= root.size() + 1 || _wcsnicmp(path.c_str(), root.c_str(), root.size()) ||
+        path[root.size()] != L'\\') {
+        return false;
+    }
+    std::wstring rest = path.substr(root.size() + 1);
+    return rest.find_first_of(L"\\/:") == std::wstring::npos && rest != L"." && rest != L"..";
+}
+
+std::wstring LocalAppData() {
+    WCHAR path[MAX_PATH];
+    DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", path, ARRAYSIZE(path));
+    return n && n < ARRAYSIZE(path) ? std::wstring(path, n) : std::wstring();
+}
+
+std::wstring DropFolder() {
+    std::wstring local = LocalAppData();
+    return local.empty() ? local : local + L"\\Tourne\\Packs\\7tsp";
+}
+
+void MakeFolders(std::wstring const& path) {
+    for (size_t at = path.find(L'\\', 3); at != std::wstring::npos; at = path.find(L'\\', at + 1)) {
+        CreateDirectoryW(path.substr(0, at).c_str(), nullptr);
+    }
+    CreateDirectoryW(path.c_str(), nullptr);
+}
+
+std::wstring SafeName(std::wstring const& name) {
+    std::wstring out;
+    for (WCHAR c : name) {
+        if (c < 32 || wcschr(L"<>:\"/\\|?*\t", c)) {
+            if (!out.empty() && out.back() != L' ') out += L' ';
+        } else {
+            out += c;
+        }
+        if (out.size() >= 60) break;
+    }
+    while (!out.empty() && (out.back() == L' ' || out.back() == L'.')) out.pop_back();
+    while (!out.empty() && out.front() == L' ') out.erase(0, 1);
+    return out.empty() ? L"7TSP pack" : out;
+}
+
+std::wstring NameOf(std::wstring const& path) {
+    size_t slash = path.find_last_of(L"\\/");
+    return slash == std::wstring::npos ? path : path.substr(slash + 1);
+}
+
+// "7tsp lol.7z.remove" -> "7tsp lol".
+std::wstring PackTitle(std::wstring name) {
+    for (PCWSTR end : {L".remove", L".7z", L".zip", L".rar"}) {
+        if (EndsWithI(name, end)) name.resize(name.size() - wcslen(end));
+    }
+    return name;
+}
+
+// pack.txt: UTF-16, a line per value, "key=value".
+using Values = std::map<std::wstring, std::wstring>;
+
+Values ReadValues(std::wstring const& path) {
+    Values values;
+    std::vector<BYTE> data = ReadWholeFile(path);
+    if (data.size() < 2 || data[0] != 0xFF || data[1] != 0xFE) return values;
+    std::wstring text((const WCHAR*)(data.data() + 2), (data.size() - 2) / sizeof(WCHAR));
+    for (size_t at = 0; at < text.size();) {
+        size_t end = text.find(L'\n', at);
+        if (end == std::wstring::npos) end = text.size();
+        std::wstring line = text.substr(at, end - at);
+        at = end + 1;
+        if (!line.empty() && line.back() == L'\r') line.pop_back();
+        size_t equals = line.find(L'=');
+        if (equals != std::wstring::npos && equals) values[line.substr(0, equals)] = line.substr(equals + 1);
+    }
+    return values;
+}
+
+bool WriteValues(std::wstring const& path, Values const& values) {
+    std::wstring text;
+    for (auto const& [key, value] : values) {
+        std::wstring v = value;
+        for (WCHAR& c : v) {
+            if (c == L'\r' || c == L'\n') c = L' ';
+        }
+        text += key + L'=' + v + L"\r\n";
+    }
+    std::vector<BYTE> data(2 + text.size() * sizeof(WCHAR));
+    data[0] = 0xFF, data[1] = 0xFE;
+    memcpy(data.data() + 2, text.data(), text.size() * sizeof(WCHAR));
+    return store::WriteWholeFile(path, data);
+}
+
+bool WriteText(std::wstring const& path, std::wstring const& text) {
+    std::vector<BYTE> data(2 + text.size() * sizeof(WCHAR));
+    data[0] = 0xFF, data[1] = 0xFE;
+    memcpy(data.data() + 2, text.data(), text.size() * sizeof(WCHAR));
+    return store::WriteWholeFile(path, data);
+}
+
+std::vector<std::wstring> FilesIn(std::wstring const& folder, std::initializer_list<PCWSTR> types) {
+    std::vector<std::wstring> out;
+    WIN32_FIND_DATAW find;
+    HANDLE search = FindFirstFileW((folder + L"\\*").c_str(), &find);
+    if (search == INVALID_HANDLE_VALUE) return out;
+    do {
+        if (find.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+        for (PCWSTR type : types) {
+            if (EndsWithI(find.cFileName, type)) {
+                out.push_back(find.cFileName);
+                break;
+            }
+        }
+    } while (FindNextFileW(search, &find));
+    FindClose(search);
+    std::sort(out.begin(), out.end(), [](auto const& a, auto const& b) { return _wcsicmp(a.c_str(), b.c_str()) < 0; });
+    return out;
+}
+
+std::vector<std::wstring> FoldersIn(std::wstring const& folder) {
+    std::vector<std::wstring> out;
+    WIN32_FIND_DATAW find;
+    HANDLE search = FindFirstFileW((folder + L"\\*").c_str(), &find);
+    if (search == INVALID_HANDLE_VALUE) return out;
+    do {
+        if (!(find.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || (find.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))
+            continue;
+        if (wcscmp(find.cFileName, L".") && wcscmp(find.cFileName, L"..")) out.push_back(find.cFileName);
+    } while (FindNextFileW(search, &find));
+    FindClose(search);
+    return out;
+}
+
+// A folder inside the pack by name, whatever its case ("Extra", "extra").
+std::wstring SubFolder(std::wstring const& folder, PCWSTR name) {
+    for (auto const& f : FoldersIn(folder)) {
+        if (!_wcsicmp(f.c_str(), name)) return folder + L"\\" + f;
+    }
+    return {};
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// .res files: a run of records, each a header (data size, header size, type, name, then fixed fields) and its data,
+// each on a 4-byte boundary. Types and names are a number (0xFFFF then the number) or a string.
+
+struct ResEntry {
+    WORD type = 0, id = 0;
+    std::wstring typeName, name;
+    const BYTE* data = nullptr;
+    DWORD size = 0;
+};
+
+WORD Word(const BYTE* p) {
+    WORD v;
+    memcpy(&v, p, sizeof(v));
+    return v;
+}
+DWORD Dword(const BYTE* p) {
+    DWORD v;
+    memcpy(&v, p, sizeof(v));
+    return v;
+}
+
+std::vector<ResEntry> ParseRes(std::vector<BYTE> const& d) {
+    std::vector<ResEntry> out;
+    auto nameOrId = [&](size_t& p, size_t end, WORD* id, std::wstring* name) {
+        if (p + 2 > end) return false;
+        if (Word(&d[p]) == 0xFFFF) {
+            if (p + 4 > end) return false;
+            *id = Word(&d[p + 2]);
+            p += 4;
+            return true;
+        }
+        size_t start = p;
+        while (p + 2 <= end && Word(&d[p])) p += 2;
+        if (p + 2 > end) return false;
+        name->assign((const WCHAR*)&d[start], (p - start) / 2);
+        p += 2;
+        return true;
+    };
+    size_t at = 0;
+    while (at + 16 <= d.size()) {
+        DWORD dataSize = Dword(&d[at]), headerSize = Dword(&d[at + 4]);
+        if (headerSize < 16 || headerSize > d.size() - at || dataSize > d.size() - at - headerSize) break;
+        ResEntry e;
+        size_t p = at + 8, end = at + headerSize;
+        if (!nameOrId(p, end, &e.type, &e.typeName) || !nameOrId(p, end, &e.id, &e.name)) break;
+        e.data = d.data() + at + headerSize;
+        e.size = dataSize;
+        if (dataSize) out.push_back(std::move(e));
+        at = (at + headerSize + dataSize + 3) & ~(size_t)3;
+    }
+    return out;
+}
+
+// An icon group and its pictures as an .ico file.
+std::vector<BYTE> MakeIco(ResEntry const& group, std::map<WORD, ResEntry const*> const& icons) {
+    if (group.size < 6) return {};
+    WORD count = Word(group.data + 4);
+    if ((size_t)6 + count * 14 > group.size) return {};
+    struct Image {
+        BYTE width, height, colors;
+        WORD planes, bits;
+        ResEntry const* entry;
+    };
+    std::vector<Image> images;
+    for (WORD i = 0; i < count; i++) {
+        const BYTE* g = group.data + 6 + i * 14;
+        auto it = icons.find(Word(g + 12));
+        if (it == icons.end()) continue;
+        images.push_back({g[0], g[1], g[2], Word(g + 4), Word(g + 6), it->second});
+    }
+    if (images.empty()) return {};
+    std::vector<BYTE> out(6 + images.size() * 16);
+    WORD header[3] = {0, 1, (WORD)images.size()};
+    memcpy(out.data(), header, 6);
+    DWORD offset = (DWORD)out.size();
+    for (size_t i = 0; i < images.size(); i++) {
+        Image const& image = images[i];
+        BYTE* e = out.data() + 6 + i * 16;
+        e[0] = image.width, e[1] = image.height, e[2] = image.colors, e[3] = 0;
+        memcpy(e + 4, &image.planes, 2);
+        memcpy(e + 6, &image.bits, 2);
+        memcpy(e + 8, &image.entry->size, 4);
+        memcpy(e + 12, &offset, 4);
+        offset += image.entry->size;
+    }
+    for (auto const& image : images) out.insert(out.end(), image.entry->data, image.entry->data + image.entry->size);
+    return out;
+}
+
+// A BITMAP resource (a DIB) as a .bmp file.
+std::vector<BYTE> MakeBmp(ResEntry const& e) {
+    if (e.size < 12) return {};
+    DWORD headerSize = Dword(e.data), bits, palette, masks = 0, entrySize = 4;
+    if (headerSize == 12) {
+        bits = Word(e.data + 10);
+        palette = bits <= 8 ? 1u << bits : 0;
+        entrySize = 3;
+    } else {
+        if (headerSize < 40 || e.size < 40) return {};
+        bits = Word(e.data + 14);
+        DWORD compression = Dword(e.data + 16), used = Dword(e.data + 32);
+        palette = used ? used : bits <= 8 ? 1u << bits : 0;
+        if (headerSize == 40 && (compression == 3 || compression == 6)) masks = compression == 3 ? 12 : 16;
+    }
+    DWORD offBits = 14 + headerSize + masks + palette * entrySize, total = 14 + e.size;
+    std::vector<BYTE> out(14);
+    out[0] = 'B', out[1] = 'M';
+    memcpy(&out[2], &total, 4);
+    memcpy(&out[10], &offBits, 4);
+    out.insert(out.end(), e.data, e.data + e.size);
+    return out;
+}
+
+// Where 7TSP GUI puts Resources\<name>.res (read from its own script): the name is the map. <name>.mun is the file
+// whose icons Windows keeps in SystemResources (rules name System32's), <name>.mui its language file (same
+// resources here), a few files it knows by name live elsewhere, and anything else is in System32 (SysWOW64 too).
+// Returns the rule's pattern; *exists says whether that file is on this PC (true for a * pattern).
+std::wstring WindowsFileFor(std::wstring name, bool* exists) {
+    for (PCWSTR end : {L".mun", L".mui"}) {
+        if (EndsWithI(name, end)) name.resize(name.size() - 4);
+    }
+    struct Known {
+        PCWSTR name, where;
+    };
+    static const Known kKnown[] = {
+        {L"explorer.exe", L"%SystemRoot%\\explorer.exe"},
+        {L"notepad.exe", L"%SystemRoot%\\notepad.exe"},
+        {L"regedit.exe", L"%SystemRoot%\\regedit.exe"},
+        {L"hh.exe", L"%SystemRoot%\\hh.exe"},
+        {L"HelpPane.exe", L"%SystemRoot%\\HelpPane.exe"},
+        {L"write.exe", L"%SystemRoot%\\write.exe"},
+        {L"winhlp32.exe", L"%SystemRoot%\\winhlp32.exe"},
+        {L"basebrd.dll", L"*\\branding\\basebrd\\basebrd.dll"},
+        {L"shellbrd.dll", L"*\\branding\\shellbrd\\shellbrd.dll"},
+        {L"wordpad.exe", L"*\\windows nt\\accessories\\wordpad.exe"},
+        {L"wmplayer.exe", L"*\\windows media player\\wmplayer.exe"},
+        {L"MsMpRes.dll", L"*\\windows defender\\msmpres.dll"},
+        {L"PhotoViewer.dll", L"*\\windows photo viewer\\photoviewer.dll"},
+        {L"photoacq.dll", L"*\\windows photo viewer\\photoacq.dll"},
+        {L"sidebar.exe", L"*\\windows sidebar\\sidebar.exe"},
+        {L"firefox.exe", L"*\\mozilla firefox\\firefox.exe"},
+        {L"pcee4e.exe", L"*\\dolby advanced audio v2\\pcee4e.exe"},
+        {L"MigSetup.exe", L"%SystemRoot%\\System32\\migwiz\\MigSetup.exe"},
+        {L"migwiz.exe", L"%SystemRoot%\\System32\\migwiz\\migwiz.exe"},
+        {L"PostMig.exe", L"%SystemRoot%\\System32\\migwiz\\PostMig.exe"},
+        {L"wet.dll", L"%SystemRoot%\\System32\\migwiz\\wet.dll"},
+        {L"Sapi.cpl", L"%SystemRoot%\\System32\\Speech\\SpeechUX\\Sapi.cpl"},
+        {L"SpeechUX.dll", L"%SystemRoot%\\System32\\Speech\\SpeechUX\\SpeechUX.dll"},
+        {L"speechuxcpl.dll", L"%SystemRoot%\\System32\\Speech\\SpeechUX\\speechuxcpl.dll"},
+        {L"SpeechUXTutorial.exe", L"%SystemRoot%\\System32\\Speech\\SpeechUX\\SpeechUXTutorial.exe"},
+        {L"SpeechUXWiz.exe", L"%SystemRoot%\\System32\\Speech\\SpeechUX\\SpeechUXWiz.exe"},
+    };
+    std::wstring where = L"%SystemRoot%\\System32\\" + name;
+    for (auto const& k : kKnown) {
+        if (!_wcsicmp(k.name, name.c_str())) where = k.where;
+    }
+    *exists = where[0] == L'*' || FileExists(CleanPath(where));
+    return where;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Importing (on a thread of its own: a big pack is thousands of pictures)
+
+struct Imported {
+    std::wstring source;   // What was imported (an archive or a folder).
+    std::wstring folder;   // packs\<name>
+    std::wstring name, author, error;
+    int icons = 0, pictures = 0, files = 0;
+    std::vector<std::wstring> skipped;  // Windows files not on this PC.
+    bool fromDrop = false;
+    Values values;  // pack.txt as written.
+};
+
+// Windows' own tar (bsdtar) unpacks .7z and .zip; nothing else runs.
+bool Unpack(std::wstring const& archive, std::wstring const& into) {
+    WCHAR system[MAX_PATH];
+    if (!GetSystemDirectoryW(system, ARRAYSIZE(system))) return false;
+    std::wstring tar = std::wstring(system) + L"\\tar.exe";
+    if (!FileExists(tar)) return false;
+    MakeFolders(into);
+    std::wstring command = L"\"" + tar + L"\" -x -f \"" + archive + L"\" -C \"" + into + L"\"";
+    STARTUPINFOW startup{.cb = sizeof(startup), .dwFlags = STARTF_USESHOWWINDOW, .wShowWindow = SW_HIDE};
+    PROCESS_INFORMATION process{};
+    if (!CreateProcessW(tar.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS,
+                        nullptr, into.c_str(), &startup, &process)) {
+        return false;
+    }
+    DWORD code = 1;
+    if (WaitForSingleObject(process.hProcess, 10 * 60 * 1000) == WAIT_OBJECT_0) {
+        GetExitCodeProcess(process.hProcess, &code);
+    } else {
+        TerminateProcess(process.hProcess, 1);
+    }
+    CloseHandle(process.hProcess);
+    CloseHandle(process.hThread);
+    return code == 0;
+}
+
+// The pack's own folder: the one with Pack.ini or a Resources folder of .res files, here or a few levels down.
+std::wstring FindPackRoot(std::wstring const& folder, int depth = 0) {
+    std::wstring resources = SubFolder(folder, L"Resources");
+    if (FileExists(folder + L"\\Pack.ini") || (!resources.empty() && !FilesIn(resources, {L".res"}).empty())) {
+        return folder;
+    }
+    if (depth >= 3) return {};
+    for (auto const& sub : FoldersIn(folder)) {
+        std::wstring found = FindPackRoot(folder + L"\\" + sub, depth + 1);
+        if (!found.empty()) return found;
+    }
+    return {};
+}
+
+std::wstring IniValue(std::wstring const& ini, PCWSTR section, PCWSTR key) {
+    WCHAR value[512] = L"";
+    GetPrivateProfileStringW(section, key, L"", value, ARRAYSIZE(value), ini.c_str());
+    std::wstring v = value;
+    while (!v.empty() && iswspace(v.front())) v.erase(0, 1);
+    while (!v.empty() && iswspace(v.back())) v.pop_back();
+    return v;
+}
+
+bool IsHex6(std::wstring const& v) {
+    return v.size() == 6 && std::all_of(v.begin(), v.end(), [](WCHAR c) { return iswxdigit(c) != 0; });
+}
+
+void CopyFiles(std::wstring const& from, std::wstring const& to, std::vector<std::wstring> const& names) {
+    if (names.empty()) return;
+    MakeFolders(to);
+    for (auto const& name : names) CopyFileW((from + L"\\" + name).c_str(), (to + L"\\" + name).c_str(), FALSE);
+}
+
+std::wstring Join(std::vector<std::wstring> const& names) {
+    std::wstring out;
+    for (auto const& n : names) out += (out.empty() ? L"" : L"|") + n;
+    return out;
+}
+
+std::vector<std::wstring> Split(std::wstring const& s) {
+    std::vector<std::wstring> out;
+    for (size_t at = 0; at < s.size();) {
+        size_t bar = s.find(L'|', at);
+        if (bar == std::wstring::npos) bar = s.size();
+        if (bar > at) out.push_back(s.substr(at, bar - at));
+        at = bar + 1;
+    }
+    return out;
+}
+
+void ImportInto(Imported* result) {
+    std::wstring source = result->source;
+    std::wstring packs = PacksRoot();
+    if (packs.empty()) {
+        result->error = L"Tourne'Icons' storage folder couldn't be found.";
+        return;
+    }
+    MakeFolders(packs);
+    std::wstring unpacked;
+    std::wstring folder = source;
+    if (!FolderExists(source)) {
+        unpacked = packs + L"\\_unpacking-" + std::to_wstring(GetTickCount64());
+        if (!Unpack(source, unpacked)) {
+            store::DeleteTree(unpacked);
+            result->error = L"Windows couldn't unpack " + NameOf(source) +
+                            L". Unpack it yourself (7-Zip, or Extract all), then import the folder.";
+            return;
+        }
+        folder = unpacked;
+    }
+    struct Cleanup {
+        std::wstring path;
+        ~Cleanup() {
+            if (!path.empty()) store::DeleteTree(path);
+        }
+    } cleanup{unpacked};
+
+    std::wstring root = FindPackRoot(folder);
+    if (root.empty()) {
+        result->error = NameOf(source) + L" isn't a 7TSP pack: it has no Pack.ini and no Resources folder of .res files.";
+        return;
+    }
+    std::wstring ini = root + L"\\Pack.ini";
+    std::wstring name = IniValue(ini, L"Base Pack", L"Pack");
+    if (name.empty()) name = PackTitle(NameOf(FolderExists(source) ? source : PackTitle(source)));
+    std::wstring author = IniValue(ini, L"7tsp", L"theme creator");
+    if (author.empty()) author = IniValue(ini, L"Base Pack", L"Base");
+    if (author.empty()) author = IniValue(ini, L"Base Pack", L"base by");
+    result->name = name;
+    result->author = author;
+
+    std::wstring dest = packs + L"\\" + SafeName(name);
+    // Importing the same pack again replaces it: what the old copy changed is put back first.
+    if (FolderExists(dest)) Remove(dest);
+    MakeFolders(dest);
+    result->folder = dest;
+
+    std::wstring map;
+    std::wstring resources = SubFolder(root, L"Resources");
+    for (auto const& resFile : resources.empty() ? std::vector<std::wstring>{} : FilesIn(resources, {L".res"})) {
+        std::wstring windowsName = resFile.substr(0, resFile.size() - 4);
+        bool exists = false;
+        std::wstring pattern = WindowsFileFor(windowsName, &exists);
+        if (!exists) {
+            result->skipped.push_back(windowsName);
+            continue;
+        }
+        std::vector<BYTE> data = ReadWholeFile(resources + L"\\" + resFile);
+        std::vector<ResEntry> entries = ParseRes(data);
+        std::map<WORD, ResEntry const*> icons;
+        for (auto const& e : entries) {
+            if (e.typeName.empty() && e.type == (WORD)(ULONG_PTR)RT_ICON && e.name.empty()) icons[e.id] = &e;
+        }
+        std::wstring sub = SafeName(windowsName);
+        int made = 0;
+        bool pictures = false;
+        for (auto const& e : entries) {
+            if (!e.name.empty()) continue;  // (groups named by a string: Windows asks for those by number nowhere here)
+            std::wstring id = std::to_wstring(e.id);
+            if (e.typeName.empty() && e.type == (WORD)(ULONG_PTR)RT_GROUP_ICON) {
+                std::vector<BYTE> ico = MakeIco(e, icons);
+                std::wstring relative = L"icons\\" + sub + L"\\" + id + L".ico";
+                if (!ico.empty() && store::WriteWholeFile(dest + L"\\" + relative, ico)) {
+                    map += L"icon\t" + pattern + L"\t" + id + L"\t" + relative + L"\r\n";
+                    made++, result->icons++;
+                }
+            } else if (e.typeName.empty() && e.type == (WORD)(ULONG_PTR)RT_BITMAP) {
+                std::vector<BYTE> bmp = MakeBmp(e);
+                if (!bmp.empty() && store::WriteWholeFile(dest + L"\\pictures\\" + sub + L"\\" + id + L".bmp", bmp)) {
+                    pictures = true, made++, result->pictures++;
+                }
+            } else if (e.size > 8 && !memcmp(e.data, "\x89PNG", 4)) {  // (an IMAGE or PNG resource)
+                std::vector<BYTE> png(e.data, e.data + e.size);
+                if (store::WriteWholeFile(dest + L"\\pictures\\" + sub + L"\\" + id + L".png", png)) {
+                    pictures = true, made++, result->pictures++;
+                }
+            }
+        }
+        if (pictures) map += L"pictures\t" + pattern + L"\t\tpictures\\" + sub + L"\r\n";
+        if (made) result->files++;
+    }
+    WriteText(dest + L"\\map.tsv", L"# Tourne'Icons: a 7TSP pack's resources. kind\tWindows file\tid\tours\r\n" + map);
+
+    // The rest of the pack: copied in as it is, each with a switch, all off.
+    Values& v = result->values;
+    v[L"name"] = name;
+    v[L"author"] = author;
+    v[L"source"] = source;
+    v[L"icons.count"] = std::to_wstring(result->icons + result->pictures);
+    v[L"icons.files"] = std::to_wstring(result->files);
+    v[L"icons.skipped"] = Join(result->skipped);
+    v[L"has.icons"] = result->icons + result->pictures ? L"1" : L"0";
+    v[L"on.icons"] = v[L"has.icons"];
+    std::wstring extra = SubFolder(root, L"Extra");
+    if (!extra.empty()) {
+        for (PCWSTR preview : {L"Preview.png", L"Preview.bmp", L"Preview.jpg"}) {
+            if (FileExists(extra + L"\\" + preview) && CopyFileW((extra + L"\\" + preview).c_str(), (dest + L"\\" + preview).c_str(), FALSE)) {
+                v[L"preview"] = preview;
+                break;
+            }
+        }
+        std::wstring cursors = SubFolder(extra, L"Cursors");
+        std::vector<std::wstring> cursorFiles = cursors.empty() ? std::vector<std::wstring>{} : FilesIn(cursors, {L".cur", L".ani"});
+        if (!cursorFiles.empty()) {
+            CopyFiles(cursors, dest + L"\\extra\\Cursors", cursorFiles);
+            CopyFiles(cursors, dest + L"\\extra\\Cursors", FilesIn(cursors, {L".inf"}));
+            v[L"has.cursors"] = L"1", v[L"list.cursors"] = Join(cursorFiles);
+        }
+        std::wstring fonts = SubFolder(extra, L"Fonts");
+        std::vector<std::wstring> fontFiles = fonts.empty() ? std::vector<std::wstring>{} : FilesIn(fonts, {L".ttf", L".otf", L".ttc", L".fon"});
+        if (!fontFiles.empty()) {
+            CopyFiles(fonts, dest + L"\\extra\\Fonts", fontFiles);
+            v[L"has.fonts"] = L"1", v[L"list.fonts"] = Join(fontFiles);
+        }
+        std::wstring media = SubFolder(extra, L"Media");
+        std::vector<std::wstring> soundFiles = media.empty() ? std::vector<std::wstring>{} : FilesIn(media, {L".wav"});
+        if (!soundFiles.empty()) {
+            CopyFiles(media, dest + L"\\extra\\Media", soundFiles);
+            v[L"has.sounds"] = L"1", v[L"list.sounds"] = Join(soundFiles);
+        }
+    }
+    if (FileExists(ini)) {
+        std::wstring grid = IniValue(ini, L"taskmanager", L"grid"), memory = IniValue(ini, L"taskmanager", L"memory"),
+                     cpu = IniValue(ini, L"taskmanager", L"CPU"), digits = IniValue(ini, L"taskmanager", L"Digits");
+        if (IsHex6(grid) || IsHex6(memory) || IsHex6(cpu)) {
+            v[L"has.taskmgr"] = L"1";
+            v[L"taskmgr.grid"] = grid, v[L"taskmgr.memory"] = memory, v[L"taskmgr.cpu"] = cpu, v[L"taskmgr.digits"] = digits;
+        }
+        std::wstring c1 = IniValue(ini, L"CopyAnimation", L"color1"), c2 = IniValue(ini, L"CopyAnimation", L"color2"),
+                     c3 = IniValue(ini, L"CopyAnimation", L"color3"), font = IniValue(ini, L"CopyAnimation", L"Fontcolor");
+        if (IsHex6(c1) || IsHex6(c2) || IsHex6(c3)) {
+            v[L"has.copy"] = L"1";
+            v[L"copy.color1"] = c1, v[L"copy.color2"] = c2, v[L"copy.color3"] = c3, v[L"copy.font"] = font;
+        }
+        if (!_wcsicmp(IniValue(ini, L"7tsp", L"uxhex").c_str(), L"yes")) v[L"has.theme"] = L"1";
+    }
+    for (PCWSTR key : kKeys) {
+        if (wcscmp(key, L"icons") && v[std::wstring(L"has.") + key] == L"1") v[std::wstring(L"on.") + key] = L"0";
+    }
+    WriteValues(dest + L"\\pack.txt", v);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The extras' switches (the tool process). Each "on" keeps what it changed in pack.txt (undo.*) and "off" puts it back.
+
+std::wstring HexOf(std::wstring const& v, COLORREF* out) {
+    if (!IsHex6(v)) return {};
+    unsigned long rgb = wcstoul(v.c_str(), nullptr, 16);
+    *out = RGB(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF);
+    return v;
+}
+
+std::wstring RegString(HKEY root, PCWSTR key, PCWSTR name, bool* found = nullptr) {
+    WCHAR value[2048];
+    DWORD size = sizeof(value);
+    LSTATUS s = RegGetValueW(root, key, name, RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ | RRF_NOEXPAND, nullptr, value, &size);
+    if (found) *found = s == ERROR_SUCCESS;
+    return s == ERROR_SUCCESS ? std::wstring(value) : std::wstring();
+}
+
+void RegPut(HKEY root, PCWSTR key, PCWSTR name, std::wstring const& value, DWORD type = REG_SZ) {
+    RegSetKeyValueW(root, key, name, type, value.c_str(), (DWORD)((value.size() + 1) * sizeof(WCHAR)));
+}
+
+// Cursors. Windows' cursor roles in the order a scheme lists them (HKCU\Control Panel\Cursors\Schemes).
+struct CursorRole {
+    PCWSTR value;                  // Under HKCU\Control Panel\Cursors.
+    std::initializer_list<PCWSTR> words;  // Words a pack's file names use for it (Windows' own names first).
+};
+const CursorRole kCursorRoles[] = {
+    {L"Arrow", {L"aero_arrow", L"arrow", L"normal", L"pointer", L"default"}},
+    {L"Help", {L"aero_helpsel", L"help"}},
+    {L"AppStarting", {L"aero_working", L"working", L"appstarting", L"background", L"work"}},
+    {L"Wait", {L"aero_busy", L"busy", L"wait"}},
+    {L"Crosshair", {L"cross", L"precision", L"crosshair"}},
+    {L"IBeam", {L"beam", L"text", L"ibeam", L"select"}},
+    {L"NWPen", {L"aero_pen", L"pen", L"handwriting"}},
+    {L"No", {L"aero_unavail", L"unavail", L"no"}},
+    {L"SizeNS", {L"aero_ns", L"vertical", L"ns", L"vert"}},
+    {L"SizeWE", {L"aero_ew", L"horizontal", L"ew", L"horz"}},
+    {L"SizeNWSE", {L"aero_nwse", L"nwse", L"diagonal resize 1", L"dgn1", L"diagonal1"}},
+    {L"SizeNESW", {L"aero_nesw", L"nesw", L"diagonal resize 2", L"dgn2", L"diagonal2"}},
+    {L"SizeAll", {L"aero_move", L"move", L"sizeall"}},
+    {L"UpArrow", {L"aero_up", L"alternate", L"up", L"uparrow"}},
+    {L"Hand", {L"aero_link", L"link", L"hand"}},
+    {L"Pin", {L"aero_pin", L"pin", L"location"}},
+    {L"Person", {L"aero_person", L"person"}},
+};
+constexpr WCHAR kCursorsKey[] = L"Control Panel\\Cursors";
+
+// The file for each role: by the pack's install.inf ([Strings] pointer=..., help=...) when it has one, else by name.
+std::vector<std::wstring> CursorFilesByRole(std::wstring const& folder, std::vector<std::wstring> const& files) {
+    std::vector<std::wstring> out(std::size(kCursorRoles));
+    for (auto const& inf : FilesIn(folder, {L".inf"})) {
+        std::wstring path = folder + L"\\" + inf;
+        // (install.inf's [Strings] key for each role, as Windows' own scheme .inf files name them)
+        static const PCWSTR kInfKeys[] = {L"pointer", L"help", L"work", L"busy", L"cross", L"text", L"hand", L"unavail",
+                                          L"vert", L"horz", L"dgn1", L"dgn2", L"move", L"alternate", L"link", L"pin", L"person"};
+        for (size_t i = 0; i < std::size(kInfKeys); i++) {
+            std::wstring file = IniValue(path, L"Strings", kInfKeys[i]);
+            if (file.size() >= 2 && file.front() == L'"') file = file.substr(1, file.size() - 2);
+            if (!file.empty() && FileExists(folder + L"\\" + file)) out[i] = file;
+        }
+    }
+    for (size_t i = 0; i < std::size(kCursorRoles); i++) {
+        if (!out[i].empty()) continue;
+        for (PCWSTR word : kCursorRoles[i].words) {
+            for (auto const& f : files) {
+                std::wstring stem = Lower(f.substr(0, f.find_last_of(L'.')));
+                // (Windows' own names exactly, or the size variants: aero_arrow_l, aero_arrow_xl)
+                if (stem == word || stem == std::wstring(word) + L"_l" || stem == std::wstring(word) + L"_r" ||
+                    (wcslen(word) > 4 && stem.find(word) != std::wstring::npos)) {
+                    out[i] = f;
+                    break;
+                }
+            }
+            if (!out[i].empty()) break;
+        }
+    }
+    return out;
+}
+
+bool SetCursors(Values& v, std::wstring const& pack, bool on) {
+    std::wstring folder = LocalAppData() + L"\\Tourne\\Cursors\\" + SafeName(v[L"name"]);
+    std::wstring scheme = v[L"name"];
+    if (on) {
+        if (LocalAppData().empty()) return false;
+        std::vector<std::wstring> files = Split(v[L"list.cursors"]);
+        CopyFiles(pack + L"\\extra\\Cursors", folder, files);
+        std::vector<std::wstring> byRole = CursorFilesByRole(pack + L"\\extra\\Cursors", files);
+        std::wstring list;
+        if (v.find(L"undo.cursors.saved") == v.end()) {
+            for (auto const& role : kCursorRoles) v[std::wstring(L"undo.cursors.") + role.value] = RegString(HKEY_CURRENT_USER, kCursorsKey, role.value);
+            v[L"undo.cursors.scheme"] = RegString(HKEY_CURRENT_USER, kCursorsKey, nullptr);
+            v[L"undo.cursors.saved"] = L"1";
+        }
+        for (size_t i = 0; i < std::size(kCursorRoles); i++) {
+            std::wstring path = byRole[i].empty() ? v[std::wstring(L"undo.cursors.") + kCursorRoles[i].value] : folder + L"\\" + byRole[i];
+            list += (i ? L"," : L"") + path;
+            RegPut(HKEY_CURRENT_USER, kCursorsKey, kCursorRoles[i].value, path, REG_EXPAND_SZ);
+        }
+        // (a scheme of the user's, so Mouse settings and Studio's Cursors page list it too)
+        RegPut(HKEY_CURRENT_USER, L"Control Panel\\Cursors\\Schemes", scheme.c_str(), list, REG_EXPAND_SZ);
+        RegPut(HKEY_CURRENT_USER, kCursorsKey, nullptr, scheme);
+        DWORD source = 1;
+        RegSetKeyValueW(HKEY_CURRENT_USER, kCursorsKey, L"Scheme Source", REG_DWORD, &source, sizeof(source));
+    } else {
+        if (v[L"undo.cursors.saved"] == L"1") {
+            for (auto const& role : kCursorRoles) {
+                std::wstring before = v[std::wstring(L"undo.cursors.") + role.value];
+                RegPut(HKEY_CURRENT_USER, kCursorsKey, role.value, before, REG_EXPAND_SZ);
+                v.erase(std::wstring(L"undo.cursors.") + role.value);
+            }
+            RegPut(HKEY_CURRENT_USER, kCursorsKey, nullptr, v[L"undo.cursors.scheme"]);
+            v.erase(L"undo.cursors.scheme"), v.erase(L"undo.cursors.saved");
+        }
+        RegDeleteKeyValueW(HKEY_CURRENT_USER, L"Control Panel\\Cursors\\Schemes", scheme.c_str());
+        store::DeleteTree(folder);
+    }
+    SystemParametersInfoW(SPI_SETCURSORS, 0, nullptr, SPIF_SENDCHANGE);
+    return true;
+}
+
+// Sounds: 7TSP wrote a pack's .wav files over Windows' own ones of the same name, so every event that played that
+// file played the pack's. Here the files go to %LOCALAPPDATA%\Tourne\Sounds\<pack>\, and each event under your
+// account's sound settings that plays a file of the same name plays the pack's copy instead.
+constexpr WCHAR kEventsKey[] = L"AppEvents\\Schemes\\Apps";
+
+template <typename F>
+void EachEvent(F&& f) {
+    HKEY apps;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, kEventsKey, 0, KEY_READ, &apps) != ERROR_SUCCESS) return;
+    WCHAR app[256], event[256];
+    for (DWORD i = 0;; i++) {
+        DWORD n = ARRAYSIZE(app);
+        if (RegEnumKeyExW(apps, i, app, &n, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS) break;
+        HKEY events;
+        if (RegOpenKeyExW(apps, app, 0, KEY_READ, &events) != ERROR_SUCCESS) continue;
+        for (DWORD j = 0;; j++) {
+            DWORD m = ARRAYSIZE(event);
+            if (RegEnumKeyExW(events, j, event, &m, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS) break;
+            f(std::wstring(kEventsKey) + L"\\" + app + L"\\" + event + L"\\.Current", std::wstring(app) + L"\\" + event);
+        }
+        RegCloseKey(events);
+    }
+    RegCloseKey(apps);
+}
+
+bool SetSounds(Values& v, std::wstring const& pack, bool on) {
+    std::wstring folder = LocalAppData() + L"\\Tourne\\Sounds\\" + SafeName(v[L"name"]);
+    if (on) {
+        if (LocalAppData().empty()) return false;
+        std::vector<std::wstring> files = Split(v[L"list.sounds"]);
+        CopyFiles(pack + L"\\extra\\Media", folder, files);
+        EachEvent([&](std::wstring const& key, std::wstring const& event) {
+            std::wstring now = RegString(HKEY_CURRENT_USER, key.c_str(), nullptr);
+            if (now.empty() || v.count(L"undo.sounds." + event)) return;
+            std::wstring file = NameOf(now);
+            for (auto const& f : files) {
+                if (!_wcsicmp(f.c_str(), file.c_str())) {
+                    v[L"undo.sounds." + event] = now;
+                    RegPut(HKEY_CURRENT_USER, key.c_str(), nullptr, folder + L"\\" + f, REG_EXPAND_SZ);
+                    break;
+                }
+            }
+        });
+    } else {
+        for (auto it = v.begin(); it != v.end();) {
+            if (it->first.starts_with(L"undo.sounds.")) {
+                std::wstring key = std::wstring(kEventsKey) + L"\\" + it->first.substr(12) + L"\\.Current";
+                RegPut(HKEY_CURRENT_USER, key.c_str(), nullptr, it->second, REG_EXPAND_SZ);
+                it = v.erase(it);
+            } else {
+                ++it;
+            }
+        }
+        store::DeleteTree(folder);
+    }
+    return true;
+}
+
+// Fonts: installed for your account only, as Windows' own "Install" does without admin.
+constexpr WCHAR kFontsKey[] = L"Software\\Microsoft\\Windows NT\\CurrentVersion\\Fonts";
+
+bool SetFonts(Values& v, std::wstring const& pack, bool on) {
+    std::wstring local = LocalAppData();
+    if (local.empty()) return false;
+    std::wstring folder = local + L"\\Microsoft\\Windows\\Fonts";
+    if (on) {
+        MakeFolders(folder);
+        std::vector<std::wstring> ours;
+        for (auto const& f : Split(v[L"list.fonts"])) {
+            std::wstring to = folder + L"\\" + f;
+            if (FileExists(to)) continue;  // (one already there isn't ours to take away later)
+            if (!CopyFileW((pack + L"\\extra\\Fonts\\" + f).c_str(), to.c_str(), TRUE)) continue;
+            std::wstring title = f.substr(0, f.find_last_of(L'.')) + (EndsWithI(f, L".otf") ? L" (OpenType)" : L" (TrueType)");
+            RegPut(HKEY_CURRENT_USER, kFontsKey, title.c_str(), to);
+            AddFontResourceW(to.c_str());
+            ours.push_back(f);
+        }
+        v[L"undo.fonts"] = Join(ours);
+    } else {
+        for (auto const& f : Split(v[L"undo.fonts"])) {
+            std::wstring path = folder + L"\\" + f;
+            std::wstring title = f.substr(0, f.find_last_of(L'.')) + (EndsWithI(f, L".otf") ? L" (OpenType)" : L" (TrueType)");
+            RemoveFontResourceW(path.c_str());
+            RegDeleteKeyValueW(HKEY_CURRENT_USER, kFontsKey, title.c_str());
+            DeleteFileW(path.c_str());
+        }
+        v.erase(L"undo.fonts");
+    }
+    DWORD_PTR result;
+    SendMessageTimeoutW(HWND_BROADCAST, WM_FONTCHANGE, 0, 0, SMTO_ABORTIFHUNG, 1000, &result);
+    return true;
+}
+
+// Task Manager: Tourne'Task Manager graphs recolours the classic Task Manager's graphs (the one Old Task Manager
+// brings back). Its values under HKCU\Software\Tourne\Mods\tourne-taskmgr-graphs win over its own: the pack's grid
+// colour as the graphs' ground, CPU's as the line, memory's as the fill.
+constexpr WCHAR kTaskmgrKey[] = L"Software\\Tourne\\Mods\\tourne-taskmgr-graphs";
+
+bool SetTaskmgr(Values& v, bool on) {
+    PCWSTR names[] = {L"packEdge", L"packLine", L"packFill"};  // (7TSP: grid, CPU, memory)
+    if (on) {
+        COLORREF c[3];
+        bool have[3] = {!HexOf(v[L"taskmgr.grid"], &c[0]).empty(), !HexOf(v[L"taskmgr.cpu"], &c[1]).empty(),
+                        !HexOf(v[L"taskmgr.memory"], &c[2]).empty()};
+        for (int i = 0; i < 3; i++) {
+            if (!have[i]) continue;
+            DWORD rgb = GetRValue(c[i]) << 16 | GetGValue(c[i]) << 8 | GetBValue(c[i]);
+            RegSetKeyValueW(HKEY_CURRENT_USER, kTaskmgrKey, names[i], REG_DWORD, &rgb, sizeof(rgb));
+        }
+        RegPut(HKEY_CURRENT_USER, kTaskmgrKey, L"packName", v[L"name"]);
+    } else {
+        for (PCWSTR name : names) RegDeleteKeyValueW(HKEY_CURRENT_USER, kTaskmgrKey, name);
+        RegDeleteKeyValueW(HKEY_CURRENT_USER, kTaskmgrKey, L"packName");
+    }
+    return true;
+}
+
+// The copy window: copycolours.txt in this mod's storage, which Explorer's copy of this mod reads (see CopyColours).
+bool SetCopy(Values& v, bool on) {
+    std::wstring path = StorageRoot() + L"\\copycolours.txt";
+    if (!on) return DeleteFileW(path.c_str()) || GetLastError() == ERROR_FILE_NOT_FOUND;
+    return WriteText(path, v[L"copy.color1"] + L"\r\n" + v[L"copy.color2"] + L"\r\n" + v[L"copy.color3"] + L"\r\n" +
+                               v[L"copy.font"] + L"\r\n" + v[L"name"] + L"\r\n");
+}
+
+// Whether this PC loads themes that aren't Microsoft's: SecureUxTheme (what 7TSP's uxtheme patch did, without
+// patching) or UltraUXThemePatcher's service.
+bool UnsignedThemesLoad() {
+    WCHAR value[512];
+    DWORD size = sizeof(value);
+    if (RegGetValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\winlogon.exe",
+                     L"VerifierDlls", RRF_RT_REG_SZ, nullptr, value, &size) == ERROR_SUCCESS &&
+        Lower(value).find(L"secureuxtheme") != std::wstring::npos) {
+        return true;
+    }
+    SC_HANDLE manager = OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT);
+    if (!manager) return false;
+    SC_HANDLE service = OpenServiceW(manager, L"UxPatcherService", SERVICE_QUERY_STATUS);
+    if (service) CloseServiceHandle(service);
+    CloseServiceHandle(manager);
+    return service != nullptr;
+}
+
+// The pack's list row: "pack7tsp", the pack's folder, on or off.
+bool SetIcons(std::wstring const& pack, bool on) {
+    std::vector<ListRow> rows = ReadList();
+    for (auto& row : rows) {
+        if (row.kind == L"pack7tsp" && !_wcsicmp(row.original.c_str(), pack.c_str())) {
+            row.icon = on ? L"on" : L"off";
+            return WriteList(rows);
+        }
+    }
+    return false;
+}
+
+// One switch, from the popup, Tourne Studio or Remove. Returns whether it took.
+bool SetSwitch(std::wstring const& pack, std::wstring const& key, bool on) {
+    Values v = ReadValues(pack + L"\\pack.txt");
+    if (v.empty() || v[L"has." + key] != L"1") return false;
+    bool ok = key == L"icons"     ? SetIcons(pack, on)
+              : key == L"cursors" ? SetCursors(v, pack, on)
+              : key == L"sounds"  ? SetSounds(v, pack, on)
+              : key == L"fonts"   ? SetFonts(v, pack, on)
+              : key == L"taskmgr" ? SetTaskmgr(v, on)
+              : key == L"copy"    ? SetCopy(v, on)
+                                  : false;
+    if (!ok) return false;
+    // (another pack's Task Manager or copy colours step aside: there's one of each)
+    if (on && (key == L"taskmgr" || key == L"copy")) {
+        for (auto const& other : FoldersIn(PacksRoot())) {
+            std::wstring path = PacksRoot() + L"\\" + other;
+            if (_wcsicmp(path.c_str(), pack.c_str())) {
+                Values o = ReadValues(path + L"\\pack.txt");
+                if (o[L"on." + key] == L"1") o[L"on." + key] = L"0", WriteValues(path + L"\\pack.txt", o);
+            }
+        }
+    }
+    v[L"on." + key] = on ? L"1" : L"0";
+    return WriteValues(pack + L"\\pack.txt", v);
+}
+
+// Everything the pack changed put back, its row and its folder gone.
+bool Remove(std::wstring const& pack) {
+    Values v = ReadValues(pack + L"\\pack.txt");
+    for (PCWSTR key : kKeys) {
+        if (v[std::wstring(L"on.") + key] == L"1" && wcscmp(key, L"icons")) SetSwitch(pack, key, false);
+    }
+    std::vector<ListRow> rows = ReadList();
+    size_t before = rows.size();
+    std::erase_if(rows, [&](ListRow const& r) { return r.kind == L"pack7tsp" && !_wcsicmp(r.original.c_str(), pack.c_str()); });
+    if (rows.size() != before) WriteList(rows);
+    store::DeleteTree(pack);
+    return true;
+}
+
+// The list row for a freshly imported pack, first in the list so the icons you pick yourself win over it.
+void AddRow(Imported const& r) {
+    std::vector<ListRow> rows = ReadList();
+    std::erase_if(rows, [&](ListRow const& row) { return row.kind == L"pack7tsp" && !_wcsicmp(row.original.c_str(), r.folder.c_str()); });
+    ListRow row{L"pack7tsp", r.folder, r.icons + r.pictures ? L"on" : L"off", r.name + L" (7TSP pack)", L"", r.author};
+    rows.insert(rows.begin(), row);
+    WriteList(rows);
+}
+
+// What else the pack holds, for the popup: one line each.
+std::vector<std::wstring> ExtrasFound(Values& v) {
+    std::vector<std::wstring> out;
+    auto names = [](std::wstring const& list) {
+        std::wstring s;
+        for (auto const& n : Split(list)) s += (s.empty() ? L"" : L", ") + n;
+        return s;
+    };
+    if (v[L"has.theme"] == L"1")
+        out.push_back(UnsignedThemesLoad() ? L"Theme patches (not needed here: this PC already loads unsigned themes)"
+                                           : L"Theme patches (this PC doesn't load unsigned themes, and nothing is patched, so the pack's theme won't load here)");
+    if (v[L"has.taskmgr"] == L"1") out.push_back(L"Task Manager colouring (CPU #" + v[L"taskmgr.cpu"] + L", memory #" + v[L"taskmgr.memory"] + L", grid #" + v[L"taskmgr.grid"] + L")");
+    if (v[L"has.copy"] == L"1") out.push_back(L"Copy colours (#" + v[L"copy.color1"] + L", #" + v[L"copy.color2"] + L", #" + v[L"copy.color3"] + L")");
+    if (v[L"has.fonts"] == L"1") out.push_back(L"These fonts: " + names(v[L"list.fonts"]));
+    if (v[L"has.sounds"] == L"1") out.push_back(L"These sounds: " + names(v[L"list.sounds"]));
+    if (v[L"has.cursors"] == L"1") out.push_back(L"These cursors: " + names(v[L"list.cursors"]));
+    return out;
+}
+
+
+DWORD WINAPI ImportThread(LPVOID param) {
+    auto* result = (Imported*)param;
+    HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    try {
+        ImportInto(result);
+    } catch (...) {
+        result->error = L"The pack couldn't be read.";
+    }
+    if (SUCCEEDED(com)) CoUninitialize();
+    if (!g_notify || !PostMessageW(g_notify, kImportedMessage, 0, (LPARAM)result)) delete result;
+    return 0;
+}
+
+std::set<std::wstring> g_importing;  // (the tool thread's: archives and folders on their way in)
+
+// The one way in (see the top of this part). Runs on the tool thread; the import itself on a thread of its own.
+bool StartImport(std::wstring const& path, bool fromDrop) {
+    std::wstring key = Lower(path);
+    if (g_importing.count(key)) return false;
+    auto* result = new Imported;
+    result->source = path;
+    result->fromDrop = fromDrop;
+    HANDLE thread = CreateThread(nullptr, 0, ImportThread, result, 0, nullptr);
+    if (!thread) {
+        delete result;
+        return false;
+    }
+    CloseHandle(thread);
+    g_importing.insert(key);
+    return true;
+}
+
+// The drop folder: each archive or folder there with no "<name>.imported.txt" beside it yet (and not still being
+// copied in) is imported. Returns how many are still being written, to look again.
+int ScanDrop() {
+    std::wstring drop = DropFolder();
+    if (drop.empty()) return 0;
+    int busy = 0;
+    WIN32_FIND_DATAW find;
+    HANDLE search = FindFirstFileW((drop + L"\\*").c_str(), &find);
+    if (search == INVALID_HANDLE_VALUE) return 0;
+    std::vector<std::wstring> found;
+    do {
+        std::wstring name = find.cFileName;
+        if (name == L"." || name == L".." || EndsWithI(name, L".txt") || EndsWithI(name, L".tmp") ||
+            EndsWithI(name, L".crdownload") || EndsWithI(name, L".part")) {
+            continue;
+        }
+        std::wstring path = drop + L"\\" + name;
+        if (FileExists(path + L".imported.txt") || g_importing.count(Lower(path))) continue;
+        if (!(find.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
+            HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+            if (file == INVALID_HANDLE_VALUE) {
+                busy++;  // (still being copied in)
+                continue;
+            }
+            CloseHandle(file);
+        }
+        found.push_back(path);
+    } while (FindNextFileW(search, &find));
+    FindClose(search);
+    for (auto const& path : found) StartImport(path, true);
+    return busy;
+}
+
+HANDLE g_dropChange = INVALID_HANDLE_VALUE;
+HANDLE g_dropWait;
+constexpr UINT kDropMessage = WM_APP + 21;
+
+void CALLBACK DropChanged(PVOID, BOOLEAN) {
+    FindNextChangeNotification(g_dropChange);
+    if (g_notify) PostMessageW(g_notify, kDropMessage, 0, 0);
+}
+
+// Waits on Windows (no polling): woken only when something in the drop folder changes.
+void WatchDrop() {
+    std::wstring drop = DropFolder();
+    if (drop.empty()) return;
+    MakeFolders(drop);
+    g_dropChange = FindFirstChangeNotificationW(drop.c_str(), FALSE, FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME |
+                                                                         FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_SIZE);
+    if (g_dropChange == INVALID_HANDLE_VALUE) return;
+    if (!RegisterWaitForSingleObject(&g_dropWait, g_dropChange, DropChanged, nullptr, INFINITE, WT_EXECUTEDEFAULT)) {
+        g_dropWait = nullptr;
+        FindCloseChangeNotification(g_dropChange);
+        g_dropChange = INVALID_HANDLE_VALUE;
+    }
+}
+
+void StopWatchingDrop() {
+    if (g_dropWait) {
+        UnregisterWaitEx(g_dropWait, INVALID_HANDLE_VALUE);
+        g_dropWait = nullptr;
+    }
+    if (g_dropChange != INVALID_HANDLE_VALUE) {
+        FindCloseChangeNotification(g_dropChange);
+        g_dropChange = INVALID_HANDLE_VALUE;
+    }
+}
+
+}  // namespace tsp
+
+////////////////////////////////////////////////////////////////////////////////
+// The copy window's colours (a 7TSP pack's "Copy colours", in Explorer only)
+//
+// 7TSP wrote a pack's CopyAnimation colours into shell32's copy animation. Here the brushes and pens Explorer makes
+// on the copy window's own thread (its "OperationStatusWindow") are given them as they're made: the chart's light
+// fill as colour 1, its middle tone as colour 2 and its line as colour 3, whatever green or blue Windows draws them
+// in. Nothing happens on any other thread, and nothing at all with no pack's copy colours on. With "Log the copy
+// window's colours" on, every colour asked for there is listed in copy-colours-log.txt in this mod's storage.
+
+namespace copycolours {
+
+struct Colours {
+    COLORREF fill, middle, line;
+};
+std::atomic<Colours*> g_colours;  // Null: off. Old ones are kept (a hook may still be reading one).
+bool g_inExplorer;
+bool g_log;
+SRWLOCK g_logLock = SRWLOCK_INIT;
+std::set<std::wstring> g_logged;
+
+void Read() {
+    if (!g_inExplorer) return;
+    std::vector<BYTE> data = ReadWholeFile(StorageRoot() + L"\\copycolours.txt");
+    Colours* made = nullptr;
+    if (data.size() >= 2 && data[0] == 0xFF && data[1] == 0xFE) {
+        std::wstring text((const WCHAR*)(data.data() + 2), (data.size() - 2) / sizeof(WCHAR));
+        COLORREF c[3];
+        int found = 0;
+        for (size_t at = 0; at < text.size() && found < 3;) {
+            size_t end = text.find(L'\n', at);
+            if (end == std::wstring::npos) end = text.size();
+            std::wstring line = text.substr(at, end - at);
+            at = end + 1;
+            if (!line.empty() && line.back() == L'\r') line.pop_back();
+            COLORREF one = 0;
+            c[found] = !tsp::HexOf(line, &one).empty() ? one : (found ? c[found - 1] : RGB(0xDC, 0xE5, 0xF4));
+            found++;
+        }
+        if (found == 3) made = new Colours{c[0], c[1], c[2]};
+    }
+    g_colours.store(made, std::memory_order_release);
+}
+
+BOOL CALLBACK FindCopyWindow(HWND w, LPARAM found) {
+    WCHAR name[64];
+    if (GetClassNameW(w, name, ARRAYSIZE(name)) && !wcscmp(name, L"OperationStatusWindow")) {
+        *(bool*)found = true;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+// Whether this thread runs a copy window (looked at again after a second).
+bool OnCopyThread() {
+    thread_local ULONGLONG checked = 0;
+    thread_local bool copy = false;
+    ULONGLONG now = GetTickCount64();
+    if (now - checked < 1000) return copy;
+    checked = now;
+    copy = false;
+    EnumThreadWindows(GetCurrentThreadId(), FindCopyWindow, (LPARAM)&copy);
+    return copy;
+}
+
+COLORREF Swap(PCWSTR api, COLORREF c) {
+    Colours* colours = g_colours.load(std::memory_order_acquire);
+    if ((!colours && !g_log) || !OnCopyThread()) return c;
+    COLORREF out = c;
+    if (colours) {
+        int r = GetRValue(c), g = GetGValue(c), b = GetBValue(c);
+        int high = std::max({r, g, b}), low = std::min({r, g, b});
+        int light = (high + low) / 2, chroma = high - low;
+        // (Windows 7's chart, which 7TSP's colours replaced, exactly; otherwise any clearly coloured green or blue)
+        if (c == RGB(0xDC, 0xE5, 0xF4)) out = colours->fill;
+        else if (c == RGB(0x9B, 0xC0, 0xE3)) out = colours->middle;
+        else if (c == RGB(0x00, 0x2B, 0x55)) out = colours->line;
+        else if (chroma > 40 && (g == high || b == high)) out = light > 190 ? colours->fill : light > 110 ? colours->middle : colours->line;
+    }
+    if (g_log) {
+        WCHAR line[64];
+        swprintf_s(line, L"%-8s %02x%02x%02x -> %02x%02x%02x", api, GetRValue(c), GetGValue(c), GetBValue(c), GetRValue(out),
+                   GetGValue(out), GetBValue(out));
+        AcquireSRWLockExclusive(&g_logLock);
+        bool fresh = g_logged.insert(line).second;
+        std::wstring all;
+        if (fresh)
+            for (auto const& l : g_logged) all += l + L"\r\n";
+        ReleaseSRWLockExclusive(&g_logLock);
+        if (fresh) tsp::WriteText(StorageRoot() + L"\\copy-colours-log.txt", all);
+    }
+    return out;
+}
+
+using CreateSolidBrush_t = HBRUSH(WINAPI*)(COLORREF);
+using CreatePen_t = HPEN(WINAPI*)(int, int, COLORREF);
+using SetColor_t = COLORREF(WINAPI*)(HDC, COLORREF);
+CreateSolidBrush_t CreateSolidBrush_Original;
+CreatePen_t CreatePen_Original;
+SetColor_t SetDCBrushColor_Original, SetDCPenColor_Original;
+
+HBRUSH WINAPI CreateSolidBrush_Hook(COLORREF c) { return CreateSolidBrush_Original(Swap(L"brush", c)); }
+HPEN WINAPI CreatePen_Hook(int style, int width, COLORREF c) { return CreatePen_Original(style, width, Swap(L"pen", c)); }
+COLORREF WINAPI SetDCBrushColor_Hook(HDC dc, COLORREF c) { return SetDCBrushColor_Original(dc, Swap(L"dcbrush", c)); }
+COLORREF WINAPI SetDCPenColor_Hook(HDC dc, COLORREF c) { return SetDCPenColor_Original(dc, Swap(L"dcpen", c)); }
+
+// Explorer only (where the copy window lives).
+void Hook() {
+    g_inExplorer = EndsWithI(g_selfPath, L"\\explorer.exe");
+    if (!g_inExplorer) return;
+    g_log = Wh_GetIntSetting(L"copyColoursLog") != 0;
+    Read();
+    WindhawkUtils::SetFunctionHook(CreateSolidBrush, CreateSolidBrush_Hook, &CreateSolidBrush_Original);
+    WindhawkUtils::SetFunctionHook(CreatePen, CreatePen_Hook, &CreatePen_Original);
+    WindhawkUtils::SetFunctionHook(SetDCBrushColor, SetDCBrushColor_Hook, &SetDCBrushColor_Original);
+    WindhawkUtils::SetFunctionHook(SetDCPenColor, SetDCPenColor_Hook, &SetDCPenColor_Original);
+}
+
+}  // namespace copycolours
+
+
+////////////////////////////////////////////////////////////////////////////////
 // Lasting changes (Tourne'Icons Lasting)
 //
 // What Windows keeps by itself, so it stays with the mod off: a program's
@@ -5044,13 +6433,324 @@ void StartSettings() {
 
 }  // namespace lasting
 
+// Places (kind "place"): one shortcut's or one registry value's icon, as
+// another tool set it (the Kit, Tourne'Icons Lasting, Winaero Tweaker) or
+// by hand, kept in this list so it has one home. original is "lnk|path" or
+// "reg|HKLM|key|value" (HKCU for your account's); icon is the location as
+// written there (file,index); previous is what was there before any of them
+// ("=value" or "-" for a registry value, the location or "-" for a
+// shortcut), empty when nobody knows. Nothing is hooked for them: the row is
+// set when it's changed in the picker and put back when it's taken out.
+bool SplitPlace(std::wstring const& original, std::wstring* type, std::wstring* where) {
+    size_t bar = original.find(L'|');
+    if (bar == std::wstring::npos) return false;
+    *type = original.substr(0, bar);
+    *where = original.substr(bar + 1);
+    return (*type == L"lnk" || *type == L"reg") && !where->empty();
+}
+
+// Places a pack may name: shortcuts and Windows' icon settings, nothing else. (A pack can come from anyone, and some
+// of these are written with admin.)
+bool IsIconPlace(std::wstring const& original) {
+    std::wstring type, where;
+    if (!SplitPlace(original, &type, &where)) return false;
+    std::wstring low = Lower(where);
+    if (low.find_first_of(L"\t\r\n") != std::wstring::npos) return false;
+    if (type == L"lnk") {
+        return low.size() > 7 && low[1] == L':' && low[2] == L'\\' && EndsWithI(low, L".lnk") &&
+               low.find(L"\\..\\") == std::wstring::npos;
+    }
+    size_t bar1 = low.find(L'|'), bar2 = low.rfind(L'|');
+    if (bar1 == std::wstring::npos || bar2 == bar1) return false;
+    std::wstring root = low.substr(0, bar1), key = low.substr(bar1 + 1, bar2 - bar1 - 1), value = low.substr(bar2 + 1);
+    if (root != L"hklm" && root != L"hkcu") return false;
+    if (key == Lower(lasting::kShellIconsKey)) {
+        return !value.empty() && value.find_first_not_of(L"0123456789") == std::wstring::npos;
+    }
+    std::wstring drives = Lower(lasting::kDriveIconsKey) + L"\\";
+    return (key.compare(0, 17, L"software\\classes\\") == 0 || key.compare(0, drives.size(), drives) == 0) &&
+           EndsWithI(key, L"\\defaulticon") && (value.empty() || value == L"empty" || value == L"full");
+}
+
+// One place and what it should hold, as previous has it: "=value" or "-"
+// for a registry value, the location or "-" for a shortcut.
+struct PlaceJob {
+    std::wstring type, where, value;
+    bool done = false;
+};
+
+struct RegPlace {
+    HKEY root = nullptr;
+    std::wstring key, value;
+};
+
+RegPlace SplitRegPlace(std::wstring const& where) {
+    size_t bar1 = where.find(L'|'), bar2 = where.rfind(L'|');
+    if (bar1 == std::wstring::npos || bar2 == bar1) return {};
+    return {where.compare(0, 4, L"HKLM") == 0 ? HKEY_LOCAL_MACHINE : HKEY_CURRENT_USER,
+            where.substr(bar1 + 1, bar2 - bar1 - 1), where.substr(bar2 + 1)};
+}
+
+// What a place holds now, the same way; empty when it can't be read (a
+// shortcut that's gone).
+std::wstring PlaceNow(std::wstring const& type, std::wstring const& where) {
+    if (type == L"lnk") {
+        lasting::Link link;
+        return FileExists(where) && lasting::OpenLink(where, STGM_READ, &link) ? lasting::IconOf(link.link.p) : L"";
+    }
+    RegPlace reg = SplitRegPlace(where);
+    if (!reg.root) return L"";
+    WCHAR now[2048];
+    DWORD size = sizeof(now);
+    if (RegGetValueW(reg.root, reg.key.c_str(), reg.value.empty() ? nullptr : reg.value.c_str(),
+                     RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ | RRF_NOEXPAND, nullptr, now, &size) != ERROR_SUCCESS) {
+        return L"-";
+    }
+    return std::wstring(L"=") + now;
+}
+
+bool PlaceIsSo(PlaceJob const& job) {
+    return _wcsicmp(PlaceNow(job.type, job.where).c_str(), job.value.c_str()) == 0;
+}
+
+// Whether only an admin may write it: Windows' settings for every account,
+// and shortcuts in the Start menu and on the desktop everyone shares.
+bool PlaceNeedsAdmin(std::wstring const& type, std::wstring const& where) {
+    if (type == L"lnk") {
+        HANDLE file = CreateFileW(where.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                  nullptr, OPEN_EXISTING, 0, nullptr);
+        if (file != INVALID_HANDLE_VALUE) {
+            CloseHandle(file);
+            return false;
+        }
+        return GetLastError() == ERROR_ACCESS_DENIED;
+    }
+    RegPlace reg = SplitRegPlace(where);
+    if (reg.root != HKEY_LOCAL_MACHINE) return false;
+    // (The nearest key that's there says whether a new one may be made.)
+    for (std::wstring key = reg.key; !key.empty();) {
+        HKEY handle;
+        LSTATUS result = RegOpenKeyExW(reg.root, key.c_str(), 0, KEY_SET_VALUE | KEY_CREATE_SUB_KEY, &handle);
+        if (result == ERROR_SUCCESS) {
+            RegCloseKey(handle);
+            return false;
+        }
+        size_t slash = key.find_last_of(L'\\');
+        if (result != ERROR_FILE_NOT_FOUND || slash == std::wstring::npos) break;
+        key.resize(slash);
+    }
+    return true;
+}
+
+std::wstring Sha256Hex(std::vector<BYTE> const& data) {
+    using BCryptHash_t = LONG(WINAPI*)(void*, BYTE*, ULONG, BYTE*, ULONG, BYTE*, ULONG);
+    HMODULE bcrypt = LoadLibraryExW(L"bcrypt.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    auto hash = bcrypt ? (BCryptHash_t)GetProcAddress(bcrypt, "BCryptHash") : nullptr;
+    BYTE sum[32];
+    std::wstring hex;
+    // (0x41: Windows' own ready-made SHA-256.)
+    if (hash && hash((void*)(ULONG_PTR)0x41, nullptr, 0, (BYTE*)data.data(), (ULONG)data.size(), sum, sizeof(sum)) >= 0) {
+        for (BYTE b : sum) {
+            WCHAR two[3];
+            swprintf_s(two, L"%02X", b);
+            hex += two;
+        }
+    }
+    if (bcrypt) FreeLibrary(bcrypt);
+    return hex;
+}
+
+#ifndef TOURNE_ICONS_ADMIN_VERB
+#define TOURNE_ICONS_ADMIN_VERB L"runas"
+#define TOURNE_ICONS_ADMIN_HIVE L"LocalMachine"
+#endif
+
+// Writes the ones only an admin may, all in one go behind one Windows
+// prompt, by Windows PowerShell. What to write goes in a file in Temp; the
+// command line carries that file's sum, and the file carries each new
+// shortcut's, so nothing swapped in between is written. Returns whether it ran.
+bool WritePlacesAsAdmin(std::vector<PlaceJob*> const& jobs) {
+    WCHAR temp[MAX_PATH], system[MAX_PATH];
+    if (!GetTempPathW(ARRAYSIZE(temp), temp) || !GetSystemDirectoryW(system, ARRAYSIZE(system))) return false;
+    std::wstring folder = std::wstring(temp) + L"TourneIcons-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
+                          std::to_wstring(GetTickCount64());
+    if (!CreateDirectoryW(folder.c_str(), nullptr)) return false;
+    std::vector<std::wstring> made;
+    std::wstring plan;
+    for (auto const* job : jobs) {
+        if (job->type == L"lnk") {
+            lasting::Link link;
+            std::wstring copy = folder + L"\\" + std::to_wstring(made.size()) + L".lnk";
+            if (!lasting::OpenLink(job->where, STGM_READ, &link)) continue;
+            link.link->SetRelativePath(job->where.c_str(), 0);  // (It lives there, not in Temp.)
+            if (!lasting::SetIcon(link, copy, job->value)) continue;
+            made.push_back(copy);
+            std::wstring sum = Sha256Hex(ReadWholeFile(copy));
+            if (!sum.empty()) plan += L"lnk\t" + job->where + L"\t" + copy + L"\t" + sum + L"\n";
+            continue;
+        }
+        RegPlace reg = SplitRegPlace(job->where);
+        if (job->value.size() > 1 && job->value[0] == L'=') {
+            plan += L"set\t" + reg.key + L"\t" + reg.value + L"\t" + job->value.substr(1) + L"\n";
+            continue;
+        }
+        plan += L"del\t" + reg.key + L"\t" + reg.value + L"\n";
+        // A drive's own keys go once they're empty, as PutBackOne does.
+        if (_wcsnicmp(reg.key.c_str(), lasting::kDriveIconsKey, wcslen(lasting::kDriveIconsKey)) == 0) {
+            std::wstring parent = reg.key.substr(0, reg.key.find_last_of(L'\\'));
+            plan += L"tidy\t" + reg.key + L"\n";
+            if (_wcsicmp(parent.c_str(), lasting::kDriveIconsKey) != 0) plan += L"tidy\t" + parent + L"\n";
+        }
+    }
+    std::vector<BYTE> data;
+    if (int length = WideCharToMultiByte(CP_UTF8, 0, plan.data(), (int)plan.size(), nullptr, 0, nullptr, nullptr)) {
+        data.resize(length);
+        WideCharToMultiByte(CP_UTF8, 0, plan.data(), (int)plan.size(), (char*)data.data(), length, nullptr, nullptr);
+    }
+    std::wstring file = folder + L"\\places.txt", sum = Sha256Hex(data);
+    made.push_back(file);
+    bool ran = false;
+    if (!data.empty() && !sum.empty() && store::WriteWholeFile(file, data)) {
+        std::wstring quoted;
+        for (WCHAR c : file) quoted += c == L'\'' ? std::wstring(L"''") : std::wstring(1, c);
+        std::wstring command =
+            L"-NoProfile -NonInteractive -Command \"$b=[IO.File]::ReadAllBytes('" + quoted +
+            L"');$s=[Security.Cryptography.SHA256]::Create();"
+            L"function SumOf($x){[BitConverter]::ToString($s.ComputeHash($x)).Replace('-','')};"
+            L"if((SumOf $b) -ne '" + sum + L"'){exit 2};"
+            L"$r=[Microsoft.Win32.RegistryKey]::OpenBaseKey('" TOURNE_ICONS_ADMIN_HIVE L"','Registry64');"
+            L"foreach($l in [Text.Encoding]::UTF8.GetString($b).Split([char]10)){$f=$l.Split([char]9);try{switch($f[0]){"
+            L"'set'{$k=$r.CreateSubKey($f[1]);$k.SetValue($f[2],$f[3],'ExpandString');$k.Close()}"
+            L"'del'{$k=$r.OpenSubKey($f[1],$true);if($k){$k.DeleteValue($f[2],$false);$k.Close()}}"
+            L"'tidy'{$k=$r.OpenSubKey($f[1]);if($k){$n=$k.ValueCount+$k.SubKeyCount;$k.Close();if($n -eq 0){$r.DeleteSubKey($f[1])}}}"
+            L"'lnk'{$d=[IO.File]::ReadAllBytes($f[2]);if((SumOf $d) -eq $f[3]){[IO.File]::WriteAllBytes($f[1],$d)}}"
+            L"}}catch{}}\"";
+        std::wstring shell = std::wstring(system) + L"\\WindowsPowerShell\\v1.0\\powershell.exe";
+        SHELLEXECUTEINFOW run{.cbSize = sizeof(run), .fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI};
+        run.lpVerb = TOURNE_ICONS_ADMIN_VERB;
+        run.lpFile = shell.c_str();
+        run.lpParameters = command.c_str();
+        run.nShow = SW_HIDE;
+        if (ShellExecuteExW(&run) && run.hProcess) {
+            DWORD code = 1;
+            ran = WaitForSingleObject(run.hProcess, 60000) == WAIT_OBJECT_0 && GetExitCodeProcess(run.hProcess, &code) && !code;
+            CloseHandle(run.hProcess);
+        }
+    }
+    for (auto const& path : made) DeleteFileW(path.c_str());
+    RemoveDirectoryW(folder.c_str());
+    return ran;
+}
+
+int g_placesAsAdmin = 0;       // How many places the last write did with admin,
+bool g_placesRefused = false;  // and whether some needed it and it wasn't given.
+
+// Writes them all: what this account may at once, the rest together behind
+// one admin prompt, said before it comes. Each is read back; done says which hold.
+void WritePlaces(std::vector<PlaceJob>& jobs, HWND owner) {
+    g_placesAsAdmin = 0;
+    g_placesRefused = false;
+    std::vector<PlaceJob*> admin;
+    int links = 0;
+    for (auto& job : jobs) {
+        job.done = PlaceIsSo(job);
+        if (job.done || (job.type == L"lnk" && !FileExists(job.where))) continue;
+        if (PlaceNeedsAdmin(job.type, job.where)) {
+            admin.push_back(&job);
+            links += job.type == L"lnk";
+            continue;
+        }
+        lasting::PutBackOne({L"place", L"", job.type, job.where, job.value});
+        job.done = PlaceIsSo(job);
+    }
+    if (admin.empty()) return;
+    int settings = (int)admin.size() - links;
+    auto count = [](int n, PCWSTR one, PCWSTR many) { return std::to_wstring(n) + (n == 1 ? one : many); };
+    std::wstring what = links ? count(links, L" shortcut in the Start menu or on the desktop that every account shares",
+                                      L" shortcuts in the Start menu and on the desktop that every account shares")
+                              : L"";
+    if (settings) {
+        what += (links ? L", and " : L"") + count(settings, L" of Windows' own icon settings (folders, drives and the like)",
+                                                  L" of Windows' own icon settings (folders, drives and the like)");
+    }
+    std::wstring ask = L"Windows will ask for admin next, as Windows PowerShell.\n\nWhy: " + what +
+                       L" can only be changed by an admin.\n\nWhat it does: writes the icon of " +
+                       (admin.size() == 1 ? L"that one place" : L"those " + std::to_wstring(admin.size()) + L" places") +
+                       L", nothing else. Put back original undoes it.\n\nCancel leaves " +
+                       (admin.size() == 1 ? L"it as it is." : L"them as they are.");
+    if (MessageBoxW(owner, ask.c_str(), kModTitle, MB_OKCANCEL | MB_ICONINFORMATION | MB_SETFOREGROUND) == IDOK) {
+        WritePlacesAsAdmin(admin);
+    }
+    for (auto* job : admin) {
+        job->done = PlaceIsSo(*job);
+        (job->done ? (void)g_placesAsAdmin++ : (void)(g_placesRefused = true));
+    }
+}
+
+// A row's icon put in its place.
+PlaceJob SetPlaceJob(ListRow const& row) {
+    PlaceJob job;
+    if (row.icon.empty() || !SplitPlace(row.original, &job.type, &job.where)) return {};
+    job.value = job.type == L"reg" ? L"=" + row.icon : row.icon;
+    return job;
+}
+
+bool SetPlaceIcon(ListRow const& row, HWND owner) {
+    std::vector<PlaceJob> jobs{SetPlaceJob(row)};
+    if (jobs[0].type.empty()) return false;
+    WritePlaces(jobs, owner);
+    return jobs[0].done;
+}
+
+// What it had before, back in its place. True too when nothing is known to
+// put back, or the shortcut is gone.
+PlaceJob PutBackPlaceJob(ListRow const& row) {
+    PlaceJob job;
+    if (row.previous.empty() || !SplitPlace(row.original, &job.type, &job.where) ||
+        (job.type == L"lnk" && !FileExists(job.where))) {
+        return {};
+    }
+    job.value = row.previous;
+    return job;
+}
+
+bool PutBackPlace(ListRow const& row, HWND owner) {
+    std::vector<PlaceJob> jobs{PutBackPlaceJob(row)};
+    if (jobs[0].type.empty()) return true;
+    WritePlaces(jobs, owner);
+    return jobs[0].done;
+}
+
+// Plain folder icons (plainFolderIcons): folders show a plain icon, not a
+// preview of what's in them; files keep their thumbnails. Windows' own switch
+// for it is an empty handler under your account's Folder class. Off takes
+// away only the empty one this mod put there (its storage notes that it did,
+// plainFolderSet), so the same switch set by the user or another tool, and
+// another's handler there, are left alone.
+void ApplyPlainFolderIcons() {
+    constexpr WCHAR kKey[] = L"Software\\Classes\\Folder\\ShellEx\\{e357fccd-a995-4576-b01f-234630154e96}";
+    bool on = Wh_GetIntSetting(L"plainFolderIcons") != 0;
+    bool exists = false;
+    std::wstring now = ReadDefaultValue(HKEY_CURRENT_USER, kKey, &exists);
+    if (on && !(exists && now.empty())) {
+        RegSetKeyValueW(HKEY_CURRENT_USER, kKey, nullptr, REG_SZ, L"", sizeof(WCHAR));
+        Wh_SetIntValue(L"plainFolderSet", 1);
+    } else if (!on && exists && now.empty() && Wh_GetIntValue(L"plainFolderSet", 0)) {
+        RegDeleteKeyW(HKEY_CURRENT_USER, kKey);
+        Wh_SetIntValue(L"plainFolderSet", 0);
+    } else {
+        return;
+    }
+    SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
+}
+
 int g_lastingPlaces = 0;  // How many places the last lasting change reached.
 bool g_holdLasting = false;  // A pack is going in: its shortcuts are done at the end, in one pass.
 
 // Adds (or replaces) a row; the file type's own setting is made here too.
 // restartStart false leaves restarting Start to the caller (a pack applies
 // many Store apps' logos and restarts it once).
-bool SaveChange(ListRow row, bool restartStart = true) {
+bool SaveChange(ListRow row, bool restartStart = true, HWND owner = nullptr) {
     std::vector<ListRow> rows = ReadList();
     std::vector<std::wstring> oldPictures;
     for (auto it = rows.begin(); it != rows.end();) {
@@ -5058,7 +6758,7 @@ bool SaveChange(ListRow row, bool restartStart = true) {
             if (row.kind == L"package" && !it->previous.empty()) {
                 oldPictures.push_back(it->previous);
             }
-            if (row.kind == L"filetype" && row.previous.empty()) {
+            if ((row.kind == L"filetype" || row.kind == L"place") && row.previous.empty()) {
                 row.previous = it->previous;  // What it had before any of this.
             }
             it = rows.erase(it);
@@ -5067,6 +6767,9 @@ bool SaveChange(ListRow row, bool restartStart = true) {
         }
     }
     if (row.kind == L"filetype" && !SetFileTypeIcon(&row)) {
+        return false;
+    }
+    if (row.kind == L"place" && !SetPlaceIcon(row, owner)) {
         return false;
     }
     rows.push_back(row);
@@ -5083,7 +6786,10 @@ bool SaveChange(ListRow row, bool restartStart = true) {
     return true;
 }
 
-bool RemoveChange(ListRow const& row) {
+bool RemoveChange(ListRow const& row, HWND owner = nullptr) {
+    if (row.kind == L"pack7tsp") {
+        return !kLasting && tsp::InPacks(row.original) && tsp::Remove(row.original);  // (everything the pack changed, put back)
+    }
     std::vector<ListRow> rows = ReadList();
     std::vector<std::wstring> pictures;
     bool removed = false;
@@ -5091,6 +6797,9 @@ bool RemoveChange(ListRow const& row) {
         if (it->kind == row.kind && _wcsicmp(it->original.c_str(), row.original.c_str()) == 0) {
             if (it->kind == L"filetype") {
                 PutBackFileTypeIcon(*it);
+            }
+            if (it->kind == L"place" && !PutBackPlace(*it, owner)) {
+                return false;  // (Admin wasn't given: it stays listed, so it can still be put back.)
             }
             if (kLasting) {
                 lasting::PutBack(*it);
@@ -5304,15 +7013,17 @@ void ReadEarlier(EarlierSink const& sink) {
         if (!theme.empty() && sink.theme) sink.theme(theme);
     };
     readRedirects(ModSettingsKey(L"local@tourne-icon-redirect"), L"");
+    // The suite's rows and theme only while its Icon Redirect part is on, and its Button icons only while its taskbar
+    // is: a part that's off is never taken in.
     std::wstring suite = SuiteModName();
-    if (!suite.empty()) {
+    if (!suite.empty() && ReadModNumber(ModSettingsKey(suite), L"iconRedirect.enabled", 0)) {
         readRedirects(ModSettingsKey(suite), L"iconRedirect.");
     }
     if (!sink.buttonIcon) return;
     for (auto const& row : DesktopButtonIcons()) {
         if (row.everywhere) sink.buttonIcon(row.program, row.icon);
     }
-    if (!suite.empty()) {
+    if (!suite.empty() && ReadModNumber(ModSettingsKey(suite), L"taskbar.enabled", 0)) {
         std::wstring key = ModSettingsKey(suite);
         for (int i = 0, empty = 0; i < 256 && empty < 8; i++) {
             WCHAR name[96];
@@ -5566,6 +7277,7 @@ enum : int {
     kIdSaveLists,
     kIdApplyPack,
     kIdClearCache,
+    kIdImport7tsp,
 };
 
 constexpr WCHAR kClass[] = L"TourneIcons_Picker";
@@ -5577,6 +7289,7 @@ constexpr UINT kClearedMessage = WM_APP + 21;
 
 HWND g_window, g_sources, g_search, g_items, g_title, g_detail, g_status, g_preview;
 HWND g_choose, g_fromProgram, g_apply, g_putBack, g_anyFile, g_refresh, g_saveLists, g_applyPack, g_clearCache;
+HWND g_import7tsp;  // (not in Tourne'Icons Lasting or the Kit: packs need the live redirect)
 HFONT g_font, g_bold;
 HIMAGELIST g_images;
 int g_dpi = 96;
@@ -6398,10 +8111,28 @@ void GatherChanges(std::vector<Item>& items) {
             item.detail = L"A whole file: " + row.original + L"  →  " + row.icon;
             item.iconFile = CleanPath(row.original);
             if (item.iconFile.find(L'*') != std::wstring::npos) item.iconFile.clear();
+        } else if (row.kind == L"pack7tsp") {
+            tsp::Values v = tsp::ReadValues(row.original + L"\\pack.txt");
+            item.detail = L"A 7TSP pack" + (row.previous.empty() ? L"" : L" by " + row.previous) + L": " + v[L"icons.count"] +
+                          L" icons, " + (row.icon == L"on" ? L"on" : L"off") +
+                          L". Its other switches are in Tourne Studio (Look > Icons). Put back original removes it and puts "
+                          L"back everything it changed.";
+            item.iconFile.clear();
         } else if (row.kind == L"theme") {
             item.name = L"Icon theme: " + (row.label.empty() ? ParseTheme(row.original).name : row.label);
             item.detail = L"An icon theme, taken in from Icon Redirect.";
             item.iconFile.clear();
+        } else if (row.kind == L"place") {
+            std::wstring type, where;
+            SplitPlace(row.original, &type, &where);
+            item.detail = (type == L"lnk" ? L"One shortcut's icon: " : L"One Windows icon setting: ") + where +
+                          L"  →  " + row.icon;
+            std::wstring file;
+            int number = 0;
+            if (SplitIconLocation(row.icon, &file, &number)) {
+                item.iconFile = ExpandText(file);
+                item.iconIndex = number;
+            }
         }
         items.push_back(item);
     }
@@ -6561,7 +8292,8 @@ void ClearNewIcon() {
 }
 
 void UpdateButtons() {
-    bool changeable = g_hasPicked && !g_picked.kind.empty() && g_picked.kind != L"theme" && g_picked.kind != L"file";
+    bool changeable = g_hasPicked && !g_picked.kind.empty() && g_picked.kind != L"theme" && g_picked.kind != L"file" &&
+                      g_picked.kind != L"pack7tsp";
     EnableWindow(g_choose, changeable);
     EnableWindow(g_fromProgram, changeable);
     EnableWindow(g_apply, changeable && !g_newIco.empty());
@@ -6688,8 +8420,13 @@ void Apply() {
         }
     }
     g_saveError = 0;
-    if (!SaveChange(row)) {
+    if (!SaveChange(row, true, g_window)) {
         std::wstring why;
+        if (row.kind == L"place") {
+            SetStatus(g_placesRefused ? L"Not changed: only an admin may change that one, and Windows wasn't told yes."
+                                      : L"That couldn't be changed: the shortcut or setting is gone, or Windows didn't take it.");
+            return;
+        }
         if (row.kind == L"filetype" && !g_saveError) {
             why = L" Windows didn't take the file type's new icon (its setting under your account couldn't be written).";
         } else if (g_saveError) {
@@ -6734,8 +8471,10 @@ void Apply() {
 void PutBack() {
     if (!g_hasPicked) return;
     ListRow row{g_picked.kind, g_picked.original};
-    if (!RemoveChange(row)) {
-        SetStatus(L"There was nothing to put back.");
+    g_placesRefused = false;
+    if (!RemoveChange(row, g_window)) {
+        SetStatus(g_placesRefused ? L"Not put back: only an admin may change that one, and Windows wasn't told yes."
+                                  : L"There was nothing to put back.");
         return;
     }
     SetTimer(g_window, kNotifyTimer, 800, nullptr);
@@ -6896,7 +8635,7 @@ void SaveLists() {
 }
 
 struct PackRow {
-    std::wstring picture;  // "-": put the entry back as it was.
+    std::wstring picture;  // "-": put the entry back as it was; "=file,number": a place's icon, used as it is.
     ListRow row;
     std::wstring from;     // The icon it showed when the lists were saved ("file,number"), if given.
     bool mine = false;     // Saved from Your changes: your own icon, put back as it was.
@@ -6924,13 +8663,19 @@ std::vector<PackRow> ReadPack(std::wstring const& path) {
         std::vector<std::wstring> f = SplitTabs(line);
         f.resize(7);
         if (f[0].empty() || f[1].empty() || f[2].empty()) continue;
-        if (f[1] != L"program" && f[1] != L"icon" && f[1] != L"filetype" && f[1] != L"package" && f[1] != L"button") continue;
+        if (f[1] != L"program" && f[1] != L"icon" && f[1] != L"filetype" && f[1] != L"package" && f[1] != L"button" &&
+            (f[1] != L"place" || !IsIconPlace(f[2]))) {
+            continue;
+        }
         std::wstring picture = f[0];
         for (WCHAR& c : picture) {
             if (c == L'/') c = L'\\';
         }
         bool full = picture.size() > 2 && (picture[1] == L':' || (picture[0] == L'\\' && picture[1] == L'\\'));
-        if (picture != L"-" && !full) picture = folder + L"\\" + picture;
+        // A place's "=file,number": that icon as it is, no copy made. (On this PC only.)
+        if (picture[0] == L'=') {
+            if (f[1] != L"place" || picture.size() < 4 || picture.compare(1, 2, L"\\\\") == 0) continue;
+        } else if (picture != L"-" && !full) picture = folder + L"\\" + picture;
         rows.push_back({picture, {f[1], f[2], L"", f[3], f[4], L""}, f[6], f[5] == L"Your changes"});
     }
     return rows;
@@ -7058,28 +8803,107 @@ Yours FindYours() {
 bool ShowsAlready(std::vector<ListRow> const& list, PackRow const& entry) {
     for (auto const& r : list) {
         if (r.kind == entry.row.kind && _wcsicmp(r.original.c_str(), entry.row.original.c_str()) == 0) {
-            return _wcsicmp(r.icon.c_str(), entry.picture.c_str()) == 0;
+            if (r.kind != L"place") return _wcsicmp(r.icon.c_str(), entry.picture.c_str()) == 0;
+            // (A place's icon is written "file,number", and has to be there still.)
+            std::wstring file;
+            int number = 0;
+            bool same = entry.picture[0] == L'=' ? _wcsicmp(r.icon.c_str(), entry.picture.c_str() + 1) == 0
+                                                 : SplitIconLocation(r.icon, &file, &number) && !number &&
+                                                       _wcsicmp(file.c_str(), entry.picture.c_str()) == 0;
+            return same && PlaceIsSo(SetPlaceJob(r));
         }
     }
     return false;
 }
 
 void ApplyPackRows(std::vector<PackRow> const& found, bool keepYours = true);
+void Import7tsp();
+
+// A folder of loose icons (a theme pack's: pc.ico, trash.ico, documents.ico...): each picture whose name is one of
+// the names packs give Windows' own places becomes that place's row, as a pack.tsv would list it. Names are matched
+// whole, with case, spaces and _ ignored; everything else in the folder is left for you to pick by hand.
+struct LooseName {
+    PCWSTR names;  // separated by |
+    int id;        // imageres.dll's, as kNamedIcons
+};
+constexpr LooseName kLooseNames[] = {
+    {L"folder|folders|folder-closed|directory|default-folder", 3},
+    {L"pc|this-pc|thispc|computer|my-computer|mycomputer", 109},
+    {L"trash|trash-empty|recycle-bin|recyclebin|recycle-bin-empty|recyclebin-empty|bin|bin-empty", 55},
+    {L"trash-full|recycle-bin-full|recyclebin-full|bin-full", 54},
+    {L"network|network-places|my-network|networkplaces", 25},
+    {L"user|user-folder|userfolder|home-folder|user-files", 123},
+    {L"documents|my-documents|docs", 112},
+    {L"pictures|my-pictures|images|photos", 113},
+    {L"music|my-music", 108},
+    {L"videos|my-videos|movies", 189},
+    {L"downloads", 184},
+    {L"desktop|desktop-folder", 183},
+    {L"control-panel|controlpanel", 27},
+};
+
+std::vector<PackRow> LooseRows(std::wstring const& folder) {
+    std::vector<PackRow> rows;
+    std::set<int> taken;
+    WIN32_FIND_DATAW find;
+    HANDLE search = FindFirstFileW((folder + L"\\*").c_str(), &find);
+    if (search == INVALID_HANDLE_VALUE) return rows;
+    std::vector<std::wstring> files;
+    do {
+        if (find.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+        std::wstring name = find.cFileName;
+        if (EndsWithI(name, L".ico") || EndsWithI(name, L".png")) files.push_back(name);
+    } while (FindNextFileW(search, &find));
+    FindClose(search);
+    std::sort(files.begin(), files.end(), [](auto const& a, auto const& b) {  // (.ico before .png of the same name)
+        return _wcsicmp(a.c_str(), b.c_str()) < 0;
+    });
+    for (auto const& file : files) {
+        std::wstring stem = Lower(file.substr(0, file.find_last_of(L'.')));
+        for (WCHAR& c : stem) {
+            if (c == L' ' || c == L'_') c = L'-';
+        }
+        for (auto const& loose : kLooseNames) {
+            std::wstring_view names = loose.names;
+            bool match = false;
+            for (size_t at = 0; at <= names.size() && !match;) {
+                size_t bar = names.find(L'|', at);
+                if (bar == std::wstring_view::npos) bar = names.size();
+                match = names.substr(at, bar - at) == stem;
+                at = bar + 1;
+            }
+            if (!match || !taken.insert(loose.id).second) continue;
+            PCWSTR label = L"";
+            for (auto const& named : kNamedIcons) {
+                if (named.id == loose.id) label = named.name;
+            }
+            Item item = IconItem(L"%SystemRoot%\\System32\\imageres.dll", -loose.id, label);
+            if (item.kind.empty()) break;  // (the lasting build: a place it can't change)
+            rows.push_back({folder + L"\\" + file, {item.kind, item.original, L"", label, L"", L""}});
+            break;
+        }
+    }
+    return rows;
+}
 
 void ApplyPack() {
     WCHAR file[MAX_PATH * 2] = L"pack.tsv";
     std::wstring downloads = KnownFolder(FOLDERID_Downloads);
     OPENFILENAMEW dialog{.lStructSize = sizeof(dialog), .hwndOwner = g_window};
-    dialog.lpstrFilter = L"Tourne'Icons pack (pack.tsv)\0*.tsv\0All files\0*.*\0";
+    dialog.lpstrFilter =
+        L"Tourne'Icons pack (pack.tsv)\0*.tsv\0A folder of loose icons (pick any one)\0*.ico;*.png\0All files\0*.*\0";
     dialog.lpstrFile = file;
     dialog.nMaxFile = ARRAYSIZE(file);
     dialog.lpstrInitialDir = downloads.empty() ? nullptr : downloads.c_str();
-    dialog.lpstrTitle = L"Open the pack's pack.tsv";
+    dialog.lpstrTitle = L"Open the pack's pack.tsv, or any icon in a folder of loose icons";
     dialog.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_EXPLORER;
     if (!api::GetOpenFileNameW(&dialog)) return;
-    std::vector<PackRow> rows = ReadPack(file);
+    // Not a pack.tsv: the picture's folder, its icons matched to Windows' places by name.
+    bool loose = !EndsWithI(file, L".tsv");
+    std::wstring looseFolder = std::wstring(file).substr(0, std::wstring(file).find_last_of(L"\\/"));
+    std::vector<PackRow> rows = loose ? LooseRows(looseFolder) : ReadPack(file);
     std::vector<PackRow> found;
-    int missing = 0, cantLast = 0, yoursCount = 0;
+    int missing = 0, gone = 0, cantLast = 0, yoursCount = 0;
     HCURSOR cursor = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
     Yours yours = FindYours();
     std::vector<ListRow> list = ReadList();
@@ -7087,7 +8911,10 @@ void ApplyPack() {
         if (kLasting && (row.row.kind == L"package" ||
                          (row.row.kind == L"icon" && !lasting::CanLast(row.row.original)))) {
             cantLast++;  // (Store apps' logos, and Windows icons with no setting of their own.)
-        } else if (row.picture == L"-" || FileExists(row.picture)) {
+        } else if (row.row.kind == L"place" && row.row.original.compare(0, 4, L"lnk|") == 0 &&
+                   row.picture != L"-" && !FileExists(row.row.original.substr(4))) {
+            gone++;
+        } else if (row.picture == L"-" || row.picture[0] == L'=' || FileExists(row.picture)) {
             row.yours = !row.mine && row.picture != L"-" && !ShowsAlready(list, row) && yours.Has(row);
             yoursCount += row.yours;
             found.push_back(std::move(row));
@@ -7098,12 +8925,21 @@ void ApplyPack() {
     SetCursor(cursor);
     if (found.empty()) {
         SetStatus(rows.empty() || cantLast == (int)rows.size()
-                      ? L"That pack has no entries that can be changed here."
+                      ? (loose ? L"No icon in that folder is named for one of Windows' places (pc, trash, documents...)."
+                               : L"That pack has no entries that can be changed here.")
                       : L"None of that pack's pictures were found beside its pack.tsv.");
         return;
     }
     std::wstring ask = L"Apply " + std::to_wstring(found.size()) + L" icons from this pack?";
+    if (loose) {
+        ask = L"Apply " + std::to_wstring(found.size()) + L" icons from this folder, matched by name?\n";
+        for (auto const& row : found) {
+            ask += L"\n" + row.row.label + L": " + row.picture.substr(row.picture.find_last_of(L'\\') + 1);
+        }
+        ask += L"\n\nThe folder's other icons aren't named for a Windows place: pick those by hand.";
+    }
     if (missing) ask += L" (" + std::to_wstring(missing) + L" rows have no picture and are skipped.)";
+    if (gone) ask += L" (" + std::to_wstring(gone) + L" are for shortcuts that aren't on this PC, skipped too.)";
     if (cantLast) {
         ask += L"\n\n" + std::to_wstring(cantLast) + L" more can only change while " + kLiveOne +
                L" runs (Store apps' logos and Windows icons that have no setting of their own), so they're skipped.";
@@ -7124,7 +8960,7 @@ void ApplyPack() {
 
 void ApplyPackRows(std::vector<PackRow> const& found, bool keepYours) {
     HCURSOR cursor = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
-    int done = 0, places = 0, kept = 0, putBack = 0;
+    int done = 0, places = 0, kept = 0, putBack = 0, notDone = 0;
     bool packages = false;
     std::wstring failed;
     std::wstring root = StorageRoot(), ours = root.empty() ? root : root + L"\\icons\\";
@@ -7151,11 +8987,34 @@ void ApplyPackRows(std::vector<PackRow> const& found, bool keepYours) {
         }
     };
     g_holdLasting = kLasting;
+    // Places (one shortcut's or one Windows setting's icon) are written together after the rest, so Windows asks for
+    // admin once at most.
+    struct PlaceRow {
+        ListRow row;
+        bool mine = false, back = false;
+    };
+    std::vector<PlaceRow> placeRows;
+    std::vector<PlaceJob> placeJobs;
+    auto same = [](ListRow const& a, ListRow const& b) {
+        return a.kind == b.kind && _wcsicmp(a.original.c_str(), b.original.c_str()) == 0;
+    };
+    auto fail = [&failed, &notDone](ListRow const& row) {
+        notDone++;
+        if (failed.size() < 200) failed += (failed.empty() ? L"" : L", ") + (row.label.empty() ? row.original : row.label);
+    };
     size_t removes = 0;
     for (auto const& entry : found) {
         ListRow row = entry.row;
         if (entry.picture == L"-") {
             removes++;
+            if (row.kind == L"place") {
+                for (auto const& r : list) {
+                    if (!same(r, row)) continue;
+                    placeRows.push_back({r, false, true});
+                    placeJobs.push_back(PutBackPlaceJob(r));
+                }
+                continue;
+            }
             if (RemoveChange(row)) putBack++;
             mark(row, false);
             continue;
@@ -7166,17 +9025,34 @@ void ApplyPackRows(std::vector<PackRow> const& found, bool keepYours) {
         }
         if (ShowsAlready(list, entry)) {
             mark(row, !entry.mine);  // Nothing to change; only whose it is.
-            row.icon = entry.picture;
+            row.icon = entry.picture;  // (follow looks at programs only)
             follow(row, entry.mine);
             done++;
             continue;
         }
         // A picture already in the storage folder (one of yours) is used as it is.
-        if (!ours.empty() && EndsWithI(entry.picture, L".ico") && _wcsnicmp(entry.picture.c_str(), ours.c_str(), ours.size()) == 0) {
+        if (entry.picture[0] == L'=') {
+            row.icon = entry.picture.substr(1);
+        } else if (!ours.empty() && EndsWithI(entry.picture, L".ico") && _wcsnicmp(entry.picture.c_str(), ours.c_str(), ours.size()) == 0) {
             row.icon = entry.picture;
         } else {
             std::vector<BYTE> ico = MakeIco(entry.picture, -1);
             row.icon = ico.empty() ? L"" : SaveIco(ico, row.label.empty() ? row.original : row.label);
+        }
+        if (row.kind == L"place") {
+            if (row.icon.empty()) {
+                fail(row);
+                continue;
+            }
+            if (entry.picture[0] != L'=') row.icon += L",0";
+            placeJobs.push_back(SetPlaceJob(row));
+            // What it had before any of this; what it has now, when nobody noted it.
+            for (auto const& r : list) {
+                if (same(r, row)) row.previous = r.previous;
+            }
+            if (row.previous.empty()) row.previous = PlaceNow(placeJobs.back().type, placeJobs.back().where);
+            placeRows.push_back({row, entry.mine});
+            continue;
         }
         bool ok = !row.icon.empty() && (row.kind != L"package" || store::MakeRow(&row));
         g_lastingPlaces = 0;
@@ -7187,9 +9063,29 @@ void ApplyPackRows(std::vector<PackRow> const& found, bool keepYours) {
             done++;
             places += g_lastingPlaces;
             packages = packages || row.kind == L"package";
-        } else if (failed.size() < 200) {
-            failed += (failed.empty() ? L"" : L", ") + (row.label.empty() ? row.original : row.label);
+        } else {
+            fail(row);
         }
+    }
+    g_placesAsAdmin = 0;
+    g_placesRefused = false;
+    if (!placeRows.empty()) {
+        WritePlaces(placeJobs, g_window);
+        SetCursor(LoadCursorW(nullptr, IDC_WAIT));
+        std::vector<ListRow> rows = ReadList();
+        for (size_t i = 0; i < placeRows.size(); i++) {
+            PlaceRow const& p = placeRows[i];
+            // (No place named: nothing was known to put back, so it only leaves the list.)
+            if (!placeJobs[i].done && !(p.back && placeJobs[i].type.empty())) {
+                fail(p.row);
+                continue;
+            }
+            std::erase_if(rows, [&](ListRow const& r) { return same(r, p.row); });
+            if (!p.back) rows.push_back(p.row);
+            mark(p.row, !p.back && !p.mine);
+            (p.back ? putBack : done)++;
+        }
+        WriteList(rows);
     }
     if (!root.empty()) WriteList(made, PackRowsPath(root));
     if (kLasting) {
@@ -7203,22 +9099,280 @@ void ApplyPackRows(std::vector<PackRow> const& found, bool keepYours) {
     if (kept) status += L" Kept " + std::to_wstring(kept) + L" icons you'd set.";
     if (putBack) status += L" Put back " + std::to_wstring(putBack) + L".";
     if (kLasting && places) status += L" " + std::to_wstring(places) + L" shortcuts changed.";
-    if (!failed.empty()) status += L" Not applied: " + failed + L".";
+    if (g_placesAsAdmin) status += L" " + std::to_wstring(g_placesAsAdmin) + L" of them were written with admin.";
+    if (g_placesRefused) status += L" Some need admin, which wasn't given: apply the pack again to do those.";
+    if (notDone) status += L" Not applied (" + std::to_wstring(notDone) + L"): " + failed + L".";
     SetStatus(status);
     if (g_source == kChanges) LoadSource(kChanges);
     UpdateButtons();
 }
 
+// ---- Tourne's look ----------------------------------------------------------------------------------------------
+// The window in the palette Tourne Desktop publishes for its menus (HKCU\Software\Tourne\Menus: Ground, Line, Edge,
+// Text, Accent, Dim, Hover as 0xRRGGBB), the tourne scheme's colours without it: our ground, green text, no white
+// text, square corners, a thin line round things, the hover colour for what's picked or pressed. Buttons and bordered
+// boxes keep their own behaviour and are only drawn again; edit boxes' hint and selection are drawn in the palette.
+namespace tlook {
+
+struct Palette {
+    COLORREF ground = RGB(0x12, 0x1C, 0x21), line = RGB(0x1E, 0x2F, 0x36), edge = RGB(0x4F, 0x8F, 0x6A), text = RGB(0x66, 0xEA, 0x97),
+             accent = RGB(0x15, 0xFF, 0xA2), dim = RGB(0x5D, 0x8D, 0x6F), hover = RGB(0x1F, 0x3D, 0x34);
+    HBRUSH groundBrush = nullptr;
+};
+
+inline Palette& P() {
+    static Palette p;
+    return p;
+}
+
+// Reads the palette again (the window opening, a settings change).
+inline void Refresh() {
+    Palette& p = P();
+    auto read = [](const wchar_t* name, COLORREF fallback) {
+        DWORD v = 0, size = sizeof(v);
+        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Tourne\\Menus", name, RRF_RT_REG_DWORD, nullptr, &v, &size) != ERROR_SUCCESS)
+            return fallback;
+        return RGB((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF);
+    };
+    Palette d;
+    p.ground = read(L"Ground", d.ground), p.line = read(L"Line", d.line), p.edge = read(L"Edge", d.edge), p.text = read(L"Text", d.text);
+    p.accent = read(L"Accent", d.accent), p.dim = read(L"Dim", d.dim), p.hover = read(L"Hover", d.hover);
+    if (p.groundBrush) DeleteObject(p.groundBrush);
+    p.groundBrush = CreateSolidBrush(p.ground);
+}
+
+inline void Fill(HDC dc, RECT r, COLORREF c) {
+    SetDCBrushColor(dc, c);
+    FillRect(dc, &r, (HBRUSH)GetStockObject(DC_BRUSH));
+}
+inline void Frame(HDC dc, RECT r, COLORREF c) {
+    SetDCBrushColor(dc, c);
+    FrameRect(dc, &r, (HBRUSH)GetStockObject(DC_BRUSH));
+}
+
+// The title bar: dark, the ground's colour, green title, a line round in the edge colour, square corners (DWM, found
+// at run time).
+inline void Caption(HWND w) {
+    using SetFn = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
+    static SetFn set = [] {
+        HMODULE dwm = LoadLibraryExW(L"dwmapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+        return dwm ? (SetFn)GetProcAddress(dwm, "DwmSetWindowAttribute") : (SetFn) nullptr;
+    }();
+    if (!set) return;
+    Palette const& p = P();
+    BOOL dark = TRUE;
+    DWORD square = 1;
+    COLORREF caption = p.ground, text = p.text, border = p.edge;
+    set(w, 20, &dark, sizeof(dark));
+    set(w, 33, &square, sizeof(square));
+    set(w, 34, &border, sizeof(border));
+    set(w, 35, &caption, sizeof(caption));
+    set(w, 36, &text, sizeof(text));
+}
+
+// A label's, a read-only box's, an edit box's or a list's colours (WM_CTLCOLOR...): green (or dim) on the ground.
+inline LRESULT Colours(HDC dc, bool dimText) {
+    Palette& p = P();
+    if (!p.groundBrush) Refresh();
+    SetTextColor(dc, dimText ? p.dim : p.text);
+    SetBkColor(dc, p.ground);
+    return (LRESULT)p.groundBrush;
+}
+
+inline WNDPROC OldProc(HWND w) { return (WNDPROC)GetPropW(w, L"TourneLookOld"); }
+
+// A push button drawn again: the ground, a line (the accent for the default button or with focus or under the
+// pointer), the hover colour pressed or under the pointer, green text (dim when it can't be used).
+inline LRESULT CALLBACK ButtonProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
+    WNDPROC old = OldProc(w);
+    switch (msg) {
+        case WM_NCDESTROY:
+            SetWindowLongPtrW(w, GWLP_WNDPROC, (LONG_PTR)old);
+            RemovePropW(w, L"TourneLookOld");
+            RemovePropW(w, L"TourneLookHot");
+            break;
+        case WM_ERASEBKGND: return 1;
+        case WM_MOUSEMOVE:
+            if (!GetPropW(w, L"TourneLookHot")) {
+                SetPropW(w, L"TourneLookHot", (HANDLE)1);
+                TRACKMOUSEEVENT t{sizeof(t), TME_LEAVE, w, 0};
+                TrackMouseEvent(&t);
+                InvalidateRect(w, nullptr, FALSE);
+            }
+            break;
+        case WM_MOUSELEAVE:
+            RemovePropW(w, L"TourneLookHot");
+            InvalidateRect(w, nullptr, FALSE);
+            break;
+        case BM_SETSTATE:
+        case BM_SETSTYLE:
+        case WM_ENABLE:
+        case WM_SETTEXT:
+        case WM_SETFOCUS:
+        case WM_KILLFOCUS:
+        case WM_LBUTTONDOWN:
+        case WM_LBUTTONUP: {
+            LRESULT r = CallWindowProcW(old, w, msg, wp, lp);
+            InvalidateRect(w, nullptr, FALSE);
+            return r;
+        }
+        case WM_PRINTCLIENT:
+        case WM_PAINT: {
+            PAINTSTRUCT ps{};
+            HDC dc = msg == WM_PAINT ? BeginPaint(w, &ps) : (HDC)wp;
+            Palette const& p = P();
+            RECT rc;
+            GetClientRect(w, &rc);
+            const bool on = IsWindowEnabled(w) != FALSE, hot = GetPropW(w, L"TourneLookHot") != nullptr,
+                       pressed = (SendMessageW(w, BM_GETSTATE, 0, 0) & BST_PUSHED) != 0, focus = GetFocus() == w,
+                       def = (GetWindowLongW(w, GWL_STYLE) & BS_TYPEMASK) == BS_DEFPUSHBUTTON;
+            Fill(dc, rc, hot || pressed ? p.hover : p.ground);
+            Frame(dc, rc, !on ? p.line : def || focus || hot ? p.accent : p.edge);
+            int n = GetWindowTextLengthW(w);
+            std::wstring t(n + 1, L'\0');
+            GetWindowTextW(w, t.data(), n + 1);
+            t.resize(n);
+            HGDIOBJ oldFont = SelectObject(dc, (HFONT)SendMessageW(w, WM_GETFONT, 0, 0));
+            SetBkMode(dc, TRANSPARENT);
+            SetTextColor(dc, on ? p.text : p.dim);
+            if (pressed) OffsetRect(&rc, 0, 1);
+            DrawTextW(dc, t.c_str(), -1, &rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+            SelectObject(dc, oldFont);
+            if (msg == WM_PAINT) EndPaint(w, &ps);
+            return 0;
+        }
+    }
+    return CallWindowProcW(old, w, msg, wp, lp);
+}
+
+// A bordered box (an edit box, a list): its border in the edge colour (the accent with focus), and, for an edit box,
+// its hint in the dim colour and a selection in the hover colour with green letters (no system grey or white).
+inline LRESULT CALLBACK BoxProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
+    WNDPROC old = OldProc(w);
+    switch (msg) {
+        case WM_NCDESTROY:
+            SetWindowLongPtrW(w, GWLP_WNDPROC, (LONG_PTR)old);
+            RemovePropW(w, L"TourneLookOld");
+            RemovePropW(w, L"TourneLookHint");
+            break;
+        case WM_NCPAINT: {
+            LRESULT r = CallWindowProcW(old, w, msg, wp, lp);
+            Palette const& p = P();
+            HDC dc = GetWindowDC(w);
+            RECT wr;
+            GetWindowRect(w, &wr);
+            OffsetRect(&wr, -wr.left, -wr.top);
+            Frame(dc, wr, GetFocus() == w ? p.accent : p.edge);
+            if (GetWindowLongW(w, GWL_EXSTYLE) & WS_EX_CLIENTEDGE) {
+                InflateRect(&wr, -1, -1);
+                Frame(dc, wr, p.ground);
+            }
+            ReleaseDC(w, dc);
+            return r;
+        }
+        case WM_SETFOCUS:
+        case WM_KILLFOCUS: {
+            LRESULT r = CallWindowProcW(old, w, msg, wp, lp);
+            SetWindowPos(w, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+            InvalidateRect(w, nullptr, FALSE);
+            return r;
+        }
+        case EM_SETSEL:
+        case WM_KEYDOWN:
+        case WM_KEYUP:
+        case WM_LBUTTONUP:
+        case WM_CHAR: {
+            LRESULT r = CallWindowProcW(old, w, msg, wp, lp);
+            InvalidateRect(w, nullptr, FALSE);
+            return r;
+        }
+        case WM_MOUSEMOVE: {
+            LRESULT r = CallWindowProcW(old, w, msg, wp, lp);
+            if (wp & MK_LBUTTON) InvalidateRect(w, nullptr, FALSE);
+            return r;
+        }
+        case WM_PAINT: {
+            LRESULT r = CallWindowProcW(old, w, msg, wp, lp);
+            wchar_t cls[16] = L"";
+            GetClassNameW(w, cls, 16);
+            if (_wcsicmp(cls, L"Edit")) return r;
+            Palette const& p = P();
+            const int len = GetWindowTextLengthW(w);
+            DWORD a = 0, b = 0;
+            SendMessageW(w, EM_GETSEL, (WPARAM)&a, (LPARAM)&b);
+            auto* hint = (const wchar_t*)GetPropW(w, L"TourneLookHint");
+            if ((len > 0 && a == b) || (len == 0 && (!hint || GetFocus() == w))) return r;
+            HideCaret(w);
+            HDC dc = GetDC(w);
+            HGDIOBJ oldFont = SelectObject(dc, (HFONT)SendMessageW(w, WM_GETFONT, 0, 0));
+            RECT fmt{};
+            SendMessageW(w, EM_GETRECT, 0, (LPARAM)&fmt);
+            SetBkMode(dc, TRANSPARENT);
+            if (len == 0) {
+                SetTextColor(dc, p.dim);
+                DrawTextW(dc, hint, -1, &fmt, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+            } else {
+                std::wstring t(len + 1, L'\0');
+                GetWindowTextW(w, t.data(), len + 1);
+                t.resize(len);
+                if (b > (DWORD)len) b = len;
+                HRGN clip = CreateRectRgnIndirect(&fmt);
+                SelectClipRgn(dc, clip);
+                TEXTMETRICW tm{};
+                GetTextMetricsW(dc, &tm);
+                for (DWORD i = a; i < b; i++) {
+                    if (t[i] == L'\r' || t[i] == L'\n') continue;
+                    LRESULT pos = SendMessageW(w, EM_POSFROMCHAR, i, 0);
+                    if (pos == -1) continue;
+                    int x = (short)LOWORD(pos), y = (short)HIWORD(pos);
+                    SIZE sz{};
+                    GetTextExtentPoint32W(dc, &t[i], 1, &sz);
+                    RECT cell{x, y, x + sz.cx, y + tm.tmHeight};
+                    Fill(dc, cell, p.hover);
+                    SetTextColor(dc, p.text);
+                    TextOutW(dc, x, y, &t[i], 1);
+                }
+                SelectClipRgn(dc, nullptr);
+                DeleteObject(clip);
+            }
+            SelectObject(dc, oldFont);
+            ReleaseDC(w, dc);
+            ShowCaret(w);
+            return r;
+        }
+    }
+    return CallWindowProcW(old, w, msg, wp, lp);
+}
+
+inline void Subclass(HWND w, WNDPROC proc) {
+    if (!w || GetPropW(w, L"TourneLookOld")) return;
+    SetPropW(w, L"TourneLookOld", (HANDLE)GetWindowLongPtrW(w, GWLP_WNDPROC));
+    SetWindowLongPtrW(w, GWLP_WNDPROC, (LONG_PTR)proc);
+}
+inline void Button(HWND w) { Subclass(w, ButtonProc); }
+// hint: kept by the caller for the box's life (a string literal), or null.
+inline void Box(HWND w, const wchar_t* hint = nullptr) {
+    if (!w) return;
+    if (hint) {
+        SendMessageW(w, EM_SETCUEBANNER, FALSE, (LPARAM)L"");
+        SetPropW(w, L"TourneLookHint", (HANDLE)hint);
+    }
+    Subclass(w, BoxProc);
+    SetWindowPos(w, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+}
+
+}  // namespace tlook
+
 void DrawPreview(DRAWITEMSTRUCT const* draw) {
     HDC dc = draw->hDC;
     RECT r = draw->rcItem;
-    FillRect(dc, &r, GetSysColorBrush(COLOR_WINDOW));
+    tlook::Fill(dc, r, tlook::P().ground);
     int y = r.top + Scale(8), x = r.left + Scale(8);
     if (g_nowIcon) {
         DrawIconEx(dc, x, y, g_nowIcon, Scale(48), Scale(48), 0, nullptr, DI_NORMAL);
     }
     SetBkMode(dc, TRANSPARENT);
-    SetTextColor(dc, GetSysColor(COLOR_GRAYTEXT));
+    SetTextColor(dc, tlook::P().dim);
     HGDIOBJ old = SelectObject(dc, g_font);
     RECT label{x, y + Scale(52), x + Scale(64), y + Scale(72)};
     if (g_hasPicked) DrawTextW(dc, L"Now", -1, &label, DT_LEFT | DT_SINGLELINE);
@@ -7271,10 +9425,12 @@ void Layout() {
     GetClientRect(g_window, &client);
     int w = client.right, h = client.bottom, m = Scale(12), row = Scale(28);
     int left = Scale(170), bottom = Scale(176);
-    int sourcesH = h - 2 * m - Scale(24) - 3 * (row + Scale(6));
+    const int sideButtons = g_import7tsp ? 4 : 3;
+    int sourcesH = h - 2 * m - Scale(24) - sideButtons * (row + Scale(6));
     MoveWindow(g_sources, m, m, left, sourcesH, TRUE);
     int ly = m + sourcesH + Scale(6);
-    for (HWND button : {g_saveLists, g_applyPack, g_clearCache}) {
+    for (HWND button : {g_import7tsp, g_saveLists, g_applyPack, g_clearCache}) {
+        if (!button) continue;
         MoveWindow(button, m, ly, left, row, TRUE);
         ly += row + Scale(6);
     }
@@ -7312,8 +9468,8 @@ void MakeFonts() {
 
 void ApplyFonts() {
     for (HWND control : {g_sources, g_search, g_items, g_detail, g_status, g_choose, g_fromProgram, g_apply, g_putBack,
-                         g_anyFile, g_refresh, g_saveLists, g_applyPack, g_clearCache}) {
-        SendMessageW(control, WM_SETFONT, (WPARAM)g_font, TRUE);
+                         g_anyFile, g_refresh, g_saveLists, g_applyPack, g_clearCache, g_import7tsp}) {
+        if (control) SendMessageW(control, WM_SETFONT, (WPARAM)g_font, TRUE);
     }
     SendMessageW(g_title, WM_SETFONT, (WPARAM)g_bold, TRUE);
 }
@@ -7341,13 +9497,12 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
                                                       LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP, kIdSources);
             for (PCWSTR name : kSourceNames) SendMessageW(g_sources, LB_ADDSTRING, 0, (LPARAM)name);
             g_search = Control(WC_EDITW, L"", WS_BORDER | ES_AUTOHSCROLL | WS_TABSTOP, kIdSearch);
-            SendMessageW(g_search, EM_SETCUEBANNER, TRUE, (LPARAM)L"Search (or type a file type, like .txt)");
             g_anyFile = Control(WC_BUTTONW, L"Pick from any file…", BS_PUSHBUTTON | WS_TABSTOP, kIdAnyFile);
             g_refresh = Control(WC_BUTTONW, L"Refresh icons", BS_PUSHBUTTON | WS_TABSTOP, kIdRefresh);
             g_items = Control(WC_LISTVIEWW, L"", WS_BORDER | LVS_ICON | LVS_SINGLESEL | LVS_SHOWSELALWAYS |
                                                      LVS_AUTOARRANGE | WS_TABSTOP, kIdItems);
             ListView_SetExtendedListViewStyle(g_items, LVS_EX_DOUBLEBUFFER);
-            api::SetWindowTheme(g_items, L"Explorer", nullptr);
+            api::SetWindowTheme(g_items, L"", L"");  // (rows drawn in the palette: WM_NOTIFY's custom draw)
             g_title = Control(WC_STATICW, L"Pick something to change", SS_LEFT | SS_NOPREFIX | SS_ENDELLIPSIS, kIdTitle);
             g_detail = Control(WC_STATICW, L"Everything on the left is a place it shows. Nothing needs a path.",
                                SS_LEFT | SS_NOPREFIX, kIdDetail);
@@ -7360,7 +9515,23 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
             g_saveLists = Control(WC_BUTTONW, L"Save lists", BS_PUSHBUTTON | WS_TABSTOP, kIdSaveLists);
             g_applyPack = Control(WC_BUTTONW, L"Apply a pack…", BS_PUSHBUTTON | WS_TABSTOP, kIdApplyPack);
             g_clearCache = Control(WC_BUTTONW, L"Clear icon cache…", BS_PUSHBUTTON | WS_TABSTOP, kIdClearCache);
+            g_import7tsp = kLasting ? nullptr
+                                    : Control(WC_BUTTONW, L"Import a 7TSP pack…", BS_PUSHBUTTON | WS_TABSTOP, kIdImport7tsp);
             ApplyFonts();
+            {  // Tourne's look: the palette Tourne Desktop publishes, its title bar, our buttons and boxes
+                tlook::Refresh();
+                tlook::Caption(window);
+                for (HWND b : {g_anyFile, g_refresh, g_choose, g_fromProgram, g_apply, g_putBack, g_saveLists, g_applyPack, g_clearCache,
+                               g_import7tsp})
+                    tlook::Button(b);
+                tlook::Box(g_sources);
+                tlook::Box(g_search, L"Search (or type a file type, like .txt)");
+                tlook::Box(g_items);
+                tlook::Palette const& pal = tlook::P();
+                ListView_SetBkColor(g_items, pal.ground);
+                ListView_SetTextBkColor(g_items, pal.ground);
+                ListView_SetTextColor(g_items, pal.text);
+            }
             MakeImageList();
             Layout();
             UpdateButtons();
@@ -7386,14 +9557,16 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
             ShowItems();
             return 0;
         }
-        case WM_CTLCOLORSTATIC:
-            if ((HWND)lParam == g_detail || (HWND)lParam == g_status) {
-                SetTextColor((HDC)wParam, GetSysColor(COLOR_GRAYTEXT));
-                SetBkColor((HDC)wParam, GetSysColor(COLOR_WINDOW));
-                return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
-            }
-            SetBkColor((HDC)wParam, GetSysColor(COLOR_WINDOW));
-            return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
+        case WM_ERASEBKGND: {  // (our ground)
+            RECT rc;
+            GetClientRect(window, &rc);
+            tlook::Fill((HDC)wParam, rc, tlook::P().ground);
+            return 1;
+        }
+        case WM_CTLCOLORSTATIC:  // (the details and the status line dim, the rest green, on our ground)
+        case WM_CTLCOLOREDIT:
+        case WM_CTLCOLORLISTBOX:
+            return tlook::Colours((HDC)wParam, (HWND)lParam == g_detail || (HWND)lParam == g_status);
         case WM_MEASUREITEM:
             if (wParam == kIdSources) {
                 ((MEASUREITEMSTRUCT*)lParam)->itemHeight = Scale(30);
@@ -7409,9 +9582,10 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
                 auto* draw = (DRAWITEMSTRUCT*)lParam;
                 if (draw->itemID == (UINT)-1) return TRUE;
                 bool selected = draw->itemState & ODS_SELECTED;
-                FillRect(draw->hDC, &draw->rcItem, GetSysColorBrush(selected ? COLOR_HIGHLIGHT : COLOR_WINDOW));
+                tlook::Palette const& pal = tlook::P();
+                tlook::Fill(draw->hDC, draw->rcItem, selected ? pal.hover : pal.ground);  // (picked: the menus' hover)
                 SetBkMode(draw->hDC, TRANSPARENT);
-                SetTextColor(draw->hDC, GetSysColor(selected ? COLOR_HIGHLIGHTTEXT : COLOR_WINDOWTEXT));
+                SetTextColor(draw->hDC, pal.text);
                 HGDIOBJ old = SelectObject(draw->hDC, g_font);
                 RECT text = draw->rcItem;
                 text.left += Scale(10);
@@ -7445,10 +9619,24 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
                     SetStatus(L"Asked Windows to read its icons again.");
                     return 0;
                 case kIdClearCache: ClearCache(); return 0;
+                case kIdImport7tsp: Import7tsp(); return 0;
             }
             break;
         case WM_NOTIFY: {
             auto* header = (NMHDR*)lParam;
+            if (header->idFrom == kIdItems && header->code == NM_CUSTOMDRAW) {  // (the picked one as a menu's hover)
+                auto* cd = (NMLVCUSTOMDRAW*)lParam;
+                if (cd->nmcd.dwDrawStage == CDDS_PREPAINT) return CDRF_NOTIFYITEMDRAW;
+                if (cd->nmcd.dwDrawStage == CDDS_ITEMPREPAINT) {
+                    tlook::Palette const& pal = tlook::P();
+                    const bool picked = ListView_GetItemState(g_items, (int)cd->nmcd.dwItemSpec, LVIS_SELECTED) != 0;
+                    cd->nmcd.uItemState &= ~(CDIS_SELECTED | CDIS_FOCUS);
+                    cd->clrText = pal.text;
+                    cd->clrTextBk = picked ? pal.hover : pal.ground;
+                    return CDRF_DODEFAULT;
+                }
+                break;
+            }
             if (header->idFrom == kIdItems && header->code == LVN_ITEMCHANGED) {
                 auto* change = (NMLISTVIEW*)lParam;
                 if ((change->uNewState & LVIS_SELECTED) && !(change->uOldState & LVIS_SELECTED)) {
@@ -7506,7 +9694,7 @@ void Open() {
     static bool registered = false;
     if (!registered) {
         WNDCLASSEXW wc{.cbSize = sizeof(wc), .lpfnWndProc = WindowProc, .hInstance = GetModuleHandleW(nullptr),
-                       .hCursor = LoadCursorW(nullptr, IDC_ARROW), .hbrBackground = GetSysColorBrush(COLOR_WINDOW),
+                       .hCursor = LoadCursorW(nullptr, IDC_ARROW), .hbrBackground = nullptr,  // (WM_ERASEBKGND: our ground)
                        .lpszClassName = kClass};
         SHSTOCKICONINFO stock{.cbSize = sizeof(stock)};
         if (SUCCEEDED(SHGetStockIconInfo(SIID_IMAGEFILES, SHGSI_ICON | SHGSI_LARGEICON, &stock))) wc.hIcon = stock.hIcon;
@@ -7536,8 +9724,268 @@ void Open() {
     }
 }
 
+// Tourne Studio's Find on screen: something pointed at (a desktop icon, one in the Start menu, a button on the bar, a tray
+// icon), picked here as if from the lists. `kind`: file (a path or the shell's own name for it), button (a program's on Tourne
+// Desktop's bar) or tray.
+struct Pointed {
+    std::wstring kind, path, name, appId;
+};
+
+Item ItemForPointed(Pointed const& p) {
+    Item item;
+    item.name = p.name;
+    if (p.kind == L"button") return ButtonItem(p.path, p.appId, p.name);
+    if (p.kind == L"tray") return ProgramItem(p.path, p.name);
+    std::wstring path = p.path;
+    // Windows' own places, by the names the shell has for them.
+    static constexpr struct {
+        PCWSTR id;
+        int icon;
+    } kPlaces[] = {{L"{20D04FE0-3AEA-1069-A2D8-08002B30309D}", 109}, {L"{645FF040-5081-101B-9F08-00AA002F954E}", 55},
+                   {L"{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}", 25},  {L"{59031A47-3F72-44A7-89C5-5595FE6B30EE}", 123},
+                   {L"{5399E694-6CE5-4D6C-8FCE-1D8870FDCBA0}", 27},  {L"{26EE0668-A00A-44D7-9371-BEB064C98683}", 27}};
+    if (path.starts_with(L"::")) {
+        for (auto const& place : kPlaces)
+            if (_wcsicmp(path.c_str() + 2, place.id) == 0) return IconItem(L"%SystemRoot%\\System32\\imageres.dll", -place.icon, p.name);
+    }
+    // An app as Start's own list has it: a Store app's id, or a program by its folder's id and path.
+    if (size_t apps = Lower(path).find(L"appsfolder\\"); apps != std::wstring::npos) {
+        path = path.substr(apps + 11);
+        if (path.find(L'!') != std::wstring::npos) return StoreItemFor(path, p.name);
+        GUID folder;
+        size_t end = path.find(L'}');
+        PWSTR known = nullptr;
+        if (path[0] == L'{' && end != std::wstring::npos && SUCCEEDED(CLSIDFromString(path.substr(0, end + 1).c_str(), &folder)) &&
+            SUCCEEDED(SHGetKnownFolderPath(folder, 0, nullptr, &known)))
+            path = known + path.substr(end + 1);
+        CoTaskMemFree(known);
+        if (!FileExists(path)) {  // (named by an id of the program's own: its shortcut in Start has the same one)
+            for (auto const& each : Gather(kStart))
+                if (_wcsicmp(each.name.c_str(), p.name.c_str()) == 0) return each;
+        }
+    }
+    if ((FileExists(path) || FolderExists(path)) && ItemForFile(path, p.name, &item)) return item;
+    item.note = L"This one's icon couldn't be traced to a file. Look for it in the lists on the left.";
+    return item;
+}
+
+void ShowPointed(Pointed const& p) {
+    Open();
+    if (!g_window) return;
+    Pick(ItemForPointed(p));
+    if (!g_picked.kind.empty()) SetStatus(L"Pointed at with Find on screen. Choose a new icon for it.");
+}
+
 bool IsDialogMessageHere(MSG* message) {
     return g_window && IsDialogMessageW(g_window, message);
+}
+
+// 7TSP packs, the picker's side: the "Import a 7TSP pack…" button, and what happens once a pack is in (from that
+// button, Tourne Studio or the drop folder): its row, the "Hey! USER!" popup when it holds more than icons, the note
+// beside a dropped pack.
+
+void Import7tsp() {
+    WCHAR file[MAX_PATH * 2] = L"";
+    std::wstring downloads = KnownFolder(FOLDERID_Downloads);
+    OPENFILENAMEW dialog{.lStructSize = sizeof(dialog), .hwndOwner = g_window};
+    dialog.lpstrFilter = L"7TSP pack (.7z, .zip, .remove, Pack.ini)\0*.7z;*.zip;*.remove;Pack.ini\0All files\0*.*\0";
+    dialog.lpstrFile = file;
+    dialog.nMaxFile = ARRAYSIZE(file);
+    dialog.lpstrInitialDir = downloads.empty() ? nullptr : downloads.c_str();
+    dialog.lpstrTitle = L"Open a 7TSP pack (its archive, or the Pack.ini in its folder)";
+    dialog.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_EXPLORER;
+    if (!api::GetOpenFileNameW(&dialog)) return;
+    std::wstring path = file;
+    if (EndsWithI(path, L"\\pack.ini")) path.resize(path.size() - 9);  // (an unpacked pack: its folder)
+    if (tsp::StartImport(path, false)) {
+        SetStatus(L"Importing " + tsp::NameOf(path) + L"…");
+    } else {
+        SetStatus(L"That pack is already on its way in.");
+    }
+}
+
+struct PackPopup {
+    std::wstring folder, name;
+    std::wstring text;  // Everything above the buttons.
+};
+
+std::deque<PackPopup> g_popups;  // (one at a time; the next waits for the one showing)
+HWND g_popup, g_popupText, g_popupYes, g_popupNo;
+HFONT g_popupFont;
+int g_popupAnswer;  // IDYES, IDNO, or 0 while open.
+
+LRESULT CALLBACK PopupProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
+    switch (message) {
+        case WM_ERASEBKGND: {
+            RECT r;
+            GetClientRect(window, &r);
+            tlook::Fill((HDC)wParam, r, tlook::P().ground);
+            return 1;
+        }
+        case WM_CTLCOLORSTATIC:
+            return tlook::Colours((HDC)wParam, false);
+        case WM_COMMAND:
+            if (LOWORD(wParam) == IDYES || LOWORD(wParam) == IDNO) {
+                g_popupAnswer = LOWORD(wParam);
+                return 0;
+            }
+            if (LOWORD(wParam) == IDCANCEL) {  // (Esc, the close box: the same as No)
+                g_popupAnswer = IDNO;
+                return 0;
+            }
+            break;
+        case WM_CLOSE:
+            g_popupAnswer = IDNO;
+            return 0;
+    }
+    return DefWindowProcW(window, message, wParam, lParam);
+}
+
+// Shows one popup and waits for its answer (messages keep flowing: the picker, Studio's requests, the drop folder).
+int AskAboutPack(PackPopup const& p) {
+    static bool registered = false;
+    if (!registered) {
+        WNDCLASSEXW wc{.cbSize = sizeof(wc), .lpfnWndProc = PopupProc, .hInstance = GetModuleHandleW(nullptr),
+                       .hCursor = LoadCursorW(nullptr, IDC_ARROW), .lpszClassName = L"TourneIcons_PackPopup"};
+        registered = RegisterClassExW(&wc) != 0;
+    }
+    tlook::Refresh();
+    POINT cursor;
+    GetCursorPos(&cursor);
+    HMONITOR monitor = MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO info{.cbSize = sizeof(info)};
+    GetMonitorInfoW(monitor, &info);
+    UINT dpi = 96, dpiY = 96;
+    using GetDpiForMonitor_t = HRESULT(WINAPI*)(HMONITOR, int, UINT*, UINT*);
+    if (HMODULE shcore = LoadLibraryExW(L"shcore.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32)) {
+        if (auto get = (GetDpiForMonitor_t)GetProcAddress(shcore, "GetDpiForMonitor")) get(monitor, 0, &dpi, &dpiY);
+    }
+    auto S = [dpi](int v) { return MulDiv(v, dpi, 96); };
+    NONCLIENTMETRICSW metrics{.cbSize = sizeof(metrics)};
+    SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof(metrics), &metrics, 0);
+    LOGFONTW font = metrics.lfMessageFont;
+    font.lfHeight = -MulDiv(10, dpi, 72);
+    if (g_popupFont) DeleteObject(g_popupFont);
+    g_popupFont = CreateFontIndirectW(&font);
+
+    // The text's height at the popup's width.
+    const int width = S(560), m = S(16), buttonW = S(150), row = S(30);
+    RECT measure{0, 0, width - 2 * m, 0};
+    HDC dc = GetDC(nullptr);
+    HGDIOBJ old = SelectObject(dc, g_popupFont);
+    DrawTextW(dc, p.text.c_str(), -1, &measure, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+    SelectObject(dc, old);
+    ReleaseDC(nullptr, dc);
+    const int textH = std::min<int>(measure.bottom, (info.rcWork.bottom - info.rcWork.top) * 2 / 3);
+    RECT frame{0, 0, width, m + textH + m + row + m};
+    const DWORD style = WS_POPUP | WS_CAPTION | WS_SYSMENU, ex = WS_EX_DLGMODALFRAME | WS_EX_TOPMOST;
+    AdjustWindowRectExForDpi(&frame, style, FALSE, ex, dpi);
+    const int w = frame.right - frame.left, h = frame.bottom - frame.top;
+    RECT work = info.rcWork;
+    HWND owner = g_window && IsWindowVisible(g_window) ? g_window : nullptr;
+    g_popup = CreateWindowExW(ex, L"TourneIcons_PackPopup", (L"Tourne'Icons: " + p.name).c_str(), style,
+                              work.left + (work.right - work.left - w) / 2, work.top + (work.bottom - work.top - h) / 2, w, h,
+                              owner, nullptr, GetModuleHandleW(nullptr), nullptr);
+    if (!g_popup) return IDNO;
+    tlook::Caption(g_popup);
+    HINSTANCE instance = GetModuleHandleW(nullptr);
+    g_popupText = CreateWindowExW(0, WC_STATICW, p.text.c_str(), WS_CHILD | WS_VISIBLE | SS_LEFT | SS_NOPREFIX | SS_EDITCONTROL,
+                                  m, m, width - 2 * m, textH, g_popup, nullptr, instance, nullptr);
+    int by = m + textH + m;
+    const bool question = !p.folder.empty();  // (a pack's extras; otherwise only a message, with OK)
+    g_popupNo = CreateWindowExW(0, WC_BUTTONW, question ? L"No, icons only" : L"OK", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+                                width - m - buttonW, by, buttonW, row, g_popup, (HMENU)(INT_PTR)IDNO, instance, nullptr);
+    g_popupYes = CreateWindowExW(0, WC_BUTTONW, L"Yes, the whole pack",
+                                 WS_CHILD | (question ? WS_VISIBLE : 0) | WS_TABSTOP | BS_DEFPUSHBUTTON,
+                                 width - m - 2 * buttonW - S(16), by, buttonW + S(8), row, g_popup, (HMENU)(INT_PTR)IDYES,
+                                 instance, nullptr);
+    for (HWND c : {g_popupText, g_popupNo, g_popupYes}) SendMessageW(c, WM_SETFONT, (WPARAM)g_popupFont, TRUE);
+    tlook::Button(g_popupYes);
+    tlook::Button(g_popupNo);
+    if (owner) EnableWindow(owner, FALSE);
+    ShowWindow(g_popup, SW_SHOW);
+    SetForegroundWindow(g_popup);
+    SetFocus(g_popupNo);  // (No is the safe answer for a stray Enter)
+    g_popupAnswer = 0;
+    MSG msg;
+    while (!g_popupAnswer && GetMessageW(&msg, nullptr, 0, 0) > 0) {
+        if (IsDialogMessageW(g_popup, &msg)) continue;
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+    if (!g_popupAnswer) PostQuitMessage(0);  // (the tool is closing: WM_QUIT passed on)
+    if (owner) EnableWindow(owner, TRUE);
+    DestroyWindow(g_popup);
+    g_popup = nullptr;
+    return g_popupAnswer == IDYES ? IDYES : IDNO;
+}
+
+// The note beside a pack in the drop folder: it's in (or why not), so it isn't imported again.
+void WriteImportedNote(tsp::Imported const& r) {
+    std::wstring text = r.error.empty() ? L"Imported into Tourne'Icons as \"" + r.name + L"\": " + std::to_wstring(r.icons) +
+                                              L" icons and " + std::to_wstring(r.pictures) + L" pictures."
+                                        : L"Not imported: " + r.error;
+    if (!r.skipped.empty()) {
+        text += L"\r\nLeft out (not on this PC):";
+        for (auto const& s : r.skipped) text += L" " + s;
+    }
+    text += L"\r\nDelete this note to import the pack again.\r\n";
+    tsp::WriteText(r.source + L".imported.txt", text);
+}
+
+void ShowNextPopup();
+
+// From the tool window, once an import (from anywhere) is done. The result stays the caller's.
+void FinishImport(tsp::Imported* r) {
+    if (r->fromDrop) WriteImportedNote(*r);
+    if (!r->error.empty()) {
+        Wh_Log(L"7TSP pack %s: %s", r->source.c_str(), r->error.c_str());
+        if (g_window) SetStatus(L"Couldn't import " + tsp::NameOf(r->source) + L": " + r->error);
+        PackPopup p{L"", tsp::NameOf(r->source), L"Couldn't import " + tsp::NameOf(r->source) + L".\n\n" + r->error};
+        // (errors get a popup too, so an import from Studio or the drop folder never fails unseen; No only closes it)
+        p.folder.clear();
+        g_popups.push_back(p);
+        ShowNextPopup();
+        return;
+    }
+    tsp::AddRow(*r);
+    std::wstring done = L"Imported " + r->name + L": " + std::to_wstring(r->icons) + L" icons and " +
+                        std::to_wstring(r->pictures) + L" pictures, on now.";
+    if (!r->skipped.empty()) done += L" " + std::to_wstring(r->skipped.size()) + L" of its files aren't on this PC and were left out.";
+    if (g_window) {
+        SetStatus(done);
+        if (g_source == kChanges) LoadSource(kChanges);
+        SetTimer(g_window, kNotifyTimer, 800, nullptr);
+    } else {
+        TellWindowsIconsChanged();
+    }
+    tsp::Values v = r->values;
+    std::vector<std::wstring> extras = tsp::ExtrasFound(v);
+    if (extras.empty()) return;
+    std::wstring text = L"Hey! USER! This pack contains more than just icons. Here is what else it has inside:\n\n";
+    for (auto const& line : extras) text += L"  •  " + line + L"\n";
+    text += L"\nIf you intend to use the complete 7TSP pack contents, and these are intended files you were aware "
+            L"existed, Yes switches on the matching compatibility switches in Tourne Studio for you and applies the "
+            L"pack. No stops here, with the icon import done.\n\nEither way, each part has its own switch in Tourne "
+            L"Studio (Look > Icons > 7TSP packs), and turning one off puts back what it changed.";
+    g_popups.push_back({r->folder, r->name, text});
+    ShowNextPopup();
+}
+
+void ShowNextPopup() {
+    if (g_popup) return;  // (the one showing calls back here when answered)
+    while (!g_popups.empty()) {
+        PackPopup p = g_popups.front();
+        g_popups.pop_front();
+        int answer = AskAboutPack(p);
+        if (answer != IDYES || p.folder.empty()) continue;
+        int on = 0;
+        for (PCWSTR key : tsp::kKeys) {
+            if (wcscmp(key, L"icons") && wcscmp(key, L"theme")) on += tsp::SetSwitch(p.folder, key, true);
+        }
+        Wh_Log(L"7TSP pack %s: Yes, %d parts on", p.folder.c_str(), on);
+        if (g_window) SetStatus(L"Applied all of " + p.name + L" (" + std::to_wstring(on) + L" parts besides its icons).");
+    }
 }
 
 }  // namespace picker
@@ -7690,6 +10138,8 @@ constexpr WCHAR kClass[] = L"TourneIcons_Tool";
 constexpr UINT kTrayMessage = WM_APP + 1;
 constexpr UINT kSettingsMessage = WM_APP + 2;
 constexpr UINT kTakenInMessage = WM_APP + 3;
+constexpr UINT kPointedMessage = WM_APP + 30;  // (lParam: a picker::Pointed, ours to delete)
+constexpr UINT_PTR kDropTimer = 2;  // (timer 1: tell Windows the icons changed)
 constexpr UINT kTrayId = 1;
 constexpr int kMenuOpen = 1, kMenuRefresh = 2;
 
@@ -7765,6 +10215,7 @@ DWORD WINAPI TakeInThread(LPVOID) {
     if (count && g_window) PostMessageW(g_window, kTakenInMessage, count, 0);
     PublishButtons(ReadList());
     EnumWindows(TellBarIcons, TRUE);
+    if (!kKit) ApplyPlainFolderIcons();
     bool separated = SeparateUnknownFileTypes() > 0;
     if (kLasting) {
         lasting::ApplyAll();
@@ -7780,6 +10231,52 @@ DWORD WINAPI TakeInThread(LPVOID) {
 }
 
 LRESULT CALLBACK ToolProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
+    // Tourne Studio's Undo on one changed icon ("kind<tab>original"): put back as Put back original does, file types,
+    // places and packages included. TRUE when it was in the list.
+    if (message == WM_COPYDATA) {
+        auto* cd = (COPYDATASTRUCT*)lParam;
+        if (cd && cd->dwData == 0x54556E64 && cd->lpData && cd->cbData >= sizeof(WCHAR) && cd->cbData < 65536) {
+            std::wstring text((WCHAR const*)cd->lpData, cd->cbData / sizeof(WCHAR));
+            while (!text.empty() && !text.back()) text.pop_back();
+            const size_t tab = text.find(L'\t');
+            if (tab == std::wstring::npos) return FALSE;
+            ListRow row;
+            row.kind = text.substr(0, tab), row.original = text.substr(tab + 1);
+            // (One that needs admin asks first: Studio isn't kept waiting for the answer.)
+            std::wstring type, where;
+            if (row.kind == L"place" && SplitPlace(row.original, &type, &where) && PlaceNeedsAdmin(type, where)) ReplyMessage(TRUE);
+            const bool ok = RemoveChange(row);
+            Wh_Log(L"Tourne Studio's Undo: %s %s, %s", row.kind.c_str(), row.original.c_str(), ok ? L"put back" : L"not in the list");
+            return ok;
+        }
+        // Tourne Studio's Find on screen: "kind<tab>path<tab>name<tab>app id", the picker opened at it. Answered before it opens.
+        if (cd && cd->dwData == 0x54555074 && cd->lpData && cd->cbData >= sizeof(WCHAR) && cd->cbData < 65536) {
+            std::wstring text((WCHAR const*)cd->lpData, cd->cbData / sizeof(WCHAR));
+            while (!text.empty() && !text.back()) text.pop_back();
+            std::vector<std::wstring> f = SplitTabs(text);
+            f.resize(4);
+            if (f[1].empty()) return FALSE;
+            PostMessageW(window, kPointedMessage, 0, (LPARAM) new picker::Pointed{f[0], f[1], f[2], f[3]});
+            return TRUE;
+        }
+        // Tourne Studio's 7TSP packs card: "import<tab>path", "switch<tab>pack<tab>key<tab>0|1" or "remove<tab>pack".
+        if (cd && cd->dwData == tsp::kPackCopyData && !kLasting && cd->lpData && cd->cbData >= sizeof(WCHAR) &&
+            cd->cbData < 65536) {
+            std::wstring text((WCHAR const*)cd->lpData, cd->cbData / sizeof(WCHAR));
+            while (!text.empty() && !text.back()) text.pop_back();
+            std::vector<std::wstring> f = SplitTabs(text);
+            bool ok = false;
+            if (f.size() == 2 && f[0] == L"import") {
+                ok = tsp::StartImport(f[1], false);
+            } else if (f.size() == 4 && f[0] == L"switch" && tsp::InPacks(f[1])) {
+                ok = tsp::SetSwitch(f[1], f[2], f[3] == L"1");
+            } else if (f.size() == 2 && f[0] == L"remove" && tsp::InPacks(f[1])) {
+                ok = tsp::Remove(f[1]);
+            }
+            Wh_Log(L"Tourne Studio's 7TSP packs: %s, %s", text.c_str(), ok ? L"done" : L"not done");
+            return ok;
+        }
+    }
     if (message == g_taskbarCreated && g_taskbarCreated) {
         g_trayShown = false;
         ShowTrayIcon(Wh_GetIntSetting(L"trayIcon") != 0);
@@ -7799,6 +10296,11 @@ LRESULT CALLBACK ToolProc(HWND window, UINT message, WPARAM wParam, LPARAM lPara
                     return 0;
             }
             return 0;
+        case kPointedMessage: {
+            std::unique_ptr<picker::Pointed> pointed((picker::Pointed*)lParam);
+            picker::ShowPointed(*pointed);
+            return 0;
+        }
         case kSettingsMessage:
             ShowTrayIcon(Wh_GetIntSetting(L"trayIcon") != 0);
             return 0;
@@ -7808,9 +10310,23 @@ LRESULT CALLBACK ToolProc(HWND window, UINT message, WPARAM wParam, LPARAM lPara
                     L"Your changes and Taskbar buttons.");
             SetTimer(window, 1, 800, nullptr);
             return 0;
+        case tsp::kImportedMessage: {
+            auto* result = (tsp::Imported*)lParam;
+            tsp::g_importing.erase(Lower(result->source));
+            picker::FinishImport(result);
+            delete result;
+            return 0;
+        }
+        case tsp::kDropMessage:
+            SetTimer(window, kDropTimer, 1500, nullptr);  // (let a copy into the folder finish first)
+            return 0;
         case WM_TIMER:
             KillTimer(window, wParam);
-            TellWindowsIconsChanged();
+            if (wParam == kDropTimer) {
+                if (tsp::ScanDrop() > 0) SetTimer(window, kDropTimer, 3000, nullptr);  // (one still being copied in)
+            } else {
+                TellWindowsIconsChanged();
+            }
             return 0;
         case WM_DESTROY:
             ShowTrayIcon(false);
@@ -7837,11 +10353,17 @@ DWORD WINAPI ToolThread(LPVOID) {
     if (!g_window) {
         return 1;
     }
-    // TaskbarCreated reaches us even when Windhawk runs as administrator.
+    // TaskbarCreated reaches us even when Windhawk runs as administrator; so does Tourne Studio's Undo.
     ChangeWindowMessageFilterEx(g_window, g_taskbarCreated, MSGFLT_ALLOW, nullptr);
+    ChangeWindowMessageFilterEx(g_window, WM_COPYDATA, MSGFLT_ALLOW, nullptr);
     ShowTrayIcon(Wh_GetIntSetting(L"trayIcon") != 0);
     HANDLE takeIn = CreateThread(nullptr, 0, TakeInThread, nullptr, 0, nullptr);
     if (takeIn) CloseHandle(takeIn);
+    if (!kLasting) {  // 7TSP packs: the drop folder, and anything left in it while the mod was off
+        tsp::g_notify = g_window;
+        tsp::WatchDrop();
+        tsp::ScanDrop();
+    }
 
     MSG message;
     while (GetMessageW(&message, nullptr, 0, 0) > 0) {
@@ -7859,6 +10381,7 @@ void Start() {
 
 void Stop() {
     if (kLasting) lasting::StopWatching();
+    if (!kLasting) tsp::StopWatchingDrop();
     if (g_window) PostMessageW(g_window, WM_CLOSE, 0, 0);
     if (g_thread) {
         WaitForSingleObject(g_thread, 3000);
@@ -7939,6 +10462,12 @@ BOOL Wh_ModInit() {
     WindhawkUtils::SetFunctionHook(PrivateExtractIconsW, PrivateExtractIconsW_Hook, &PrivateExtractIconsW_Original);
     WindhawkUtils::SetFunctionHook(LoadImageW, LoadImageW_Hook, &LoadImageW_Original);
     WindhawkUtils::SetFunctionHook(Shell_NotifyIconW, Shell_NotifyIconW_Hook, &Shell_NotifyIconW_Original);
+    {  // (Windows' Volume Mixer: its programs' icons read from their files, see SHGetFileInfoW_Hook)
+        WCHAR exe[MAX_PATH];
+        DWORD n = GetModuleFileNameW(nullptr, exe, MAX_PATH);
+        if (n && n < MAX_PATH && EndsWithI(std::wstring_view(exe, n), L"\\sndvol.exe"))
+            WindhawkUtils::SetFunctionHook(SHGetFileInfoW, SHGetFileInfoW_Hook, &SHGetFileInfoW_Original);
+    }
     if (HMODULE ntdll = GetModuleHandleW(L"ntdll.dll")) {
         void* create = (void*)GetProcAddress(ntdll, "NtCreateFile");
         void* open = (void*)GetProcAddress(ntdll, "NtOpenFile");
@@ -7948,6 +10477,7 @@ BOOL Wh_ModInit() {
         }
     }
 
+    copycolours::Hook();
     WatchList();
 
     if (g_role == kRoleTool) {
@@ -7998,6 +10528,7 @@ BOOL Wh_ModSettingsChanged(BOOL* reload) {
     }
     if (g_role == kRoleTool) {
         if (tool::g_window) PostMessageW(tool::g_window, tool::kSettingsMessage, 0, 0);
+        if (!kKit) ApplyPlainFolderIcons();
         if (kLasting) {
             lasting::StartSettings();
             lasting::Watch();

@@ -70,6 +70,7 @@ for slug, name, about in GRIMOIRE:
     folder = 'tourne-grimoire-' + slug
     add('grimoire-' + slug, folder, 'Tourne Grimoire: ' + name, about + " The whole set: programs, Store apps, Windows' own icons, folders, drives and file types, drawn dot by dot at every size from 16 to 64.",
         from_pack(folder), 48, 48, lambda it, f=folder: native(os.path.join(ROOT, f, it['f']), 48), pixel=True, ext='webp')
+    packs[-1]['zip'] = 'https://github.com/USER-TOURNE/Tourne-Style/releases/download/grimoire-icons-1/Tourne-Grimoire-' + name.replace(' ', '-') + '.zip'
 
 for pid, folder, name, about in [
     ('ink', 'tourne-ink-pack', "Tourne ink pack", "The complete ink set in my dark green: programs, Store apps, Windows' own icons, file types and Tourne Desktop's taskbar buttons."),
