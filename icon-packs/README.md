@@ -1,6 +1,6 @@
 # Icon packs
 
-See every icon in every pack on the [icon packs page](https://user-tourne.github.io/Tourne-Style/icons.html). After changing a pack, run `python icon-packs/make-previews.py` to rebuild its previews.
+See every icon in every pack on the [icon packs page](https://user-tourne.github.io/Tourne-Style/icons.html). **Get the pack** there lets you tick the groups you want (folders, programs, file types and so on) and downloads just those as one zip. After changing a pack, run `python icon-packs/make-previews.py` to rebuild its previews and `python icon-packs/make-groups.py <folder>` to rebuild its groups (their zips go on the `icon-downloads` branch).
 
 | Pack | What's in it | How to use it |
 |---|---|---|

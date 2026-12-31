@@ -7,6 +7,7 @@
 <meta name="description" content="Every icon in Tourne's icon packs: the four Grimoire identities (Umbral, Lumen, Vellum, Fresh hide), the ink pack, the UI vector icons, the red and green pack, the pixel tray icons, the media icons, Start orbs and button icons.">
 <link rel="stylesheet" href="tourne.css?v=12">
 <script src="tourne.js?v=12"></script>
+<script src="get-pack.js?v=1"></script>
 <style>
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { background: var(--panel); color: var(--dim); border: 1px solid var(--edge); padding: 6px 10px; font: inherit; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; }
@@ -27,6 +28,21 @@
   .tile span { font-size: 11px; color: var(--dim); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tile:hover span { color: var(--text); }
   .more { margin: 0 14px 14px; }
+  .get { border-top: 1px solid var(--edge); padding: 14px; }
+  .get[hidden] { display: none; }
+  .get fieldset { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, max-content) max-content max-content; }
+  .get legend { padding: 0; color: var(--dim); letter-spacing: 2px; text-transform: uppercase; }
+  .get label { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: 24px; align-items: center; padding: 3px 8px 3px 0; cursor: pointer; color: var(--dim); }
+  .get label b { font-weight: normal; grid-column: 1; grid-row: 1; padding-left: 26px; color: var(--text); }
+  .get label span { text-align: right; }
+  .get label:hover b { color: var(--neon); }
+  .get input { appearance: none; grid-column: 1; grid-row: 1; justify-self: start; width: 13px; height: 13px; margin: 0; border: 1px solid var(--green); background: transparent; cursor: pointer; }
+  .get input:checked { background: var(--neon); border-color: var(--neon); box-shadow: inset 0 0 0 2px var(--panel); }
+  .get input:focus-visible, .btn:focus-visible { outline: 1px solid var(--neon); outline-offset: 2px; }
+  .get .actions { align-items: center; }
+  .get .go { color: var(--neon); border-color: var(--green); }
+  .get .btn:disabled { opacity: .5; cursor: default; }
+  .get .say { color: var(--dim); }
 </style>
 </head>
 <body>
@@ -45,7 +61,7 @@
         <li><span class="k">&gt; KEEP</span><span class="v">say yes to keep icons you set yourself</span><span class="s">[ 02 ]</span></li>
       </ul>
     </div>
-    <p class="lede">Every picture in my icon packs, drawn from the pack files themselves at their real pixel size, and the UI icons as the vectors they are. Hover an icon for what it replaces. Get a pack and put it on with <a href="https://github.com/USER-TOURNE/Tourne-Style/tree/main/windhawk-mods/tourne-icons">Tourne'Icons 2.12.0</a>, my Windhawk mod; the tray icons are drawn live by Tourne'Tray and the suite.</p>
+    <p class="lede">Every picture in my icon packs, drawn from the pack files themselves at their real pixel size, and the UI icons as the vectors they are. Hover an icon for what it replaces. Get a pack, or only the parts of it you tick, and put it on with <a href="https://github.com/USER-TOURNE/Tourne-Style/tree/main/windhawk-mods/tourne-icons">Tourne'Icons 2.12.0</a>, my Windhawk mod; the tray icons are drawn live by Tourne'Tray and the suite.</p>
   </div>
   <div class="bar">
     <label class="prompt"><span>&gt;</span><input type="search" id="q" placeholder="search icons: discord, folder, txt, wifi" aria-label="Search icons"></label>
@@ -85,8 +101,7 @@ async function load() {
     p.count = el('span', 'live'); head.append(p.count); sec.append(head);
     const body = el('div', 'body');
     body.append(el('div', 'name', p.name), el('div', 'about', p.about));
-    const act = el('div', 'actions'); if (p.zip) { const zip = el('a', 'btn primary', 'Download zip'); zip.href = p.zip; act.append(zip); }
-    const get = el('a', 'btn', p.zip ? 'On GitHub' : 'Get the pack'); get.href = REPO + p.folder; act.append(get); body.append(act);
+    const act = el('div', 'actions'); getPack(p, act, body); const git = el('a', 'btn', 'On GitHub'); git.href = REPO + p.folder; act.append(git); body.append(act);
     sec.append(body);
     const grid = el('div', 'icons'); const s = p.show, scale = s / p.cell;
     p.tiles = p.icons.map((ic, i) => {
