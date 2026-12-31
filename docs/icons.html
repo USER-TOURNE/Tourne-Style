@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="tourne.css?v=12">
 <script src="tourne.js?v=12"></script>
 <script src="get-pack.js?v=1"></script>
+<script src="icon-zoom.js?v=1"></script>
 <style>
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { background: var(--panel); color: var(--dim); border: 1px solid var(--edge); padding: 6px 10px; font: inherit; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; }
@@ -28,6 +29,13 @@
   .tile span { font-size: 11px; color: var(--dim); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tile:hover span { color: var(--text); }
   .more { margin: 0 14px 14px; }
+  .zoom { position: fixed; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 292px; padding: 17px 12px 10px; background: #0c1417; border: 1px solid var(--green); box-shadow: 4px 4px 0 rgba(21,255,162,.12), 0 14px 34px rgba(0,0,0,.6); pointer-events: none; will-change: transform, opacity; }
+  .zoom[hidden] { display: none; }
+  .zoom i { display: block; flex: none; margin-bottom: 8px; background-repeat: no-repeat; image-rendering: pixelated; }
+  .zoom i.line { background: linear-gradient(90deg, #66ea97, #e57474); -webkit-mask: var(--svg) center / contain no-repeat; mask: var(--svg) center / contain no-repeat; }
+  .zoom b { font-weight: normal; color: var(--neon); }
+  .zoom b, .zoom span { max-width: 100%; text-align: center; overflow-wrap: anywhere; line-height: 18px; }
+  .zoom span { color: var(--dim); }
   .get { border-top: 1px solid var(--edge); padding: 14px; }
   .get[hidden] { display: none; }
   .get fieldset { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, max-content) max-content max-content; }
@@ -61,7 +69,7 @@
         <li><span class="k">&gt; KEEP</span><span class="v">say yes to keep icons you set yourself</span><span class="s">[ 02 ]</span></li>
       </ul>
     </div>
-    <p class="lede">Every picture in my icon packs, drawn from the pack files themselves at their real pixel size, and the UI icons as the vectors they are. Hover an icon for what it replaces. Get a pack, or only the parts of it you tick, and put it on with <a href="https://github.com/USER-TOURNE/Tourne-Style/tree/main/windhawk-mods/tourne-icons">Tourne'Icons 2.12.0</a>, my Windhawk mod; the tray icons are drawn live by Tourne'Tray and the suite.</p>
+    <p class="lede">Every picture in my icon packs, drawn from the pack files themselves at their real pixel size, and the UI icons as the vectors they are. Point at an icon to see it up close. Get a pack, or only the parts of it you tick, and put it on with <a href="https://github.com/USER-TOURNE/Tourne-Style/tree/main/windhawk-mods/tourne-icons">Tourne'Icons 2.12.0</a>, my Windhawk mod; the tray icons are drawn live by Tourne'Tray and the suite.</p>
   </div>
   <div class="bar">
     <label class="prompt"><span>&gt;</span><input type="search" id="q" placeholder="search icons: discord, folder, txt, wifi" aria-label="Search icons"></label>
@@ -109,7 +117,7 @@ async function load() {
       if (p.vector) { pic.style.cssText = `width:${s}px;height:${s}px;--svg:url(icons/${p.id}/${ic.f})`; t.onclick = () => t.setAttribute('aria-pressed', t.getAttribute('aria-pressed') !== 'true'); }
       else pic.style.cssText = `width:${s}px;height:${s}px;background-image:url(icons/${p.img || p.id + '.png'});background-size:${p.cols * s}px auto;background-position:-${(i % p.cols) * s}px -${Math.floor(i / p.cols) * s}px`;
       const kind = KINDS[ic.k] || ic.k;
-      t.title = `${ic.n}\n${kind}${ic.w ? ' · ' + ic.w.toLowerCase() : ''}`;
+      t.zoom = { p, i, kind: kind + (ic.w && ic.w.toLowerCase() !== kind + 's' ? ' · ' + ic.w.toLowerCase() : '') };
       t.append(pic, el('span', null, ic.n)); grid.append(t);
       return { el: t, key: `${ic.n} ${kind}`.toLowerCase() };
     });
@@ -122,6 +130,7 @@ async function load() {
   render();
 }
 document.getElementById('q').addEventListener('input', render);
+iconZoom();
 load();
 </script>
 </body>

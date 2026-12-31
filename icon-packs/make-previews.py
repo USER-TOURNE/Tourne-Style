@@ -70,6 +70,9 @@ for slug, name, about in GRIMOIRE:
     folder = 'tourne-grimoire-' + slug
     add('grimoire-' + slug, folder, 'Tourne Grimoire: ' + name, about + " The whole set: programs, Store apps, Windows' own icons, folders, drives and file types, drawn dot by dot at every size from 16 to 64.",
         from_pack(folder), 48, 48, lambda it, f=folder: native(os.path.join(ROOT, f, it['f']), 48), pixel=True, ext='webp')
+    # The 64 drawings, for the page's close-up (fetched when someone points into the pack).
+    sheet('grimoire-' + slug + '-64', from_pack(folder), 64, lambda it, f=folder: native(os.path.join(ROOT, f, it['f']), 64), 'webp')
+    packs[-1].update(big='grimoire-' + slug + '-64.webp', bigCell=64)
 
 for pid, folder, name, about in [
     ('ink', 'tourne-ink-pack', "Tourne ink pack", "The complete ink set in my dark green: programs, Store apps, Windows' own icons, file types and Tourne Desktop's taskbar buttons."),
