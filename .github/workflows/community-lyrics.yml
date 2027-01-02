@@ -16,10 +16,6 @@ permissions:
   contents: write
   issues: write
 
-concurrency:
-  group: community-styles
-  cancel-in-progress: false
-
 jobs:
   read-issue:
     if: github.event_name == 'issues' && github.event.action != 'labeled' && startsWith(github.event.issue.title, 'Lyrics:')
@@ -48,6 +44,10 @@ jobs:
     if: >-
       github.event_name == 'issues' && github.event.action == 'labeled' &&
       github.event.label.name == 'approved' && startsWith(github.event.issue.title, 'Lyrics:')
+    # (one at a time, as each writes to main. Only here: a whole workflow in one queue has GitHub drop the third in line)
+    concurrency:
+      group: community-add
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
