@@ -449,6 +449,15 @@ const themeOver = E => new Proxy(E, { get(o, k) {
   return `#${Math.round(c[3] * 255).toString(16).padStart(2, '0')}${THEME.roles[role]}`;
 } });
 
+// The kinds of hit, in the Table's order: beat, kick, snare, sound start, drop, music energy. Two often find the same hit a
+// moment apart, so it takes the more telling name among those with a colour of their own (HIT_RANK).
+const HIT_RANK = [1, 4, 5, 2, 6, 3];
+function hitRows(V, key, beat, beatC) {
+  const c = [beatC, [255, 59, 59, 1], [255, 210, 59, 1], [103, 176, 232, 1], [196, 127, 213, 1], [108, 191, 191, 1]], on = [beat];
+  ['Kick', 'Snare', 'Start', 'Drop', 'Energy'].forEach((k, i) => { on.push(V[key + k] === '1'); c[i + 1] = rgba(V[key + k + 'Color'], c[i + 1]); });
+  return { on, c, any: on.slice(1).some(Boolean), all: on.some(Boolean) };
+}
+
 // Everything the preview needs from a style, with Tourne'Table's own defaults.
 function look(s) {
   const V = s.values, q = k => V['quick.' + k], num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
@@ -530,8 +539,9 @@ function look(s) {
       bend: num(V['glass.bend'], 8), style: V['glass.bendStyle'] || 'lens', band: num(V['glass.bendBand'], 10),
       edge: num(V['glass.edge'], 55) / 100, tint: num(V['glass.tint'], 30) / 100, frost: num(V['glass.frost'], 0) / 100,
     }),
-    // Bass Line (2.3): a small lane that follows only the bass, kicks and snares popping in their own colours.
-    bassLine: (g => pick('bassLine', 'bassLine.enabled') === '1' ? g : null)({
+    // Bass Line (2.3): a small lane that follows only the bass, kicks and snares popping in their own colours. (Its
+    // detection also finds the kicks and snares for Hit Colours and the Aura, lane shown or not.)
+    ...(g => ({ lane: g, bassLine: pick('bassLine', 'bassLine.enabled') === '1' ? g : null }))({
       style: V['bassLine.style'] || 'line', place: V['bassLine.placement'] || 'below', behind: V['bassLine.layer'] === 'behind',
       height: Math.max(6, num(V['bassLine.height'], 28)), gap: num(V['bassLine.gap'], 6), thick: Math.max(0.5, num(V['bassLine.thickness'], 1.5)),
       body: rgba(V['bassLine.bodyColor'], [255, 255, 255, 1]), kick: rgba(V['bassLine.kickColor'], [255, 59, 59, 1]),
@@ -552,13 +562,16 @@ function look(s) {
       tune: V['appearance.oscilloscopeTestSignal'] || 'off', windowMs: Math.max(5, Math.min(250, num(V['appearance.oscilloscopeWindowMs'], 24))),
       damping: Math.max(0, Math.min(100, num(V['appearance.oscilloscopeDamping'], 0))), lineW: num(V['appearance.oscilloscopeLineWidth'], 0),
       edgeFade: Math.max(0, Math.min(100, num(V['appearance.oscilloscopeEdgeFade'], 0))), focusHz: num(V['bass.scopeFocusHz'], 0),
-      multiband: V['appearance.oscilloscopeMultibandEnabled'] === '1', anchor: V['appearance.verticalAnchor'] || 'bottom',
+      multiband: V['appearance.oscilloscopeMultibandEnabled'] === '1', anchor: V['appearance.orientation'] === 'vertical' ? 'middle' : V['appearance.verticalAnchor'] || 'bottom',
       fps: num(pick('targetFps', 'performance.targetFps'), 60) || 60,
       // When Paused: the test track never pauses, so the line keeps its full opacity in a card.
+      // Line Shape Zigzag: teeth in groups, running along the line, each as tall as the wave is there.
+      zig: V['appearance.oscilloscopeLineShape'] === 'zigzag' && V['appearance.oscilloscopeMode'] !== 'xy' ? { teeth: Math.round(clamp(num(V['appearance.oscilloscopeZigzags'], 32), 2, 64)),
+        group: Math.round(clamp(num(V['appearance.oscilloscopeZigzagGroup'], 2), 1, 32)), gap: clamp(num(V['appearance.oscilloscopeZigzagGap'], 60), 0, 400), run: clamp(num(V['appearance.oscilloscopeZigzagRun'], 25), -200, 200) } : null,
       paused: [V['appearance.oscilloscopePausedOpacity'], V['appearance.oscilloscopePausedFadeMs'], V['appearance.oscilloscopeIdleDelaySec']],
       // The Aura (2.5.21): a cloud behind the line, or (2.5.22) Line Pulse, Neon Tube and Echo Lines sent on each hit.
       aura: (() => {
-        const sizeOf = w => [{ tempo: 1, loudness: 2, both: 3 }[V[`appearance.oscilloscopeAura${w}SizeWith`]] || 0,
+        const sizeOf = w => [{ tempo: 1, loudness: 2, both: 3, energy: 4 }[V[`appearance.oscilloscopeAura${w}SizeWith`]] || 0,
           { length: 1, width: 2 }[V[`appearance.oscilloscopeAura${w}SizeChanges`]] || 0, clamp(num(V[`appearance.oscilloscopeAura${w}SizeAmount`], 50), 0, 100)];
         const A = {
           mode: ['ambient', 'pulse', 'neon', 'echo'].includes(V['appearance.oscilloscopeAuraMode']) ? V['appearance.oscilloscopeAuraMode'] : 'off',
@@ -566,17 +579,18 @@ function look(s) {
           speed: clamp(num(V['appearance.oscilloscopeAuraFlowSpeed'], 45), 0, 100) / 100, match: V['appearance.oscilloscopeAuraColorSource'] !== 'custom',
           c1: rgba(V['appearance.oscilloscopeAuraColor1'], [255, 106, 61, 1]), c2: rgba(V['appearance.oscilloscopeAuraColor2'], [45, 91, 255, 1]),
           opacity: clamp(num(V['appearance.oscilloscopeAuraOpacity'], 45), 0, 100) / 100, spread: clamp(num(V['appearance.oscilloscopeAuraSpread'], 14), 1, 40),
-          trigger: ['beat', 'kick', 'snare', 'kicksnare', 'onset', 'any', 'timer'].indexOf(V['appearance.oscilloscopeAuraPulseTrigger']),
+          trigger: ['beat', 'kick', 'snare', 'kicksnare', 'onset', 'any', 'timer', 'drop', 'energy'].indexOf(V['appearance.oscilloscopeAuraPulseTrigger']),
           every: clamp(num(V['appearance.oscilloscopeAuraPulseEveryMs'], 1000), 50, 10000) / 1000,
           from: { right: 1, ends: 2, centre: 3, peak: 4 }[V['appearance.oscilloscopeAuraPulseFrom']] || 0,
           shape: { square: 1, circle: 2, oval: 3 }[V['appearance.oscilloscopeAuraPulseShape']] || 0, swells: V['appearance.oscilloscopeAuraPulsePeakSwells'] === '1',
           travel: clamp(num(V['appearance.oscilloscopeAuraPulseTravelMs'], 600), 100, 5000) / 1000,
           follow: { peaks: 1, flats: 2 }[V['appearance.oscilloscopeAuraPulseFollow']] || 0, followAmt: clamp(num(V['appearance.oscilloscopeAuraPulseFollowAmount'], 50), 0, 100) / 100,
           smoothing: clamp(num(V['appearance.oscilloscopeAuraPulseSmoothing'], 50), 0, 100) / 100,
-          pace: { tempo: 1, loudness: 2, both: 3 }[V['appearance.oscilloscopeAuraPulsePace']] || 0,
+          pace: { tempo: 1, loudness: 2, both: 3, energy: 4 }[V['appearance.oscilloscopeAuraPulsePace']] || 0,
           width: clamp(num(V['appearance.oscilloscopeAuraPulseWidth'], 4), 0.5, 30), length: clamp(num(V['appearance.oscilloscopeAuraPulseLength'], 15), 2, 60) / 100,
           onTop: V['appearance.oscilloscopeAuraOnTop'] === '1', blend: Math.max(0, FRAME_BLENDS.indexOf(V['appearance.oscilloscopeAuraBlend'])),
           size: [sizeOf('Pulse'), sizeOf('Shape'), sizeOf('')], pulseC: rgba(V['appearance.oscilloscopeAuraPulseColor'], [76, 227, 141, 1]),
+          hits: hitRows(V, 'appearance.oscilloscopeAuraHit', V['appearance.oscilloscopeAuraHitBeat'] === '1', rgba(V['appearance.oscilloscopeAuraHitBeatColor'], [76, 227, 141, 1])),
         };
         if (A.trigger < 0) A.trigger = 0;
         // (Paced By reads the lyrics' own Pace settings, as the Table does; only then, so they aren't taken as drawn otherwise)
@@ -595,6 +609,17 @@ function look(s) {
       width: clamp(num(V['appearance.changeTrailsWidth'], 100), 5, 100) / 100, own: V['appearance.changeTrailsTrueColour'] === '1',
       colourOn: V['appearance.changeTrailsColorOn'] === '1', colour: rgba(V['appearance.changeTrailsColor'], [76, 227, 141, 1]),
       blend: Math.max(0, FRAME_BLENDS.indexOf(V['appearance.changeTrailsBlend'])) },
+    // Ridge Stack: the last seconds as lines stacked back into the distance, with the Table's own limits.
+    ridge: { rows: clamp(num(V['appearance.ridgeRows'], 51), 2, 127), ms: clamp(num(V['appearance.ridgeRowMs'], 33), 10, 500), height: clamp(num(V['appearance.ridgeHeight'], 62), 5, 100) / 100,
+      cut: clamp(num(V['appearance.ridgePeakCut'], 60), 0, 95) / 100, sharp: clamp(num(V['appearance.ridgeSharp'], 2), 0.5, 8), fade: clamp(num(V['appearance.ridgeFade'], 75), 0, 100) / 100,
+      taper: clamp(num(V['appearance.ridgeTaper'], 22), 0, 50) / 100, back: clamp(num(V['appearance.ridgeBack'], 39), 0, 100) / 100, line: clamp(num(V['appearance.ridgeLine'], 1.5), 0.5, 8),
+      fill: V['appearance.ridgeFill'] !== '0' },
+    // Hit Colours: which kinds of hit flash in a colour of their own (and, on Ridge Stack, the line that came in with one
+    // carries it back); the Aura's pulses have their own set.
+    hits: hitRows(V, 'appearance.hit', V['appearance.hitRidgeBeat'] === '1', rgba(V['appearance.beatFlashColor'], [255, 255, 255, 1])),
+    energyMs: clamp(num(V['analysis.energyHitMs'], 500), 100, 10000), dropMs: clamp(num(V['analysis.dropWaitMs'], 8000), 500, 60000),
+    // Music Light: the bars round the note that stands out, and rings of light running out on each bass hit.
+    light: { note: clamp(num(V['appearance.fxFollowNote'], 0), 0, 100) / 100, rings: clamp(num(V['appearance.fxBeatRings'], 0), 0, 100) / 100, ms: clamp(num(V['appearance.fxBeatRingMs'], 900), 200, 4000) },
     // Now Playing: the song's name above the bars or in the panel's padding, in its font, colours and box.
     np: (() => {
       const N = {
@@ -680,10 +705,58 @@ function barColour(L, i, n, fac, t, pk = fac) {
   }
   return c;
 }
-function flash(L, c, pulse) {
-  if (!L.beat || pulse < 0.001) return c;
-  const k = Math.min(1, pulse * L.beatIntensity * L.beatColour[3]);
-  return [c[0] + (L.beatColour[0] - c[0]) * k, c[1] + (L.beatColour[1] - c[1]) * k, c[2] + (L.beatColour[2] - c[2]) * k, c[3]];
+// Beat Flash and Hit Colours on one colour (the Table's VizFlashColor).
+function flash(L, c, S) {
+  const beat = L.beat ? S.pulse : 0, hit = L.hits.any ? S.hitPulse || 0 : 0, pulse = Math.max(beat, hit);
+  if (pulse < 0.001) return c;
+  const to = hit > 0 && S.hitKind != null ? lerp(L.beatColour, L.hits.c[S.hitKind], hit / pulse) : L.beatColour;
+  const k = Math.min(1, pulse * L.beatIntensity * to[3]);
+  return [c[0] + (to[0] - c[0]) * k, c[1] + (to[1] - c[1]) * k, c[2] + (to[2] - c[2]) * k, c[3]];
+}
+// How busy the test track is, 0..1 (the Table's Music Energy, worked out there from what starts, how often the bass hits
+// and how loud it is): it builds with the track and sinks in the gap before the drop.
+const trackEnergy = g => g.gap ? 0.55 : [0.72, 0.76, 0.84, 0.86, 0.94, 0.95, 0.9, 0.97][g.bar];
+// The track's hits this frame (S.now, their kinds), for the flashes, Ridge Stack's lines and the Aura's pulses; then the
+// flash each lights, falling as Beat Flash's does.
+function stepHits(L, S, t, bt, dt) {
+  const g = groove(bt), [, hit] = bassAt(bt, L.lane), i16 = Math.floor((g.p % BAR) / (BEAT / 4)), H = L.hits;
+  const was = S.was || { beat: g.beatIndex, hit, i16, pulse: S.pulse, bar: g.bar }, now = S.now = [];
+  S.was = { beat: g.beatIndex, hit, i16, pulse: S.pulse, bar: g.bar };
+  if (hit && (!was.hit || g.beatIndex !== was.beat)) now.push(hit === 2 ? 2 : 1);
+  if (i16 !== was.i16 && (g.leadEnv > 0.9 || g.arpEnv > 0.9 || hit)) now.push(3);
+  if (S.pulse >= 1 && was.pulse < 0.999) now.push(0);
+  // (the drop: the kick back in after the build and the gap)
+  if (g.bar === 0 && was.bar === 7 && t - (S.dropAt ?? -1e9) >= L.dropMs / 1000) { S.dropAt = t; now.push(4); }
+  S.energyAcc = (S.energyAcc || 0) + dt * trackEnergy(g) / (L.energyMs / 1000);
+  if (S.energyAcc >= 1) { S.energyAcc %= 1; now.push(5); }
+  S.hitPulse = Math.max(0, (S.hitPulse || 0) - 4.8 * dt);
+  const ridge = L.shape === 'ridge' && L.beat && H.on[0];
+  for (const k of now) {
+    if (k ? !H.on[k] : !ridge) continue;
+    // (within a tenth of a second it's the same hit, known better)
+    if (t - (S.hitAt ?? -1e9) < 0.1) { if (HIT_RANK[k] <= HIT_RANK[S.hitKind]) continue; } else { S.hitAt = t; S.hitNo = (S.hitNo || 0) + 1; }
+    S.hitKind = k; if (k) S.hitPulse = 1;
+  }
+}
+// Music Light: how the note and the rings stand now.
+function stepLight(L, S, t, bt, dt) {
+  const g = groove(bt), lead = g.leadEnv * 0.6, arp = g.arpEnv * 0.45, hz = lead > arp && lead > 0.1 ? g.leadF : arp > 0.1 ? g.arpF : g.bassF * 4;
+  const A = L.an, [fwd] = FREQ_SCALES[A.layout === 'scale' ? A.scale : 'log'] || FREQ_SCALES.log, lo = fwd(Math.max(1, A.fmin)), hi = fwd(Math.max(A.fmin + 1, A.fmax));
+  const on = L.light.note > 0 && hz >= 200 && hz <= 6000;
+  if (on) S.noteAt = Math.max(0, Math.min(1, (fwd(hz) - lo) / Math.max(1e-9, hi - lo)));
+  S.noteOn = (S.noteOn || 0) + ((on ? 1 : 0) - (S.noteOn || 0)) * (1 - Math.exp(-dt / 0.12));
+  S.rings = (S.rings || []).filter(a => t - a < L.light.ms / 1000);
+  if (g.kick && g.beatIndex !== S.ringBeat) { if (S.ringBeat != null || g.since < 0.1) S.rings = [...S.rings, t - g.since].slice(-4); S.ringBeat = g.beatIndex; }
+}
+// A bar's colour lit by them (the Table's MusicLight: it keeps its hue); x its place across the bars.
+function musicLight(L, S, c, x, t) {
+  const M = L.light; if (!(M.note > 0 || M.rings > 0)) return c;
+  const mid = Math.abs(2 * x - 1); let k = 0;
+  if (M.note > 0 && S.noteOn > 0.004) { const at = L.shape === 'mountain' ? mid : L.shape === 'mirror' ? 1 - mid : x, d = (at - S.noteAt) / 0.07; k += M.note * S.noteOn * Math.exp(-d * d); }
+  if (M.rings > 0) for (const a of S.rings || []) { const age = (t - a) / (M.ms / 1000); if (age < 0 || age >= 1) continue; const d = (mid - age * 1.15) / 0.09; k += M.rings * (1 - age) * (1 - age) * Math.exp(-d * d); }
+  if (k <= 0.001) return c;
+  k = Math.min(k, 1.5); const top = Math.max(c[0], c[1], c[2]) * 0.18 * k, m = 1 + 0.9 * k;
+  return [Math.min(255, c[0] * m + top), Math.min(255, c[1] * m + top), Math.min(255, c[2] * m + top), Math.min(1, c[3] * (1 + 0.5 * k))];
 }
 
 // The test beat (Tourne, 2026-12-09: "give a good beat to properly showcase things"): an 8-bar phrase at 128 BPM, played
@@ -775,7 +848,13 @@ function shapeLevels(L, S, t, dt, out = S.y) {
 // The classic (1.4) engine's seven bands, and its Sensitivity's gain.
 const CLASSIC_HZ = [40, 100, 250, 600, 1500, 4000, 10000], CLASSIC_ZONE = [0, 0, 1, 1, 1, 2, 2];
 const classicGain = s => { const t = s / 100; return t <= 1 ? 0.25 + t * t * 2.75 : 3 + (t - 1) * 4; };
-function stepSim(L, S, t, bt = t) {  // (bt: the track's time, at half pace for a scope)
+function stepSim(L, S, t, bt = t) {
+  const dt = S.last < 0 ? 1 / 60 : Math.min(0.1, Math.max(0, t - S.last));
+  stepBars(L, S, t, bt);
+  if (L.hits.all || L.scope.aura.mode !== 'off') stepHits(L, S, t, bt, dt);
+  if (L.light.note > 0 || L.light.rings > 0) stepLight(L, S, t, bt, dt);
+}
+function stepBars(L, S, t, bt) {  // (bt: the track's time, at half pace for a scope)
   const dt = S.last < 0 ? 1 / 60 : Math.min(0.1, Math.max(0, t - S.last)); S.last = t;
   const A = L.an, n = L.bars, g = groove(bt), kickF = 50 + 100 * Math.exp(-g.since * 30), range = Math.max(1, A.ceil - A.floor), curve = CURVES[A.curve] || CURVES.knee;
   // The track at each band, spread over as much of it as the band's measurement takes in.
@@ -1716,16 +1795,13 @@ function auraStep(L, S, t, dt, bt) {
     own: new Array(8).fill(1), timer: 0, loud: 0.5, env: 0.5, beatMs: 500, beatAt: -10, hitAt: -10, last: null, k: [1, 1, 1, 1, 1, 1] });
   if (A.flow && A.speed > 0.001) U.phase = (U.phase + dt * (A.flow === 1 ? 0.25 + 1.15 * A.speed : 0.08 + 0.45 * A.speed)) % 1;
   // (the track's hits, from where it's up to: kicks and snares as the Bass Line hears them, a note starting)
-  const g = groove(bt), [, hit] = bassAt(bt), i16 = Math.floor((g.p % BAR) / (BEAT / 4));
-  const now = { beat: g.beatIndex, hit, i16, pulse: S.pulse };
-  const was = U.last || now; U.last = now;
-  let bits = 0;
-  if (hit && (!was.hit || now.beat !== was.beat)) bits |= hit === 2 ? 2 : 1;
-  if (now.i16 !== was.i16 && (g.leadEnv > 0.9 || g.arpEnv > 0.9 || hit)) bits |= 4;
-  if (S.pulse >= 1 && was.pulse < 0.999) {
+  const g = groove(bt), kinds = (S.now || []).filter(k => {
     // (the beat: its rate kept for Paced By and Size Follows, one per 200 ms)
-    if (t - U.beatAt >= 0.2) { if (t - U.beatAt <= 1.5) U.beatMs += ((t - U.beatAt) * 1000 - U.beatMs) * 0.2; U.beatAt = t; bits |= 16; }
-  }
+    if (k) return true;
+    if (t - U.beatAt < 0.2) return false;
+    if (t - U.beatAt <= 1.5) U.beatMs += ((t - U.beatAt) * 1000 - U.beatMs) * 0.2;
+    U.beatAt = t; return true;
+  }), energy = trackEnergy(g);
   const lv = Math.max(0, Math.min(1, (S.peakDb + 36) / 36));
   U.loud += (lv - U.loud) * (1 - Math.exp(-dt / (lv > U.loud ? 0.04 : 0.25)));
   U.env += (lv - U.env) * (1 - Math.exp(-dt / (lv > U.env ? 0.06 : 0.35)));
@@ -1737,10 +1813,11 @@ function auraStep(L, S, t, dt, bt) {
       const [pt, pl, pf, ps] = A.paceBy;
       let f = 1;
       if (A.pace === 1 || A.pace === 3) f *= Math.pow(ratio, pt / 100);
-      if (A.pace >= 2) f *= 1 + (U.loud - 0.5) * pl / 100;
+      if (A.pace === 4) f *= Math.pow(4, energy - 0.5);  // (half speed when calm, twice when busy)
+      else if (A.pace >= 2) f *= 1 + (U.loud - 0.5) * pl / 100;
       travel = Math.max(A.travel * pf / 100, Math.min(A.travel * ps / 100, A.travel / Math.max(0.05, f)));
     }
-    const follow = A.mode === 'pulse' && A.follow, tau = A.smoothing * 0.5, sd = S.sd, N = sd.length;
+    const follow = A.mode === 'pulse' && A.follow, tau = A.smoothing * 0.5, sd = S.disp || S.sd, N = sd.length;
     const peakAt = x => { const c = Math.max(0, Math.min(N - 1, Math.round(x * (N - 1)))); let sq = 0, n = 0; for (let j = Math.max(0, c - 4); j <= Math.min(N - 1, c + 4); j++, n++) sq += sd[j] * sd[j]; return Math.max(0, Math.min(1, Math.sqrt(sq / Math.max(1, n)) * 2.2)); };
     for (let k = 0; k < 8; k++) {
       if (U.age[k] < 0) continue;
@@ -1754,14 +1831,20 @@ function auraStep(L, S, t, dt, bt) {
       U.age[k] += dt / (A.from === 4 && A.mode === 'pulse' ? U.own[k] * travel / A.travel : travel) * U.spd[k];
       if (U.age[k] >= 1) U.age[k] = -1;
     }
-    const wants = [16, 1, 2, 3, 4, 1 | 2 | 4 | 16, 0][A.trigger];
+    const wants = [[0], [1], [2], [1, 2], [3], [0, 1, 2, 3], [], [4], [5]][A.trigger], rank = k => k != null && A.hits.on[k] ? HIT_RANK[k] : 0;
     let send = false;
+    U.kind = U.kind || [];
     if (A.trigger === 6) { U.timer += dt; if (U.timer >= A.every) { U.timer %= A.every; send = true; } }
-    else if (bits & wants && t - U.hitAt >= 0.05) { U.hitAt = t; send = true; }
+    else for (const k of kinds) {
+      if (!wants.includes(k)) continue;
+      // (two finding the same hit: one pulse, in the more telling one's colour)
+      if (t - U.hitAt < 0.05) { if (U.slot != null && rank(k) > rank(U.kind[U.slot])) U.kind[U.slot] = k; else if (send && rank(k) > rank(U.hitKind)) U.hitKind = k; continue; }
+      U.hitAt = t; U.hitKind = k; U.slot = null; send = true;
+    }
     if (send) {
       let slot = 0;
       for (let k = 0; k < 8; k++) { if (U.age[k] < 0) { slot = k; break; } if (U.age[k] > U.age[slot]) slot = k; }
-      U.age[slot] = 0; U.spd[slot] = 1;
+      U.age[slot] = 0; U.spd[slot] = 1; U.kind[slot] = A.trigger === 6 ? null : U.hitKind; U.slot = slot;
       if (A.mode === 'pulse' && A.from === 4) {
         // From a Peak: the line's highest crest now (or its loudest swell), to the bottom of the side it falls lower on,
         // in the time the Ballistics take to fall that far.
@@ -1781,7 +1864,7 @@ function auraStep(L, S, t, dt, bt) {
   const tempoD = Math.max(0, Math.min(1, Math.log2(ratio) * 0.5 + 0.5));
   A.size.forEach(([w, which, amt], i) => {
     let kl = 1, kw = 1;
-    if (w) { const d = w === 1 ? tempoD : w === 2 ? U.env : 0.5 * (tempoD + U.env), k = Math.max(0.02, Math.min(3, 1 + (d - 0.5) * 2 * amt / 100)); if (which !== 2) kl = k; if (which !== 1) kw = k; }
+    if (w) { const d = w === 1 ? tempoD : w === 2 ? U.env : w === 4 ? energy : 0.5 * (tempoD + U.env), k = Math.max(0.02, Math.min(3, 1 + (d - 0.5) * 2 * amt / 100)); if (which !== 2) kl = k; if (which !== 1) kw = k; }
     U.k[i * 2] = kl; U.k[i * 2 + 1] = kw;
   });
 }
@@ -1812,6 +1895,9 @@ function auraFrame(L, S, wave, left, len, center, amp, k, line, edgeFade) {
   const W0 = Math.max(0.5, A.width * k), Lp = Math.max(0.02, A.length * K[0]);
   const lenMask = along => { const h = 0.5 * K[4]; return h >= 0.5 ? 1 : 1 - smooth(h - 0.04, h + 0.02, Math.abs(along - 0.5)); };
   const flash = U.age.reduce((m, a) => a >= 0 ? Math.max(m, (1 - a) * (1 - a)) : m, 0);
+  // (each pulse's colour: its kind of hit's own when it has one, else the Pulse Colour)
+  const pcs = U.age.map((a, j) => { const k = U.kind && U.kind[j], c = k != null && A.hits.on[k] ? A.hits.c[k] : A.pulseC; return [c[0] / 255, c[1] / 255, c[2] / 255, c[3]]; });
+  const newest = U.age.reduce((b, a, j) => a >= 0 && (b < 0 || a < U.age[b]) ? j : b, -1), plain = [...PC, A.pulseC[3]];
   // (what depends only on where along the sweep: worked out once per column)
   const cols = new Map();
   const column = along => {
@@ -1824,9 +1910,9 @@ function auraFrame(L, S, wave, left, len, center, amp, k, line, edgeFade) {
     let wSq = 0, wSum = 0;
     for (let j = -4; j <= 4; j++) { const fk = j * 0.25, wt = Math.exp(-fk * fk * 2.2), wv = waveAt(along + fk * blurW); wSq += wv * wv * wt; wSum += wt; }
     const wRms = Math.sqrt(wSq / wSum);
-    let e = 0;
-    if (mode === 2 && !A.shape) for (let j = 0; j < 8; j++) if (U.age[j] >= 0) { const u = Math.max(0, 1 - pulseAt(A, U, j, along, Lp) / (Lp * 0.5)); e = Math.max(e, u * u * (3 - 2 * u)); }
-    c = { lineAt, rs: 1 / Math.sqrt(1 + slope * slope), xTaper, wRms, e };
+    let e = 0, pc = plain;
+    if (mode === 2 && !A.shape) for (let j = 0; j < 8; j++) if (U.age[j] >= 0) { const u = Math.max(0, 1 - pulseAt(A, U, j, along, Lp) / (Lp * 0.5)), v = u * u * (3 - 2 * u); if (v > e) { e = v; pc = pcs[j]; } }
+    c = { lineAt, rs: 1 / Math.sqrt(1 + slope * slope), xTaper, wRms, e, pc };
     cols.set(key, c);
     return c;
   };
@@ -1836,7 +1922,7 @@ function auraFrame(L, S, wave, left, len, center, amp, k, line, edgeFade) {
     const c = column(along), across = (y - center - c.lineAt) * c.rs;
     if (mode > 1) {
       const aa = Math.abs(across);
-      let cov = 0, W = W0;
+      let cov = 0, W = W0, pc = mode === 2 ? c.pc : mode === 3 && newest >= 0 ? pcs[newest] : plain;
       if (mode === 2) { if (A.shape || c.e <= 0.001) return null; W *= K[1]; cov = Math.max(0, Math.min(1, 0.5 + 0.5 * W * c.e - aa + 0.5)); }
       else if (mode === 3) {
         W *= K[5];
@@ -1844,11 +1930,11 @@ function auraFrame(L, S, wave, left, len, center, amp, k, line, edgeFade) {
         cov = inside * (0.28 + 0.3 * flash) + inside * Math.max(0, Math.min(1, aa - (hw - 1.25) + 0.5)) * 0.72;
       } else {
         const half = Math.max(0.5, W * 0.125), reach = spread * K[5];
-        for (let j = 0; j < 8; j++) { const t = U.age[j]; if (t < 0) continue; cov = Math.max(cov, Math.max(0, Math.min(1, half - Math.abs(aa - (1 + t * reach)) + 0.5)) * Math.pow(1 - t, 1.5)); }
+        for (let j = 0; j < 8; j++) { const t = U.age[j]; if (t < 0) continue; const ring = Math.max(0, Math.min(1, half - Math.abs(aa - (1 + t * reach)) + 0.5)) * Math.pow(1 - t, 1.5); if (ring > cov) { cov = ring; pc = pcs[j]; } }
       }
       if (mode > 2) cov *= lenMask(along);
-      const a = Math.max(0, Math.min(1, op * A.pulseC[3] * cov * c.xTaper));
-      return a > 0.002 ? [PC[0], PC[1], PC[2], a] : null;
+      const a = Math.max(0, Math.min(1, op * pc[3] * cov * c.xTaper));
+      return a > 0.002 ? [pc[0], pc[1], pc[2], a] : null;
     }
     const sx = Math.max(-0.05, Math.min(1.05, along)), cx = (sx - 0.5) * 2, xEnv = Math.max(0, Math.min(1, 1 - cx * cx * 0.55));
     const sigmaY = Math.max(1.5, spread * 0.3) * (0.75 + 0.6 * Math.min(1, c.wRms * 1.6)) * K[5];
@@ -1872,10 +1958,11 @@ function auraFrame(L, S, wave, left, len, center, amp, k, line, edgeFade) {
     if (mode !== 2 || !A.shape || op <= 0.001) return 0;
     const R0 = W0 * 0.5, Rx = (A.shape === 3 ? Math.max(R0, A.length * 0.5 * len) : R0) * K[2], R = R0 * K[3], L2 = 2 * Rx / Math.max(len, 1);
     let h = 0;
-    for (let j = 0; j < 8; j++) { if (U.age[j] < 0) continue; const dp = pulseAt(A, U, j, along, L2) * len; if (dp >= Rx) continue; const q = dp / Rx; h = Math.max(h, A.shape === 1 ? R : R * Math.sqrt(Math.max(0, 1 - q * q))); }
+    for (let j = 0; j < 8; j++) { if (U.age[j] < 0) continue; const dp = pulseAt(A, U, j, along, L2) * len; if (dp >= Rx) continue; const q = dp / Rx, v = A.shape === 1 ? R : R * Math.sqrt(Math.max(0, 1 - q * q)); if (v > h) { h = v; split = pcs[j]; } }
     return h;
   };
-  return { at, splitAt, mode, over: rgb => blendRGB(rgb, PC, A.blend) };
+  let split = plain;  // (the colour of the pulse last found there)
+  return { at, splitAt, mode, splitC: () => split, over: rgb => blendRGB(rgb, split, A.blend) };
 }
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // The aura drawn behind the line: shaded at the card's own pixels into a small picture, laid over the card.
@@ -1924,7 +2011,9 @@ function drawScope(ctx, L, S, t, left, top, w, h, k, under = ctx) {
     const tot = z[0] + z[1] + z[2];
     col = tot > 0.001 ? [(255 * z[0] + 120 * z[1] + 90 * z[2]) / tot, (90 * z[0] + 220 * z[1] + 180 * z[2]) / tot, (60 * z[0] + 90 * z[1] + 255 * z[2]) / tot, col[3]] : [120, 220, 90, col[3]];
   }
-  col = flash(L, col, S.pulse); col2 = flash(L, col2, S.pulse);
+  col = flash(L, col, S); col2 = flash(L, col2, S);
+  // (Line Shape: the eased wave drawn as it is, or as Zigzag's teeth)
+  const D = S.disp = P.zig ? zigzag(S.sd, P.zig, t) : S.sd, D2 = P.zig ? zigzag(S.sd2, P.zig, t) : S.sd2;
   const xy = P.mode === 'xy', amp = h * 0.5, lw = P.lineW > 0 ? Math.max(0.5, P.lineW * k) : Math.max(1, L.barW * k * 0.5);
   const atA = P.anchor === 'top' ? 0.25 : P.anchor === 'middle' ? 0.5 : 0.75, center = top + h * atA;
   // The scope's area: the band the line sweeps, or Stereo XY's square in the middle of the block.
@@ -1942,7 +2031,7 @@ function drawScope(ctx, L, S, t, left, top, w, h, k, under = ctx) {
   const fadeAt = x => { if (edge <= 0) return 1; const sp = (x - left) / Math.max(1, w), e = Math.max(0, Math.min(1, Math.min(sp, 1 - sp) / edge)); return e * e * (3 - 2 * e); };
   const pt = (arr, i) => xy ? [(area[0] + area[2]) / 2 + S.sd2[i] * R, (area[1] + area[3]) / 2 - S.sd[i] * R] : [left + w * i / (N - 1), center - arr[i] * amp];
   // The Aura (Time only: Stereo XY's figure has no ends), behind the line and outside its glow and bloom.
-  const AUR = P.aura, AU = AUR.mode !== 'off' && !xy && AUR.opacity > 0 ? (auraStep(L, S, t, dt, t * SCOPE_PACE), auraFrame(L, S, S.sd, left, w, center, amp, k, col, edge)) : null;
+  const AUR = P.aura, AU = AUR.mode !== 'off' && !xy && AUR.opacity > 0 ? (auraStep(L, S, t, dt, t * SCOPE_PACE), auraFrame(L, S, D, left, w, center, amp, k, col, edge)) : null;
   if (AU && AU.mode !== 2 || AU && !AUR.shape) drawAura(under, AU, Math.max(0, left - w * 0.15), Math.max(0, center - amp - 3 * Math.max(3, AUR.spread * k) - AUR.width * k), left + w * 1.15, center + amp + 3 * Math.max(3, AUR.spread * k) + AUR.width * k);
   const stroke = (arr, c, main) => {
     for (let i = 1; i < N; i++) {
@@ -1952,7 +2041,7 @@ function drawScope(ctx, L, S, t, left, top, w, h, k, under = ctx) {
         const ha = AU.splitAt((i - 1) / (N - 1)), hb = AU.splitAt(i / (N - 1));
         const C = cc.slice(0, 3).map(v => v / 255);
         if (ha > 0 || hb > 0) {
-          const over = AUR.onTop ? AU.over(C) : AUR.pulseC.slice(0, 3).map(v => v / 255), m = AUR.pulseC[3];
+          const pc = AU.splitC(), over = AUR.onTop ? AU.over(C) : pc, m = pc[3];
           const sc = [255 * (C[0] + (over[0] - C[0]) * m), 255 * (C[1] + (over[1] - C[1]) * m), 255 * (C[2] + (over[2] - C[2]) * m), cc[3]];
           const fa = fadeAt((a[0] + b2[0]) / 2);
           for (const sg of [-1, 1]) capsule(ctx, a[0], a[1] + sg * ha, b2[0], b2[1] + sg * hb, lw, [sc[0], sc[1], sc[2], sc[3] * fa], L.fx, L.fx.lineW * k);
@@ -1967,8 +2056,20 @@ function drawScope(ctx, L, S, t, left, top, w, h, k, under = ctx) {
       capsule(ctx, a[0], a[1], b2[0], b2[1], lw, [cc[0], cc[1], cc[2], cc[3] * fadeAt((a[0] + b2[0]) / 2)], L.fx, L.fx.lineW * k);
     }
   };
-  stroke(S.sd, col, true);
-  if (!xy && P.chans === 'both') stroke(S.sd2, col2);
+  stroke(D, col, true);
+  if (!xy && P.chans === 'both') stroke(D2, col2);
+}
+// Zigzag, as the Table's ZigzagTrace: teeth of equal width in groups with a flat rest between, each as tall as the wave is
+// there, every tip on a point of the trace; Run Speed 100 is the line's whole length a second.
+function zigzag(w, Z, t) {
+  const n = w.length, out = new Float32Array(n), quarter = Math.max(1, Math.round(n / Math.max(2, Math.min(n / 4, Z.teeth)) / 4)), tw = quarter * 4;
+  const period = Z.group * tw + Math.round(tw * Z.gap / 100), shift = ((Math.floor(-t * Z.run / 100 * n) % period) + period) % period;
+  for (let base = -shift - period; base < n; base += period) for (let g = 0; g < Z.group; g++) {
+    const at = base + g * tw; if (at + tw <= 0 || at >= n) continue;
+    let h = 0; for (let i = Math.max(0, at); i < Math.min(n, at + tw); i++) h = Math.max(h, Math.abs(w[i]));
+    for (let i = Math.max(0, at); i < Math.min(n, at + tw); i++) { const u = (i - at) / quarter; out[i] = h * (u <= 1 ? u : u <= 3 ? 2 - u : u - 4); }
+  }
+  return out;
 }
 
 // ---- The styles' shapes, as Tourne'Table draws them (LinePrim, BloomPrim, GonioPrim, SpecPrim, VuPrim, SparkPrim) ----
@@ -1997,6 +2098,58 @@ function drawLine(ctx, L, S, colAt, x0, base, k, kh) {
     }
   }
 }
+// Ridge Stack (the Table's StepRidge and RidgeShade): every Row Time the bars' levels become a line, the quiet floor cut
+// away, what's left sharpened and drawn in at both ends; the newest stands in front at the base, each older one further
+// back: higher up, lower and fainter, and each hides what lies behind and under it. Drawn in the block's own frame, its
+// base at the bottom.
+const ridgeHeight = (v, R, u) => {
+  v = Math.pow(Math.max(0, Math.min(1, (v - R.cut) / Math.max(0.05, 1 - R.cut))), Math.max(0.2, R.sharp));
+  if (R.taper > 0) { const e = Math.max(0, Math.min(1, Math.min(u, 1 - u) / R.taper)); v *= e * e * (3 - 2 * e); }
+  return v;
+};
+function ridgeRow(L, S) {
+  const n = L.bars, row = new Float32Array(n); let top = 0;
+  for (let i = 0; i < n; i++) { row[i] = ridgeHeight(S.y[i], L.ridge, n > 1 ? i / (n - 1) : 0.5); top = Math.max(top, row[i]); }
+  const hit = S.hitNo !== S.rowHit && S.hitKind != null && L.hits.on[S.hitKind] && (S.hitKind || L.beat) ? S.hitKind : null; S.rowHit = S.hitNo;
+  return { v: row, top, hit };
+}
+function drawRidge(ctx, L, S, t, w, h, k) {
+  const R = L.ridge, n = L.bars; if (n < 2) return;
+  // (the lines shown: Rows, or fewer where they'd run together into a block)
+  const rows = Math.max(2, Math.min(127, Math.floor(Math.min(R.rows, L.maxSize * (1 - R.height * R.back) / (R.line + 2))))), every = R.ms / 1000;
+  if (!S.ridge) {  // (a card starts with its stack already standing: the track before now, a line at a time)
+    const P = makeSim(L), list = [];
+    for (let q = rows + 24; q > 0; q--) { stepSim(L, P, t - q * every); if (q <= rows) list.unshift(ridgeRow(L, P)); }
+    S.ridge = { list, part: 0, at: t };
+  }
+  const Q = S.ridge; Q.part += Math.min(0.25, Math.max(0, t - Q.at)) / every; Q.at = t;
+  for (let add = Math.min(8, Math.floor(Q.part)); add > 0; add--) Q.list.unshift(ridgeRow(L, S));
+  Q.part %= 1; Q.list.length = Math.min(Q.list.length, rows + 1);
+  const stands = Q.list.reduce((m, r) => Math.max(m, r.top), 0), alive = Math.min(1, stands * 12); if (alive <= 0.004) return;
+  const mixes = ['gradient', 'tourne', 'dynamic_album', 'heat', 'rainbow', 'reactive_gradient', 'acrylic'].includes(L.mode) || L.light.note > 0 || L.light.rings > 0;
+  const step = w / (n - 1), stops = Math.min(n, 48);
+  const colour = (x, v) => {
+    let c = L.mode === 'rainbow' ? hsv(((t * L.rainbowSpeed) % 360 + x * 360) % 360, 0.85, 1, L.c1[3]) : ['gradient', 'tourne', 'dynamic_album', 'heat'].includes(L.mode) ? lerp(L.g1, L.g2, x) : L.c1;
+    c = musicLight(L, S, c, x, t);
+    return L.mode === 'reactive_gradient' ? lerp(L.g1, L.g2, v) : L.mode === 'acrylic' ? [c[0], c[1], c[2], Math.min(180, 180 * v + 40) / 255] : c;
+  };
+  ctx.lineWidth = Math.max(0.5, R.line * k); ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+  for (let q = Math.min(rows, Q.list.length) - 1; q >= 0; q--) {
+    const row = Q.list[q], z = Math.min(1, (q + Q.part) / rows), zz = Math.pow(z, 0.75);
+    const at = h - zz * h * (1 - R.height * R.back), high = h * R.height * (1 + (R.back - 1) * z);
+    const path = () => {  // (each step eased level to level, flat at both, as the shader's smooth step draws it)
+      ctx.beginPath(); ctx.moveTo(0, at - row.v[0] * high);
+      for (let i = 1; i < n; i++) { const y0 = at - row.v[i - 1] * high, y1 = at - row.v[i] * high, x0 = (i - 1) * step; ctx.bezierCurveTo(x0 + step / 3, y0, x0 + step * 2 / 3, y1, x0 + step, y1); }
+    };
+    if (R.fill) { path(); ctx.lineTo(w, h + 2); ctx.lineTo(0, h + 2); ctx.closePath(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = '#000'; ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
+    // (a line that came in with a hit that has a colour carries it back through the stack)
+    const to = row.hit != null ? L.hits.c[row.hit] : null, m = to ? Math.min(1, L.beatIntensity * to[3]) : 0;
+    const fade = 0.85 * (1 - zz * R.fade) * (q + 1 === rows ? 1 - Q.part : 1) * alive, ink = c => css(to ? [c[0] + (to[0] - c[0]) * m, c[1] + (to[1] - c[1]) * m, c[2] + (to[2] - c[2]) * m, c[3]] : c, fade);
+    if (mixes) { const g = ctx.createLinearGradient(0, 0, w, 0); for (let j = 0; j < stops; j++) { const x = j / (stops - 1); g.addColorStop(x, ink(colour(x, row.v[Math.round(x * (n - 1))]))); } ctx.strokeStyle = g; }
+    else ctx.strokeStyle = ink(L.c1);
+    path(); ctx.stroke();
+  }
+}
 // Polar Bloom: Radial's bars joined into one filled flower, a wedge per bar from the middle to its tip and the next one's,
 // filled 20% at the middle to 75% at the tips, its outer edge drawn solid (Bar Width x 0.35, at least 1 px).
 function drawBloom(ctx, L, S, colAt, cx, cy, r0, k, kh) {
@@ -2021,7 +2174,7 @@ function lineColour(L, S, t) {
     const tot = z[0] + z[1] + z[2];
     col = tot > 0.001 ? [(255 * z[0] + 120 * z[1] + 90 * z[2]) / tot, (90 * z[0] + 220 * z[1] + 180 * z[2]) / tot, (60 * z[0] + 90 * z[1] + 255 * z[2]) / tot, col[3]] : [120, 220, 90, col[3]];
   }
-  return flash(L, col, S.pulse);
+  return flash(L, col, S);
 }
 // The test track's own stereo sound since the last frame (the one the oscilloscope plays, at full speed here), at the
 // style's Input Gain; the track is set about 20 dB under full scale, as music sits on a VU meter.
@@ -2083,7 +2236,7 @@ function drawVu(ctx, L, S, card, t, x0, y0, k) {
       const t0 = j / 16, t1 = (j + 1) / 16, hot = (t0 + t1) / 2 > zero, ra = R * 0.9;
       line(pvx + Math.sin(ang(t0)) * ra, pvy - Math.cos(ang(t0)) * ra, pvx + Math.sin(ang(t1)) * ra, pvy - Math.cos(ang(t1)) * ra, (hot ? lw * 1.8 : lw) * 2, hot ? red : ink);
     }
-    const a = ang(V.pos[m]), col = flash(L, L.c1, S.pulse);
+    const a = ang(V.pos[m]), col = flash(L, L.c1, S);
     line(pvx + Math.sin(a) * R * 0.12, pvy - Math.cos(a) * R * 0.12, pvx + Math.sin(a) * R * 1.02, pvy - Math.cos(a) * R * 1.02, Math.max(0.8, h * 0.012) * 2, [col[0], col[1], col[2], 1]);
     const pr = h * 0.05; ctx.fillStyle = 'rgb(64,64,69)'; ctx.beginPath(); ctx.arc(pvx, pvy, pr, 0, 7); ctx.fill();
     const lr = h * 0.045; ctx.fillStyle = css([255, 46, 31, 0.18 + 0.82 * V.led[m]]); ctx.beginPath(); ctx.arc(ox + w - h * 0.12, y0 + h * 0.12, lr, 0, 7); ctx.fill();
@@ -2378,7 +2531,7 @@ function draw(card, t) {
   // Bars: the shapes the Table draws as plain bars (the Shape only changes their levels), with their modifiers and
   // afterimage. Dots and LED Meter turn with them too.
   const isBars = ['stereo', 'mountain', 'mirror', 'wave', 'breathe', 'particles'].includes(shape);
-  const turned = L.vertical && (isBars || shape === 'dots' || shape === 'led');
+  const turned = L.vertical && (isBars || ['dots', 'led', 'line', 'ridge', 'oscilloscope', 'stereo_field'].includes(shape));
   // Reflection: only under bars standing on the bottom, across, as the Table's VizReflectionActive has it.
   const refl = L.reflect > 0 && !L.vertical && A === 'bottom' && (isBars || ['dots', 'led', 'line'].includes(shape));
   // A Bass Line below or above the bars gets its own height and gap in the fit, at the same scale as the bars.
@@ -2438,7 +2591,7 @@ function draw(card, t) {
       ctx.fillStyle = css(G.borderC); ctx.fill(ring, 'evenodd');
     }
   }
-  const colAt = (i, fac) => flash(L, barColour(L, i, n, fac, t, S.pk[i]), S.pulse), colOf = i => colAt(i, S.y[i]);
+  const colAt = (i, fac) => flash(L, musicLight(L, S, barColour(L, i, n, fac, t, S.pk[i]), n > 1 ? i / (n - 1) : 0, t), S), colOf = i => colAt(i, S.y[i]);
   const sizeOf = i => (L.idle + S.y[i] * Math.max(0, L.maxSize - L.idle)) * kh;
   // Where the lane goes: below or above the bars (in the room kept for it), along their bottom, or over all of them.
   const lane = () => {
@@ -2453,7 +2606,8 @@ function draw(card, t) {
   if (scene) ctx = scene;
   if (BL && BL.behind) lane();  // Layer: Behind the bars
   const lit = (F.glow > 0 || F.shadow > 0) && !['line', 'bloom', 'goniometer', 'terminal', 'spectrogram', 'vu'].includes(shape);
-  const TR = L.trails, shapes = lit || refl || TR.s > 0 ? layerOf(card, 1, cv, dpr) : null;
+  // (Ridge Stack's lines clear what's behind them, so they have a layer of their own)
+  const TR = L.trails, shapes = lit || refl || TR.s > 0 || shape === 'ridge' ? layerOf(card, 1, cv, dpr) : null;
   const under = ctx;
   if (shapes) ctx = shapes;
   // (a bar's rect with its Outline)
@@ -2467,20 +2621,28 @@ function draw(card, t) {
     // LED Meter: segments half a bar wide; lit ones in the bar colour, the rest at 10%.
     // Solid mode uses the meter's own green, amber and red.
     frame();
-    const segH = Math.max(2, Math.round(L.barW * 0.5)), step = segH + 1.5, segs = Math.max(1, Math.floor((L.maxSize + step - segH) / step));
+    const segH = Math.max(2, Math.round(L.barW * 0.5)), step = segH + 2, segs = Math.max(1, Math.floor((L.maxSize + step - segH) / step)), len = v => L.idle + Math.max(0, v) * Math.max(0, L.maxSize - L.idle);
     for (let i = 0; i < n; i++) {
-      const on1 = S.y[i] * L.maxSize / step, hold = L.peak ? Math.min(segs - 1, Math.floor(S.pk[i] * L.maxSize / step)) : -1;
+      const on1 = len(S.y[i]) / step, hold = L.peak && len(S.pk[i]) > 0.5 ? Math.min(segs - 1, Math.floor(len(S.pk[i]) / step)) : -1;
       for (let sg = 0; sg < segs; sg++) {
         const tt = (sg + 0.5) / segs, on = sg + 0.5 <= on1 || sg === hold;
-        const c = L.mode === 'solid' ? (tt >= 0.85 ? [255, 59, 48, 1] : tt >= 0.6 ? [255, 176, 0, 1] : [56, 227, 107, 1]) : colOf(i);
-        bar(xAt(i), mh - (sg * step + segH) * k, bw, segH * k, 0, [c[0], c[1], c[2], c[3] * (on ? 1 : 0.1)]);
+        const c = L.mode === 'solid' ? flash(L, tt >= 0.85 ? [255, 59, 48, 1] : tt >= 0.6 ? [255, 176, 0, 1] : [56, 227, 107, 1], S) : colOf(i);
+        bar(xAt(i), A === 'top' ? sg * step * k : mh - (sg * step + segH) * k, bw, segH * k, L.radii.map(v => v * k), [c[0], c[1], c[2], c[3] * (on ? 1 : 0.1)]);
       }
     }
     ctx.restore();
+  } else if (shape === 'oscilloscope' && turned) {
+    // (Vertical: the line runs down the block, its rest line in the middle)
+    frame(); main.save(); if (ctx !== main) main.transform(0, 1, -1, 0, bx + mh, by);
+    drawScope(ctx, L, S, t, 0, 0, fullW * k, mh, k, main); main.restore(); ctx.restore();
   } else if (shape === 'oscilloscope') {
     drawScope(ctx, L, S, t, left, base - mh, fullW * k, mh, k, main);
   } else if (shape === 'line') {
-    drawLine(ctx, L, S, colAt, left, base, k, kh);
+    frame(); if (A === 'top') { ctx.translate(0, mh); ctx.scale(1, -1); }
+    drawLine(ctx, L, S, colAt, 0, mh, k, kh); ctx.restore();
+  } else if (shape === 'ridge') {
+    frame(); if (A === 'top') { ctx.translate(0, mh); ctx.scale(1, -1); }
+    drawRidge(ctx, L, S, t, fullW * k, mh, k); ctx.restore();
   } else if (shape === 'bloom') {
     drawBloom(ctx, L, S, colAt, bx + blkW / 2, by + blkH / 2, L.maxSize * 0.15 * k, k, kh);
   } else if (shape === 'goniometer') {
@@ -2518,7 +2680,9 @@ function draw(card, t) {
   } else if (shape === 'stereo_field') {
     // Stereo Field: the left channel up from the centre line, the right down, half a pixel either side of it (the test
     // track's two channels carry the same music).
-    for (let i = 0; i < n; i++) { const h = sizeOf(i) / 2; if (h < 0.25) continue; bar(left + xAt(i), base - mh / 2 - 0.5 - h, bw, h, L.radii.map(v => v * k), colOf(i)); bar(left + xAt(i), base - mh / 2 + 0.5, bw, h, L.radii.map(v => v * k), colOf(i)); }
+    frame();
+    for (let i = 0; i < n; i++) { const h = sizeOf(i) / 2; if (h < 0.25) continue; bar(xAt(i), mh / 2 - 0.5 - h, bw, h, L.radii.map(v => v * k), colOf(i)); bar(xAt(i), mh / 2 + 0.5, bw, h, L.radii.map(v => v * k), colOf(i)); }
+    ctx.restore();
   } else {
     // Bars, as the Table's BarPrim lays them: Idle Size plus the level times the rest, at the Vertical Anchor. Then the
     // modifiers: Hollow (only a band inside the edge), Dashed (dashes and gaps from the anchor out, still as the bar
