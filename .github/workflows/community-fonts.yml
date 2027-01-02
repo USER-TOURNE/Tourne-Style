@@ -1,0 +1,86 @@
+# The fonts the site shows shared styles in: reads a "Font: ..." issue (a zip with a font and its licence), answers with
+# whether its licence lets a site carry it, and puts it in docs/fonts when a maintainer labels the issue "approved". One that
+# only a file beside it vouches for also needs "font-licence-ok", which an edit of the issue takes off again. The issue text
+# and the zip are only ever read by fonts.py, never put into a shell command, and nothing in the zip is run.
+name: Community fonts
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+  push:
+    branches: [main]
+    paths: ["docs/fonts/**", "community/tools/*fonts.py"]
+  pull_request:
+    paths: ["docs/fonts/**", "community/tools/*fonts.py"]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: community-styles
+  cancel-in-progress: false
+
+jobs:
+  read-issue:
+    if: github.event_name == 'issues' && github.event.action != 'labeled' && startsWith(github.event.issue.title, 'Font:')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the font and its licence
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 community/tools/fonts.py issue "$RUNNER_TEMP/result.json"
+      - name: Answer
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const r = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/result.json', 'utf8'));
+            const issue_number = context.issue.number;
+            await github.rest.issues.createComment({ ...context.repo, issue_number, body: r.comment });
+            // (an edit after a maintainer marked its font as fine: it's looked at again)
+            if (context.payload.action === 'edited') await github.rest.issues.removeLabel({ ...context.repo, issue_number, name: 'font-licence-ok' }).catch(() => {});
+            try {
+              await github.rest.issues.addLabels({ ...context.repo, issue_number, labels: ['community-font', r.ok ? 'checks-passed' : 'needs-changes'] });
+              await github.rest.issues.removeLabel({ ...context.repo, issue_number, name: r.ok ? 'needs-changes' : 'checks-passed' });
+            } catch (e) { core.info('label: ' + e.message); }
+
+  add-font:
+    if: >-
+      github.event_name == 'issues' && github.event.action == 'labeled' &&
+      github.event.label.name == 'approved' && startsWith(github.event.issue.title, 'Font:')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check it again and put it on the site
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 community/tools/fonts.py add "$RUNNER_TEMP/result.json"
+      - name: Commit
+        run: |
+          git config user.name "tourne-community-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/fonts
+          if git diff --cached --quiet; then echo "nothing to add"; exit 0; fi
+          git commit -m "Fonts: add one from #${{ github.event.issue.number }}"
+          git push
+      - name: Answer and close
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const r = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/result.json', 'utf8'));
+            const issue_number = context.issue.number;
+            await github.rest.issues.createComment({ ...context.repo, issue_number, body: r.comment });
+            if (r.ok) await github.rest.issues.update({ ...context.repo, issue_number, state: 'closed' });
+
+  check:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check every font and its licence
+        run: python3 community/tools/fonts.py check
+      - name: Check the checker
+        run: python3 community/tools/test_fonts.py

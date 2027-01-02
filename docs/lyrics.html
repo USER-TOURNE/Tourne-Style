@@ -61,9 +61,12 @@
   <div class="grid" id="grid"></div>
   <p class="note">Each preview is drawn the way Tourne'Table draws it on a desktop: the line before leaving, the playing line coming in word by word or letter by letter and being sung, the next one waiting, with the animation's own colours. A share made with the <a href="https://github.com/USER-TOURNE/Tourne-Style/tree/main/windhawk-mods/tourne-table">Tourne'Table 2.5.9 beta</a> or newer carries its sharer's Lyrics look (colours, font, size, glow, outline, shadow, panel, lines before and after), so its card shows what they see; older ones show the Table's default look. Taking one never changes your own look unless you pick Take its look too. Everything is drawn to the same scale as on screen, only smaller: a move of 16 px next to a 34 px line looks as big here as it does on a desktop. Made-up lines only, sung at a steady pace; a steady beat stands in for the music. A preview moves while you point at it (on a touch screen, tap it); tick Animate all at once to move every preview, or Animate cards on the row to move the row in the middle of the view as you scroll. Your choice is remembered on this browser.</p>
 </main>
-<footer><span class="blk">&#9635;</span> Part of <a id="repo" href="#">Tourne'Style</a>. Animations are shared by their authors under CC BY-NC-SA 4.0; the bot keeps only the keys Tourne'Table reads and CSS without a way online. <a href="https://discord.gg/5JsHEMBxvY">Discord</a> Type: <a href="fonts/OFL.txt">Departure Mono</a> by Helena Zhang (SIL OFL 1.1).</footer>
+<footer><span class="blk">&#9635;</span> Part of <a id="repo" href="#">Tourne'Style</a>. Animations are shared by their authors under CC BY-NC-SA 4.0; the bot keeps only the keys Tourne'Table reads and CSS without a way online. <a href="https://discord.gg/5JsHEMBxvY">Discord</a> Type: <a href="fonts/OFL.txt">Departure Mono</a> by Helena Zhang (SIL OFL 1.1).<span id="fonts"></span></footer>
 <div class="toast" id="toast">Copied.</div>
+<script src="fonts/list.js"></script>
+<script src="style-fonts.js"></script>
 <script>
+StyleFonts.credits(document.getElementById('fonts'));
 pixelWord(document.getElementById('word'), 'LYRICS');
 const REPO = 'USER-TOURNE/Tourne-Style';
 // (?embed=table: inside Tourne'Table's Style Editor, its Lyrics tab, which shows this page's cards; &mine: the
@@ -288,6 +291,7 @@ const fillOf = (c, alpha) => `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.mi
 function prepare(a) {
   const L = { ...LOOK, ...a.look };
   const fontName = String(L.font || LOOK.font).replace(/["\\]/g, '');
+  StyleFonts.want(fontName);  // (the style's own font, when this page can bring it)
   return {
     L, size: Math.max(6, +L.size || 34), font: `"${fontName}", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif`,
     sung: rgbaOf(L.color, LOOK.color), wait: rgbaCss(a.base) || rgbaOf(L.colorWaiting, LOOK.colorWaiting), other: rgbaOf(L.colorOther, LOOK.colorOther),
@@ -483,8 +487,8 @@ function webDoc(c, k) {
   const ln = (t, cls, sz, col) => `<div class="ln ${cls}" style="font-size:${sz}px;color:${cssC(col)}">${t}</div>`;
   const prev = c.prevText ? `<div class="ln leaving" style="font-size:${size}px;color:${cssC(P.sung)};animation:ttLeave ${Math.round(P.n('out.ms', 320))}ms ease-out forwards">${esc(c.prevText)}</div>` : '';
   const zoom = ((c.stage.clientWidth || 300) / viewWidth(c)).toFixed(4);
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;width:100%;height:100%;pointer-events:none;user-select:none}
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src ${StyleFonts.origin}">
+<style>${StyleFonts.css(L.font || LOOK.font)}html,body{margin:0;padding:0;background:transparent;overflow:hidden;width:100%;height:100%;pointer-events:none;user-select:none}
 html{zoom:${zoom}}#box{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;font-family:${font};text-align:${L.align}}
 .ln{white-space:pre;line-height:1.55;padding:0 8px;overflow:visible}.cur{position:relative}.u{display:inline-block;white-space:pre}
 .leaving{position:absolute;left:0;right:0;top:0}@keyframes ttLeave{from{opacity:1}to{opacity:0}}
@@ -551,6 +555,11 @@ function card(entry, text) {
   } else if (entry.usedIn && entry.usedIn.length) {
     const n = add('div', 'about'); n.append('Used in full style' + (entry.usedIn.length > 1 ? 's ' : ' '));
     entry.usedIn.forEach((st, k) => { if (k) n.append(', '); const ln = document.createElement('a'); ln.href = './#' + st.file; ln.textContent = st.name; n.appendChild(ln); });
+  }
+  {  // (its font: which, and what it's drawn in here when that isn't it)
+    const own = a.look.font, note = StyleFonts.note(own || LOOK.font, 'Drawn');
+    if (own || note) { const n = add('div', 'about', note ? note + '.' : 'Font: ' + own + '.');
+      n.dataset.tip = own ? 'The font its sharer has the lyrics in. Your Tourne\'Table uses it if it\'s installed on your PC.' : 'This share names no font, so it\'s shown in the Table\'s usual one.'; }
   }
   add('pre', 'file', text);
   const actions = add('div', 'actions');
@@ -680,6 +689,8 @@ async function load() {
   });
   const moving = animateChoice(cards, grid, EMBED ? 'hover' : '');
   addEventListener('resize', () => cards.forEach(c => c.stillDrawn = false));
+  // (a font in: its cards are measured and drawn again)
+  StyleFonts.ready = () => { const now = performance.now(); cards.forEach(c => { c.vw = 0; c.stillDrawn = false; if (c.a.web) step(c, now); }); };
   const seen = new Set();
   const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
   const start = performance.now();

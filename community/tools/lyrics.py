@@ -11,6 +11,7 @@ anything that reaches online (url(), @import, expression(), javascript:) never c
 licence doesn't allow it here) is refused.
 """
 import json, os, re, sys
+import fonts
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMMUNITY = os.path.dirname(HERE)
@@ -228,6 +229,11 @@ def issue_text():
     return issue, title, issue["user"]["login"], text, about
 
 
+def look_fonts(text):
+    """[(key, value)] of the fonts its sharer's look names."""
+    return [(k, v) for k, v in re.findall(r"(?im)^\s*(look\.\w*font)\s*=\s*(.+?)\s*$", text)]
+
+
 def cmd_issue(out):
     issue, title, login, text, about = issue_text()
     result = {"ok": False}
@@ -245,6 +251,9 @@ def cmd_issue(out):
             msg = [f"Thanks, @{login}! **{title or 'Untitled'}** reads fine" + (" (a web animation: its CSS runs in the Table's web engine)." if "engine = web" in c else ".")]
             if notes:
                 msg.append("\nLeft out:\n" + "\n".join(f"- {n}" for n in notes[:20]))
+            said = fonts.report(look_fonts(c), issue.get("body"), {l["name"] for l in issue.get("labels", [])})
+            if said:
+                msg.append("\n" + said.lstrip("\n"))
             msg.append("\nTry it now: copy the text below, then **Community > Take the one I copied there** in the Animation editor.\n\n```\n" + c + "```")
             msg.append("\nA maintainer adds it to the gallery's Lyrics page with the `approved` label. An `about: one line` line in this issue becomes its description.")
             result["comment"] = "\n".join(msg)
@@ -271,9 +280,12 @@ def cmd_add(out):
     open(os.path.join(LYRICS, file), "w", encoding="utf-8", newline="\n").write(c)
     with open(INDEX, "a", encoding="utf-8", newline="\n") as f:
         f.write(f"{file}|{name.replace('|', '/')}|{login}|{about or 'Shared in #' + str(issue['number'])}\n")
+    got, _ = fonts.from_issue(issue.get("body"), {v.lower() for _, v in look_fonts(c)})
+    taken = fonts.take(got, {l["name"] for l in issue.get("labels", [])}, issue["number"], login)
+    came = f" Its font {', '.join(fonts.plain(t, 64) for t in taken)} came in too." if taken else ""
     repo = os.environ.get("GITHUB_REPOSITORY", "USER-TOURNE/Tourne-Style")
     json.dump({"ok": True, "file": file,
-               "comment": f"Added as [`{file}`](https://github.com/{repo}/blob/main/community/lyrics/{file}). It's on the gallery's Lyrics page now. Thank you!"},
+               "comment": f"Added as [`{file}`](https://github.com/{repo}/blob/main/community/lyrics/{file}). It's on the gallery's Lyrics page now.{came} Thank you!"},
               open(out, "w", encoding="utf-8"))
     return 0
 

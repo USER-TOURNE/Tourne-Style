@@ -19,6 +19,7 @@ even if pasted in; what stays on a PC ("pc": devices, folders, files, tokens, ha
 never writes any of those from a style, so the person's own keys and paths keep working with the new look.
 """
 import base64, json, os, re, sys
+import fonts
 import tt2
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -408,6 +409,9 @@ def cmd_issue(out):
                            "They're kept; an older Tourne'Table applies the rest and skips those.")
             if notes:
                 msg.append("\nLeft out:\n" + "\n".join(f"- {n}" for n in notes[:20]))
+            said = fonts.report(c["values"], issue.get("body"), {l["name"] for l in issue.get("labels", [])})
+            if said:
+                msg.append("\n" + said.lstrip("\n"))
             msg.append("\nTry it now: copy this code and press **Paste code** in the Style Editor.\n\n```\n"
                        + code_of(text_of(c)) + "\n```")
             msg.append("\nA maintainer adds it to the community list with the `approved` label. A screenshot helps people "
@@ -416,6 +420,13 @@ def cmd_issue(out):
     json.dump(result, open(out, "w", encoding="utf-8"))
     print(result["comment"])
     return 0
+
+
+def add_fonts(values, issue):
+    """The fonts a style names that came with it and pass, put on the site; a sentence for the answer."""
+    got, _ = fonts.from_issue(issue.get("body"), {n.lower() for n in fonts.named_in(values)})
+    taken = fonts.take(got, {l["name"] for l in issue.get("labels", [])}, issue["number"], issue["user"]["login"])
+    return f" Its font{'s' if len(taken) > 1 else ''} {', '.join(fonts.plain(t, 64) for t in taken)} came in too, so the preview shows it as you have it." if taken else ""
 
 
 def cmd_add(out):
@@ -438,9 +449,10 @@ def cmd_add(out):
     open(os.path.join(SETUPS, file), "w", encoding="utf-8", newline="\n").write(text_of(c))
     write_index_line(file, c["name"], c["author"], about or f"Shared in #{issue['number']}")
     cmd_gallery()
+    came = add_fonts(c["values"], issue)
     json.dump({"ok": True, "file": file, "name": c["name"],
                "comment": f"Added as [`{file}`](https://github.com/{os.environ.get('GITHUB_REPOSITORY', 'USER-TOURNE/Tourne-Style')}"
-                          f"/blob/main/community/setups/{file}). It's in everyone's **Community** list now. Thank you!"},
+                          f"/blob/main/community/setups/{file}). It's in everyone's **Community** list now.{came} Thank you!"},
               open(out, "w", encoding="utf-8"))
     return 0
 

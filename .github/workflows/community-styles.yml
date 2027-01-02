@@ -37,6 +37,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Read the style in the issue
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 community/tools/community.py issue "$RUNNER_TEMP/result.json"
       - name: Answer
         uses: actions/github-script@v7
@@ -46,6 +48,8 @@ jobs:
             const r = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/result.json', 'utf8'));
             const issue_number = context.issue.number;
             await github.rest.issues.createComment({ ...context.repo, issue_number, body: r.comment });
+            // (an edit after a maintainer marked its font as fine: it's looked at again)
+            if (context.payload.action === 'edited') await github.rest.issues.removeLabel({ ...context.repo, issue_number, name: 'font-licence-ok' }).catch(() => {});
             try {
               await github.rest.issues.addLabels({ ...context.repo, issue_number, labels: ['community-style'] });
             } catch (e) { core.info('label: ' + e.message); }
@@ -63,13 +67,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Add the style
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 community/tools/community.py add "$RUNNER_TEMP/result.json"
       - name: Commit
         id: commit
         run: |
           git config user.name "tourne-community-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add community
+          git add community docs/fonts
           if git diff --cached --quiet; then echo "nothing to add"; exit 0; fi
           echo "before=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           git commit -m "Community: add a style from #${{ github.event.issue.number }}"
