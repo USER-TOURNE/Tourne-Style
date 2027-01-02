@@ -310,7 +310,9 @@ const EQ_PRESETS = { bass: [2, 0.6, 0.4], rock: [1.3, 1.5, 1.2], pop: [0.8, 1.2,
 function analysisOf(V, pick, num, clamp, floor, ceil) {
   const A = {
     engine: pick('engine', 'analysis.engine') === 'classic' ? 'classic' : 'precision',
-    layout: pick('bandLayout', 'analysis.bandLayout') || 'scale', fraction: Math.max(1, parseInt(V['analysis.octaveFraction'] || '6', 10) || 6),
+    // (the quick menu's pick holds both: "iec:3" is IEC at a third of an octave)
+    layout: String(pick('bandLayout', 'analysis.bandLayout') || 'scale').split(':')[0],
+    fraction: ((f, q) => [1, 3, 6, 12, 24].includes(q) ? q : f)(Math.max(1, parseInt(V['analysis.octaveFraction'] || '6', 10) || 6), parseInt(String(V['quick.bandLayout'] || '').split(':')[1], 10)),
     fmin: clamp(num(V['analysis.minFrequency'], 20), 10, 1000), fmax: clamp(num(V['analysis.maxFrequency'], 20000), 1000, 24000), a4: clamp(num(V['analysis.tuningA4'], 440), 400, 480),
     scale: V['appearance.freqScale'] || 'log', weighting: pick('weighting', 'analysis.weighting') || 'z', tilt: num(V['analysis.tilt'], 1.5),
     detector: V['analysis.detector'] || 'rms', ref: V['analysis.levelReference'] || 'third_octave', window: V['analysis.window'] || 'hann',
@@ -389,6 +391,64 @@ function mediaOf(V, pick, num, clamp) {
   };
 }
 
+// ---- Colours that are yours: the Windows accent, the song's cover, the Tourne theme ----
+// The accent this browser says you have (CSS AccentColor, where it tells), else Windows' default blue.
+let accentSeen = null;
+function accentColour() {
+  if (accentSeen) return accentSeen;
+  let c = null;
+  try {
+    if (window.CSS && CSS.supports('color', 'AccentColor')) { const e = document.createElement('i'); e.style.color = 'AccentColor'; document.body.appendChild(e); c = rgba(getComputedStyle(e).color, null); e.remove(); }
+  } catch {}
+  const plain = [0, 120, 212, 1];
+  // (a browser that keeps yours to itself answers with its own blue, #0075FF)
+  const yours = c && [plain, [0, 117, 255]].every(p => p.slice(0, 3).some((v, i) => v !== c[i]));
+  accentSeen = yours ? [c[0], c[1], c[2], 1] : plain;
+  accentSeen.yours = !!yours;
+  return accentSeen;
+}
+// The test song's cover, and the two colours the Table would take from it: the one that fills it most, then the next
+// that stands apart.
+const COVER = [[229, 116, 116, 1], [79, 143, 106, 1]];
+let coverCanvas = null;
+function coverArt() {
+  if (coverCanvas) return coverCanvas;
+  const c = coverCanvas = document.createElement('canvas'), x = (c.width = c.height = 120, c.getContext('2d'));
+  x.fillStyle = css(COVER[0]); x.fillRect(0, 0, 120, 120);
+  x.fillStyle = '#a95d5d'; x.beginPath(); x.arc(82, 42, 22, 0, 7); x.fill();
+  x.fillStyle = css(COVER[1]); x.beginPath(); x.moveTo(0, 84); x.lineTo(34, 62); x.lineTo(62, 88); x.lineTo(92, 70); x.lineTo(120, 92); x.lineTo(120, 120); x.lineTo(0, 120); x.fill();
+  x.fillStyle = '#152025'; for (let i = 0; i < 12; i++) { const h = 6 + 16 * Math.abs(Math.sin(i * 1.7)); x.fillRect(8 + i * 9, 112 - h, 5, h); }
+  return c;
+}
+// Follow the Theme, as the Table's VizThemeRoleOf and VizSettingString have it: each colour setting shows its role's
+// colour with its own opacity (an empty one stays empty, a quick menu or Style Editor pick keeps its own). The roles here
+// are the Tourne theme's.
+const THEME = { on: false, roles: { ground: '121C21', raised: '1E2E36', line: '10171D', edge: '4F8F6A', text: '66EA97', accent: '15FFA2', muted: '64AA89', dim: '5D8D6F', warn: 'FF8F8F', bad: 'A95D5D', accent2: 'E57474', good: '15FFA2' } };
+const THEME_ROLE = (() => {
+  const a = 'appearance.', by = {
+    accent: [a + 'color', a + 'gradientColor1', a + 'oscilloscopeAuraColor1', 'terminal.lowColor', 'bassLine.bodyColor', 'frame.tintColor', 'frame.glowColor', 'progress.color', 'lyrics.popColor', 'lyrics.glowColor', 'lyrics.bloomColor', 'lyrics.fillTint', 'media_controls.cardAccentColor'],
+    accent2: [a + 'gradientColor2', a + 'oscilloscopeAuraColor2', a + 'oscilloscopeSecondColor', a + 'changeTrailsColor', a + 'peakHoldColor', a + 'hitEnergyColor', a + 'oscilloscopeAuraHitBeatColor', a + 'oscilloscopeAuraHitEnergyColor', 'terminal.highColor', 'bassLine.kickColor', 'frame.bassColor', 'frame.highlightColor', 'lyrics.highlightColor'],
+    good: [a + 'oscilloscopeAuraPulseColor', a + 'beatFlashColor', 'bassLine.snareColor', 'frame.beatColor', 'lyrics.beatFlashColor'],
+    bad: [a + 'hitKickColor', a + 'oscilloscopeAuraHitKickColor'], warn: [a + 'hitSnareColor', a + 'oscilloscopeAuraHitSnareColor'],
+    muted: [a + 'hitStartColor', a + 'oscilloscopeAuraHitStartColor', a + 'nowPlayingArtistColor', 'lyrics.colorWaiting', 'lyrics.reflectColor'],
+    text: [a + 'hitDropColor', a + 'oscilloscopeAuraHitDropColor', 'terminal.labelColor', a + 'nowPlayingColor', 'lyrics.color', 'media_controls.iconColor'],
+    edge: [a + 'fxOutlineColor', 'frame.lineColor', a + 'nowPlayingBgBorderColor', a + 'peakFreqBgBorderColor', 'lyrics.borderColor', 'background.borderColor', 'media_controls.plateBorderColor', 'media_controls.cardBorderColor'],
+    ground: [a + 'fxShadowColor', 'lyrics.shadowColor', 'lyrics.outlineColor', 'lyrics.backgroundColor', 'background.color', 'media_controls.cardBackground'],
+    raised: [a + 'nowPlayingBgColor', a + 'peakFreqBgColor', 'media_controls.plateColor'], dim: ['terminal.dimColor', 'lyrics.colorOther'], line: ['progress.trackColor'],
+  }, out = {};
+  for (const r of Object.keys(by)) for (const k of by[r]) out[k] = r;
+  return out;
+})();
+const themeColour = (role, alpha) => { const n = parseInt(THEME.roles[role], 16); return [n >> 16, n >> 8 & 255, n & 255, alpha]; };
+const themeOver = E => new Proxy(E, { get(o, k) {
+  const v = o[k], role = typeof k === 'string' ? THEME_ROLE[k] : null, c = role && v ? rgba(v, null) : null;
+  if (!c) return v;
+  const to = themeColour(role, c[3]);
+  // (Hit Colours stand apart from the bars' accent and the beat's: in a theme where one doesn't, its own)
+  if (/^appearance\.(hit|oscilloscopeAuraHit)/.test(k) && ['accent', 'good'].some(b => themeColour(b, 1).slice(0, 3).reduce((s, q, i) => s + Math.abs(q - to[i]), 0) < 48)) return v;
+  return `#${Math.round(c[3] * 255).toString(16).padStart(2, '0')}${THEME.roles[role]}`;
+} });
+
 // Everything the preview needs from a style, with Tourne'Table's own defaults.
 function look(s) {
   const V = s.values, q = k => V['quick.' + k], num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
@@ -399,8 +459,14 @@ function look(s) {
   let c1 = rgba(pick('color', 'appearance.color'), [255, 255, 255, 1]);
   let g1 = rgba(pick('grad1', 'appearance.gradientColor1'), [30, 215, 96, 1]);
   let g2 = rgba(pick('grad2', 'appearance.gradientColor2'), [0, 180, 255, 1]);
-  if (mode === 'tourne') { g1 = [95, 153, 147, 1]; g2 = [229, 116, 116, 1]; }     // the Tourne palette's ends
-  if (mode === 'accent') c1 = [0, 120, 212, c1[3]];                                // Windows' default accent
+  const own = { c1, g1, g2 };  // (the style's own, before Colour Mode: the media card's mini visualizer takes these)
+  // As the Table's VizResolveColors: Tourne its own two colours, the first see-through (kept with Follow the Theme on);
+  // the Windows accent and the cover's colours solid, whatever Color's opacity; Album Art one flat colour, the cover's
+  // main one, and Dynamic Album from it to the cover's second.
+  if (mode === 'tourne') { g1 = [76, 227, 141, 89 / 255]; g2 = [169, 93, 93, 1]; }
+  else if (mode === 'accent') c1 = THEME.on ? themeColour('accent', 1) : accentColour();
+  else if (mode === 'album_art') c1 = COVER[0];
+  else if (mode === 'dynamic_album') { c1 = g1 = COVER[0]; g2 = COVER[1]; }
   // (Custom's attack and release are read whatever the preset; they change nothing unless it's Custom)
   const preset = pick('ballistics', 'analysis.ballistics') || 'snappy', custom = { a: clamp(num(V['analysis.attackMs'], 10), 1, 500), db: clamp(num(V['analysis.releaseDbPerSecond'], 20), 1, 200) };
   const b = preset === 'custom' ? custom : BALLISTICS[preset] || BALLISTICS.snappy;
@@ -408,12 +474,12 @@ function look(s) {
   const an = analysisOf(V, pick, num, clamp, floor, ceil);
   const panelOn = V['background.enabled'] === '1';
   return {
-    shape: pick('shape', 'appearance.shape') || 'stereo', mode, c1, g1, g2,
+    shape: pick('shape', 'appearance.shape') || 'stereo', mode, c1, g1, g2, own,
     // (the bars: Bar Count, or with the IEC and Musical layouts one per band across Min to Max Frequency)
     bars: an.count, an,
     barW: Math.max(1, num(pick('barWidth', 'appearance.barWidth'), 6)),
     gap: Math.max(0, num(pick('barGap', 'appearance.barGap'), 4)),
-    maxSize: Math.max(8, num(pick('barMaxSize', 'appearance.barMaxSize'), 140)),
+    maxSize: Math.max(2, num(pick('barMaxSize', 'appearance.barMaxSize'), 140)),
     idle: Math.max(0, num(V['appearance.barIdleSize'], 4)),
     // (the corners top left, top right, bottom right, bottom left; one number is all four)
     radii: (() => { const r = String(pick('barRadius', 'appearance.barCornerRadius') ?? '3').split(/[\s,]+/).filter(Boolean).map(x => Math.max(0, num(x, 0)));
@@ -487,7 +553,7 @@ function look(s) {
       damping: Math.max(0, Math.min(100, num(V['appearance.oscilloscopeDamping'], 0))), lineW: num(V['appearance.oscilloscopeLineWidth'], 0),
       edgeFade: Math.max(0, Math.min(100, num(V['appearance.oscilloscopeEdgeFade'], 0))), focusHz: num(V['bass.scopeFocusHz'], 0),
       multiband: V['appearance.oscilloscopeMultibandEnabled'] === '1', anchor: V['appearance.verticalAnchor'] || 'bottom',
-      fps: num(V['performance.targetFps'], 60) || 60,
+      fps: num(pick('targetFps', 'performance.targetFps'), 60) || 60,
       // When Paused: the test track never pauses, so the line keeps its full opacity in a card.
       paused: [V['appearance.oscilloscopePausedOpacity'], V['appearance.oscilloscopePausedFadeMs'], V['appearance.oscilloscopeIdleDelaySec']],
       // The Aura (2.5.21): a cloud behind the line, or (2.5.22) Line Pulse, Neon Tube and Echo Lines sent on each hit.
@@ -543,9 +609,10 @@ function look(s) {
       return N;
     })(),
     // The Readout: the loudest pitch (or the loudness) in a corner of the bars, in Now Playing's font and colour.
-    pf: { on: pick('readout', 'appearance.peakFreqEnabled') === '1', h: V['appearance.peakFreqAlignH'] || 'right', v: V['appearance.peakFreqAlignV'] || 'top',
+    // (the quick menu's pick is what it shows, or off)
+    pf: { on: q('readout') ? q('readout') !== 'off' : V['appearance.peakFreqEnabled'] === '1', h: V['appearance.peakFreqAlignH'] || 'right', v: V['appearance.peakFreqAlignV'] || 'top',
       dx: num(V['appearance.peakFreqOffsetX'], 0), dy: num(V['appearance.peakFreqOffsetY'], 0), box: textBox(V, 'appearance.peakFreqBg', num),
-      shows: V['analysis.readout'] || 'frequency', reset: V['analysis.loudnessResetOnTrack'] },
+      shows: (q('readout') !== 'off' && q('readout')) || V['analysis.readout'] || 'frequency', reset: V['analysis.loudnessResetOnTrack'] },
     // Track Progress: a thin bar near the visualizer (on the bars; attached to Tourne's bar it's not by the visualizer).
     progress: { on: pick('progress', 'progress.enabled') === '1', place: V['progress.placement'] || 'below', h: Math.max(0.5, num(V['progress.height'], 2)),
       gap: num(V['progress.gap'], 6), colour: rgba(V['progress.color'], [255, 255, 255, 1]), track: rgba(V['progress.trackColor'], [255, 255, 255, 0x40 / 255]),
@@ -596,20 +663,19 @@ function glassBar(ctx, wall, dpr, G, x, y, w, h, r, c) {
 }
 
 function swatchesOf(L) {
-  return (L.mode === 'solid' || L.mode === 'accent' || L.mode === 'acrylic' ? [L.c1] : [L.g1, L.g2]).map(c => css(c));
+  return (['solid', 'accent', 'acrylic', 'album_art'].includes(L.mode) ? [L.c1] : L.mode === 'rainbow' ? [0, 1, 2, 3, 4, 5].map(i => hsv(i * 60, 0.85, 1, 1)) : [L.g1, L.g2]).map(c => css(c));
 }
 
 // A colour per bar, the way Tourne'Table's StyleBarColor does it: fac is the bar's level (0..1).
 function barColour(L, i, n, fac, t, pk = fac) {
-  const x = n > 1 ? i / (n - 1) : 0;
+  const x = n > 1 ? i / (n - 1) : 0, round = L.shape === 'radial' || L.shape === 'bloom';
   let c = L.c1;
   switch (L.mode) {
     case 'gradient': case 'tourne': c = lerp(L.g1, L.g2, x); break;
     case 'reactive_gradient': c = lerp(L.g1, L.g2, fac); break;
-    case 'dynamic_album': c = lerp(L.g1, L.g2, Math.min(1, x * 0.6 + fac * 0.4)); break;
-    case 'album': case 'album_art': c = lerp(L.g1, L.g2, x); break;
+    case 'dynamic_album': if (!round) c = lerp(L.g1, L.g2, Math.min(1, x * 0.6 + fac * 0.4)); break;
     case 'heat': { const h = Math.max(0, Math.min(1, 1 - Math.max(0, pk - fac) / Math.max(0.02, L.heatCooling))); c = lerp(L.g1, L.g2, h * h * (3 - 2 * h)); break; }
-    case 'rainbow': c = hsv(((t * L.rainbowSpeed) % 360 + x * 360) % 360, 0.85, 1, L.c1[3]); break;
+    case 'rainbow': c = hsv(((t * L.rainbowSpeed) % 360 + (round ? i / Math.max(1, n) : x) * 360) % 360, 0.85, 1, L.c1[3]); break;
     case 'acrylic': c = [L.c1[0], L.c1[1], L.c1[2], Math.min(180, 180 * fac) / 255]; break;
   }
   return c;
@@ -1449,11 +1515,14 @@ if (HOST) {
   HOST.postMessage('cursors');
 }
 // A Glass Frame card: its state, and the pointer and window dragging over it.
-function frameCard(c, E) {
+function frameState(c, E) {
   c.F = frameLook(E);
   c.Lf = { ...c.L, bars: c.F.columns };
   Object.assign(c, { sim: makeSim(c.Lf), lv: new Float32Array(c.F.columns), mid: new Float32Array(c.F.columns), avg: 0, pk: 0, bass: 0, pulse: 0,
     ft: -1, necks: [], win: [0, 0, 0, 0], mouse: [0, 0], hover: false, dragging: null });
+}
+function frameCard(c, E) {
+  frameState(c, E);
   const cv = c.cv;
   cv.classList.add('framestage');
   const at = e => { const r = cv.getBoundingClientRect(), [vx, vy, vw] = c.view || frameView(c.F, r.width / r.height), s = r.width / vw;
@@ -2118,7 +2187,7 @@ function drawReadout(ctx, L, S, k, blk, pfH) {
   S.lufs = S.lufs || [-20, -20, -20];
   const m = S.peakDb - 9; S.lufs[0] += (m - S.lufs[0]) * 0.2; S.lufs[1] += (m - S.lufs[1]) * 0.03; S.lufs[2] += (m - S.lufs[2]) * 0.004;
   const lufs = `M ${S.lufs[0].toFixed(1)} S ${S.lufs[1].toFixed(1)} I ${S.lufs[2].toFixed(1)} LUFS`;
-  const text = PF.shows === 'frequency' ? freq : PF.shows === 'both' ? freq + ' ' + lufs : PF.shows === 'loudness_full' ? lufs + ` TP ${(S.peakDb + 1).toFixed(1)} dBTP` : lufs;
+  const text = PF.shows === 'frequency' ? freq : PF.shows === 'both' ? freq + ' ' + lufs : PF.shows === 'loudness_full' ? lufs + `  TP ${(S.peakDb + 1).toFixed(1)} dBTP  PLR ${(S.peakDb + 1 - S.lufs[2]).toFixed(1)}  r +0.92` : lufs;
   ctx.save(); ctx.font = fontOf(NP.size * k, NP.font); ctx.textBaseline = 'top';
   const tw = ctx.measureText(text).width, h = pfH * k, wide = PF.shows !== 'frequency', w = wide ? Math.max(tw, blk[2] - blk[0]) : Math.min(Math.max(tw, 1), 120 * k, blk[2] - blk[0]);
   let x = PF.h === 'left' ? blk[0] : PF.h === 'center' ? (blk[0] + blk[2] - w) / 2 : blk[2] - w;
@@ -2282,6 +2351,8 @@ function notShown(X, used, L, s) {
 // What in a card stands in for something of yours, said plainly.
 function standIns(L, s) {
   const out = [];
+  if (L.mode === 'accent' && !accentColour().yours) out.push('Windows\' default blue for your accent colour');
+  if (L.mode === 'album_art' || L.mode === 'dynamic_album') out.push('the test song\'s cover for the colours of yours');
   if (L.bg.on && L.bg.blur > 0 || L.glass) out.push('plain dark behind the glass and blur, in place of your wallpaper');
   return out;
 }
@@ -2585,8 +2656,9 @@ function card(entry, text) {
   // in the preview yet, and the card says so, so a setting new to Tourne'Table shows there until the page draws it)
   const used = new Set();
   const EU = new Proxy(X.E, { get(o, k) { if (typeof k === 'string') used.add(k.replace(/^quick\./, '')); return o[k]; } });
-  const L = look({ ...s, values: EU });
-  L.needs = X.needs;
+  // (made again when the page follows the theme, or stops)
+  const build = () => { const E = THEME.on ? themeOver(EU) : EU, L = look({ ...s, values: E }); L.needs = X.needs; return { L, E }; };
+  const { L, E: EL } = build();
   const el = document.createElement('article'); el.className = 'card';
   el.dataset.search = `${entry.name} ${entry.author} ${entry.about} ${L.shape}`.toLowerCase();
   const head = document.createElement('div'); head.className = 'head';
@@ -2614,7 +2686,9 @@ function card(entry, text) {
     tags.appendChild(sp);
   });
   const sw = add('div', 'swatches');
-  swatchesOf(L).forEach(c => { const i = document.createElement('i'); i.style.background = c; sw.appendChild(i); });
+  const swatches = L => { sw.textContent = ''; swatchesOf(L).forEach(c => { const i = document.createElement('i'); i.style.background = c; sw.appendChild(i); }); };
+  swatches(L);
+  sw.dataset.tip = 'The bars\' colours in this style.\nWith Follow the Theme on in your Tourne\'Table, every colour is your theme\'s instead. Tick Follow the Theme above the cards to see that.';
   changes(body, s, X);
   const undrawnEl = add('div', 'changes undrawn');
   allSettings(body, X);
@@ -2651,8 +2725,9 @@ function card(entry, text) {
   el.id = entry.file;
   el.appendChild(body);
   const c = { el, cv, L };
-  if (L.shape === 'glass') frameCard(c, EU);
-  else frameLook(EU);  // (a Glass Frame's rows in a style of another shape: read, they change nothing there)
+  if (L.shape === 'glass') frameCard(c, EL);
+  else frameLook(EL);  // (a Glass Frame's rows in a style of another shape: read, they change nothing there)
+  c.remake = () => { const b = build(); for (const k of ['sim', 'trail', 'trailAt', 'sparks', 'spec', 'tg', 'gh', 'vu']) c[k] = null; c.L = b.L; if (c.F) frameState(c, b.E); swatches(b.L); c.drawn = false; };
   // (what it sets that the preview can't show, and what stands in for your own things)
   const gaps = notShown(X, used, L, s), undrawnText = gaps.line;
   if (undrawnText) { undrawnEl.textContent = undrawnText; undrawnEl.dataset.tip = gaps.tip; } else undrawnEl.remove();
@@ -2671,6 +2746,7 @@ function card(entry, text) {
         : X.unknown.length || X.strange.length ? '' : 'Works with Tourne\'Table 2.1.1 or newer, in Windhawk or Tourne Desktop (nothing in it is newer).',
       ...(s.build ? ['Made with ' + s.build + '.'] : []),
       (body.querySelector('.changes') || {}).textContent || '', undrawnText,
+      'With Follow the Theme on in your Tourne\'Table, your theme\'s colours show in place of these.',
       entry.pick === 'setupmine' ? 'Try: click it to put it back here, placements and quick choices included; your setup now is backed up first, then it asks Keep or No.'
         : SETUPS ? 'Try: click it to try it here; your setup now is backed up first, then it asks Keep or No.'
         : 'Try: click it to try it here; it plays at once and asks Keep or No.'].filter(Boolean);
@@ -2687,6 +2763,18 @@ function card(entry, text) {
   return el;
 }
 
+// Follow the Theme, over the cards: each drawn in the Tourne theme's colours, as the Table draws any style with its own
+// row on. Beside the Animate boxes (so not in the Style Editor, which has none), remembered on this browser.
+function followTheme() {
+  const bar = document.querySelector('.animate'), KEY = 'tt-follow-theme';
+  if (!bar) return;
+  const l = document.createElement('label'), i = document.createElement('input');
+  i.type = 'checkbox'; l.append(i, document.createTextNode('Follow the Theme')); bar.appendChild(l);
+  l.dataset.tip = 'Shows every style as Tourne\'Table draws it with Follow the Theme on (Interaction): the theme\'s colours in place of the style\'s own. Here it is the Tourne theme; on your PC it is yours. The Tourne colour mode and album colours stay as they are. Remembered on this browser.';
+  const set = on => { THEME.on = on; cards.forEach(c => c.remake()); };
+  i.addEventListener('change', () => { set(i.checked); try { i.checked ? localStorage.setItem(KEY, '1') : localStorage.removeItem(KEY); } catch {} });
+  try { if (localStorage.getItem(KEY) === '1') { i.checked = true; set(true); } } catch {}
+}
 function setState(count, state) { document.getElementById('count').textContent = count; document.getElementById('state').textContent = state; }
 
 async function load() {
@@ -2749,6 +2837,7 @@ async function load() {
   document.documentElement.addEventListener('pointerleave', () => cards.forEach(o => o.over = false));
   addEventListener('blur', () => { if (EMBED) cards.forEach(o => o.over = false); });
   const moving = animateChoice(cards, grid, EMBED ? 'hover' : '');  // (Tourne, 2026-12-09: in the Style Editor only the one pointed at moves)
+  followTheme();
   // (a still card is drawn once, at a moment with something on it, and again after the page changes size)
   addEventListener('resize', () => cards.forEach(c => c.drawn = false));
   const frame = ts => {
