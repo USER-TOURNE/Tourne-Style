@@ -282,7 +282,9 @@ def cmd_check():
         if not s:
             print(f"{r['file']}: not a Tourne'Table setup"); bad += 1; continue
         c, notes = clean(s, keys, quick)
-        problems = [n for n in notes if "stays on each PC" not in n]
+        # (rows a newer settings list keeps on each PC, or calls a place: a style shared before that still holds them, and
+        # the Table leaves them out as it's tried)
+        problems = [n for n in notes if "stays on each PC" not in n and "is where a piece sits" not in n]
         if notes:
             print(f"{r['file']}: " + "; ".join(n.replace("`", "") for n in notes))
         if problems:

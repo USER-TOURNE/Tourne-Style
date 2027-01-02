@@ -121,6 +121,10 @@
      "Particles (bars plus sparks on each beat)"
     ],
     [
+     "ridge",
+     "Ridge Stack (the last seconds as lines stacked into the distance)"
+    ],
+    [
      "glass",
      "Glass Frame (a liquid glass loop round the screen's edges, see Glass Frame)"
     ]
@@ -131,6 +135,166 @@
    "since": "2.1.1",
    "earlier": [],
    "tip": "The kind of picture the visualizer draws. Changes the whole visualizer.\nStereo: bars growing up from a line.\nMountain: the bars joined into one filled ridge.\nMirror: bars growing both ways from a centre line.\nWave: a smooth curve through the bar tops.\nBreathe: one soft shape that swells with the level.\nDots: a dot at each bar's top instead of a bar.\nRadial: bars around a circle.\nOscilloscope: the sound's actual waveform as a line, like a lab scope.\nGoniometer: a stereo cloud showing how wide the mix is.\nTerminal: the spectrum drawn in text characters.\nLED Meter: segmented bars, green, amber, red.\nLine Spectrum: a filled curve with a glowing edge.\nPolar Bloom: Radial drawn as one filled flower.\nSpectrogram: a scrolling colour history of the spectrum.\nVU Needles: two analog meters, left and right.\nStereo Field: left channel above the line, right below.\nParticles: bars plus sparks that fly off on each beat.\nTry: Oscilloscope for a thin glowing wave, Stereo for classic bars, Particles for a lively beat-driven look."
+  },
+  {
+   "key": "appearance.ridgeRows",
+   "group": "Appearance",
+   "section": "Ridge Stack",
+   "name": "Rows",
+   "kind": "number",
+   "default": "51",
+   "text": true,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How many lines stand one behind the other in Ridge Stack: how far back in time the picture reaches (Rows times Row Time).\nMin 2, max 127, recommended 51.\nHigher: a deeper, denser stack that remembers longer.\nLower: fewer, clearer lines.\nA short bar draws fewer, so the lines never run together.\nWorks when: Shape is Ridge Stack.\nTry: 51."
+  },
+  {
+   "key": "appearance.ridgeRowMs",
+   "group": "Appearance",
+   "section": "Ridge Stack",
+   "name": "Row Time (ms)",
+   "kind": "number",
+   "default": "33",
+   "text": true,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How often a new line joins the front of the stack, in milliseconds.\nMin 10, max 500, recommended 33.\nHigher: the stack drifts back slowly and holds more seconds.\nLower: it races away.\nWorks when: Shape is Ridge Stack.\nTry: 33 for lively, 80 for calm."
+  },
+  {
+   "key": "appearance.ridgeHeight",
+   "group": "Appearance",
+   "section": "Ridge Stack",
+   "name": "Peak Height (%)",
+   "kind": "number",
+   "default": "62",
+   "text": true,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How tall a full peak stands in the front line, as a share of Bar Max Size. The rest of the height is the stack's depth.\nMin 5, max 100, recommended 62.\nHigher: taller peaks, a flatter stack behind.\nLower: low hills, more room between the lines.\nWorks when: Shape is Ridge Stack.\nTry: 62."
+  },
+  {
+   "key": "appearance.ridgePeakCut",
+   "group": "Appearance",
+   "section": "Ridge Stack",
+   "name": "Quiet Cut (%)",
+   "kind": "number",
+   "default": "60",
+   "text": true,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Where a level starts to rise out of the line: anything quieter than this lies flat.\nMin 0, max 95, recommended 60.\nHigher: only the loudest peaks stand up, the rest is calm line.\nLower: the whole spectrum shows; 0 is every level.\nWorks when: Shape is Ridge Stack.\nTry: 60, or 35 for quiet music."
+  },
+  {
+   "key": "appearance.ridgeSharp",
+   "group": "Appearance",
+   "section": "Ridge Stack",
+   "name": "Peak Sharpness",
+   "kind": "number",
+   "default": "2",
+   "text": true,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How pointed the peaks are above the Quiet Cut.\nMin 0.5, max 8, recommended 2.\nHigher: thin, sharp peaks standing alone.\nLower: round, full hills; 1 follows the level as it is.\nWorks when: Shape is Ridge Stack.\nTry: 2."
+  },
+  {
+   "key": "appearance.ridgeFade",
+   "group": "Appearance",
+   "section": "Ridge Stack",
+   "name": "Fade to the Back (%)",
+   "kind": "number",
+   "default": "75",
+   "text": true,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How much the lines fade out toward the back.\nMin 0, max 100, recommended 75.\nHigher: the back melts away; 100 ends in nothing.\nLower: every line stays as strong as the front one.\nWorks when: Shape is Ridge Stack.\nTry: 75."
+  },
+  {
+   "key": "appearance.ridgeTaper",
+   "group": "Appearance",
+   "section": "Ridge Stack",
+   "name": "Edge Taper (%)",
+   "kind": "number",
+   "default": "22",
+   "text": true,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How far in from each end the peaks are drawn down to the line, so they stand in the middle of the picture.\nMin 0, max 50, recommended 22.\nHigher: peaks only near the middle.\nLower: peaks right up to the ends; 0 leaves them alone.\nWorks when: Shape is Ridge Stack.\nTry: 22, or 0 to see the bass at full height."
+  },
+  {
+   "key": "appearance.ridgeBack",
+   "group": "Appearance",
+   "section": "Ridge Stack",
+   "name": "Back Size (%)",
+   "kind": "number",
+   "default": "39",
+   "text": true,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How tall the peaks are in the very back line, against the front one.\nMin 0, max 100, recommended 39.\nHigher: the back stays as big as the front, like a flat wall.\nLower: peaks shrink into the distance.\nWorks when: Shape is Ridge Stack.\nTry: 39."
+  },
+  {
+   "key": "appearance.ridgeLine",
+   "group": "Appearance",
+   "section": "Ridge Stack",
+   "name": "Line Thickness (px)",
+   "kind": "number",
+   "default": "1.5",
+   "text": true,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Each line's thickness, in pixels at 100 % scale.\nMin 0.5, max 8, recommended 1.5.\nHigher: bold lines; a full stack can fill in.\nLower: fine lines.\nWorks when: Shape is Ridge Stack.\nTry: 1.5."
+  },
+  {
+   "key": "appearance.ridgeFill",
+   "group": "Appearance",
+   "section": "Ridge Stack",
+   "name": "Lines Hide What Is Behind",
+   "kind": "switch",
+   "default": "1",
+   "text": false,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Whether a line hides the ones behind it.\nOn: each hill covers what lies behind, so the stack reads as depth. The background still shows between the lines.\nOff: every line shows through every other, like glass threads.\nWorks when: Shape is Ridge Stack, Direct3D 11 renderer.\nTry: On."
   },
   {
    "key": "appearance.reflection",
@@ -211,6 +375,54 @@
    "since": "2.1.1",
    "earlier": [],
    "tip": "How far the bloom light spreads. Only matters with Bloom above 0.\nTry: 4 for a close shine, 24 for a wide wash."
+  },
+  {
+   "key": "appearance.fxFollowNote",
+   "group": "Appearance",
+   "section": "Music Light",
+   "name": "Follow the Loudest Note (%)",
+   "kind": "number",
+   "default": "0",
+   "text": true,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The bars round the note that stands out most (200 Hz to 6 kHz) light up, and the light follows it up and down the scale. With Glow or Bloom on, the glow follows too. Listens to the mix only while it's on.\nMin 0, max 100, recommended 50.\nHigher: a strong moving spotlight.\nLower: a hint of light; 0 turns it off.\nWorks when: the Direct3D 11 renderer draws bars.\nTry: 50, with Glow at 30."
+  },
+  {
+   "key": "appearance.fxBeatRings",
+   "group": "Appearance",
+   "section": "Music Light",
+   "name": "Beat Rings (%)",
+   "kind": "number",
+   "default": "0",
+   "text": true,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "On each bass hit a ring of light runs from the middle of the bars out to both ends, fading as it goes. Up to four run at once.\nMin 0, max 100, recommended 60.\nHigher: bright rings.\nLower: faint ones; 0 turns them off.\nWorks when: the Direct3D 11 renderer draws bars.\nTry: 60."
+  },
+  {
+   "key": "appearance.fxBeatRingMs",
+   "group": "Appearance",
+   "section": "Music Light",
+   "name": "Beat Ring Life (ms)",
+   "kind": "number",
+   "default": "900",
+   "text": true,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How long each ring takes to run out to the ends.\nMin 200, max 4000, recommended 900.\nHigher: slow, wide waves that overlap.\nLower: quick flicks.\nWorks when: Beat Rings is above 0.\nTry: 900, or 500 for fast music."
   },
   {
    "key": "appearance.fxOutlineWidth",
@@ -895,7 +1107,7 @@
     ],
     [
      "tourne",
-     "Tourne (Teal/Red)"
+     "Tourne (Green/Red)"
     ],
     [
      "heat",
@@ -907,7 +1119,7 @@
    "travels": "style",
    "since": "2.1.1",
    "earlier": [],
-   "tip": "Where the bar colours come from.\nSolid: every bar in Color.\nGradient: a fade from Gradient Color 1 on the left to 2 on the right.\nReactive Gradient: each bar picks between the two by how loud it is (quiet = 1, loud = 2).\nWindows Accent Color: your Windows accent colour.\nAlbum Art Color: the main colour of the playing song's cover.\nDynamic Album Gradient: a gradient made from the cover's colours.\nAcrylic: see-through frosted bars tinted with Color.\nRainbow Cycle: colours that keep cycling (speed below).\nTourne: the Tourne teal-to-red fade.\nTry: Reactive Gradient so loud hits change colour, Album Art Color to match each song."
+   "tip": "Where the bar colours come from.\nSolid: every bar in Color.\nGradient: a fade from Gradient Color 1 on the left to 2 on the right.\nReactive Gradient: each bar picks between the two by how loud it is (quiet = 1, loud = 2).\nWindows Accent Color: your Windows accent colour.\nAlbum Art Color: the main colour of the playing song's cover.\nDynamic Album Gradient: a gradient made from the cover's colours.\nAcrylic: see-through frosted bars tinted with Color.\nRainbow Cycle: colours that keep cycling (speed below).\nTourne: Tourne's own green-to-red fade (kept when Follow the Theme is on).\nTry: Reactive Gradient so loud hits change colour, Album Art Color to match each song."
   },
   {
    "key": "appearance.color",
@@ -1546,6 +1758,14 @@
     [
      "timer",
      "Every set time"
+    ],
+    [
+     "drop",
+     "A drop"
+    ],
+    [
+     "energy",
+     "Music energy"
     ]
    ],
    "part": 2,
@@ -1758,6 +1978,10 @@
     [
      "both",
      "Tempo and loudness"
+    ],
+    [
+     "energy",
+     "Music energy"
     ]
    ],
    "part": 2,
@@ -1900,6 +2124,10 @@
     [
      "both",
      "Tempo and loudness"
+    ],
+    [
+     "energy",
+     "Music energy"
     ]
    ],
    "part": 2,
@@ -1978,6 +2206,10 @@
     [
      "both",
      "Tempo and loudness"
+    ],
+    [
+     "energy",
+     "Music energy"
     ]
    ],
    "part": 2,
@@ -2056,6 +2288,10 @@
     [
      "both",
      "Tempo and loudness"
+    ],
+    [
+     "energy",
+     "Music energy"
     ]
    ],
    "part": 2,
@@ -2125,6 +2361,198 @@
    "since": "2.5.22",
    "earlier": [],
    "tip": "The colour of the pulses, with its opacity. Aura Opacity is applied on top.\n\nWorks when: Aura is Line Pulse, Neon Tube or Echo Lines.\nLeaves alone: the soft glow (that uses Aura Colours).\nTry: a colour that stands apart from your line's."
+  },
+  {
+   "key": "appearance.oscilloscopeAuraHitBeat",
+   "group": "Appearance",
+   "section": "Oscilloscope > Aura > Hit Colours",
+   "name": "Beat Its Own Colour",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Gives the pulse a bass hit the visualizer finds sends a colour of its own.\nOn: Beat Colour, below.\nOff: the Pulse Colour, as before.\nWorks when: Aura is Line Pulse, Neon Tube or Echo Lines, and Pulse Set Off By is Beat or Any of them.\nLeaves alone: when pulses are sent, and how they move.\nTry: On for each kind Pulse Set Off By lists."
+  },
+  {
+   "key": "appearance.oscilloscopeAuraHitBeatColor",
+   "group": "Appearance",
+   "section": "Oscilloscope > Aura > Hit Colours",
+   "name": "Beat Colour",
+   "kind": "colour",
+   "default": "#FF4CE38D",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The colour of a pulse sent by a bass hit the visualizer finds, with its opacity. Aura Opacity is applied on top.\nWorks when: Beat Its Own Colour is On.\nLeaves alone: the other kinds' pulses.\nTry: your Beat Flash Color, so the pulse and the line agree."
+  },
+  {
+   "key": "appearance.oscilloscopeAuraHitKick",
+   "group": "Appearance",
+   "section": "Oscilloscope > Aura > Hit Colours",
+   "name": "Kick Its Own Colour",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Gives the pulse a kick and 808 hit sends a colour of its own.\nOn: Kick Colour, below.\nOff: the Pulse Colour, as before.\nWorks when: Aura is Line Pulse, Neon Tube or Echo Lines, and Pulse Set Off By is kicks, kicks and snares, or Any of them.\nLeaves alone: when pulses are sent, and how they move.\nTry: On for each kind Pulse Set Off By lists."
+  },
+  {
+   "key": "appearance.oscilloscopeAuraHitKickColor",
+   "group": "Appearance",
+   "section": "Oscilloscope > Aura > Hit Colours",
+   "name": "Kick Colour",
+   "kind": "colour",
+   "default": "#FFFF3B3B",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The colour of a pulse sent by a kick and 808 hit, with its opacity. Aura Opacity is applied on top.\nWorks when: Kick Its Own Colour is On.\nLeaves alone: the other kinds' pulses.\nTry: #FF3B3B, the Bass Line's own red."
+  },
+  {
+   "key": "appearance.oscilloscopeAuraHitSnare",
+   "group": "Appearance",
+   "section": "Oscilloscope > Aura > Hit Colours",
+   "name": "Snare Its Own Colour",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Gives the pulse a snare and clap sends a colour of its own.\nOn: Snare Colour, below.\nOff: the Pulse Colour, as before.\nWorks when: Aura is Line Pulse, Neon Tube or Echo Lines, and Pulse Set Off By is snares, kicks and snares, or Any of them.\nLeaves alone: when pulses are sent, and how they move.\nTry: On for each kind Pulse Set Off By lists."
+  },
+  {
+   "key": "appearance.oscilloscopeAuraHitSnareColor",
+   "group": "Appearance",
+   "section": "Oscilloscope > Aura > Hit Colours",
+   "name": "Snare Colour",
+   "kind": "colour",
+   "default": "#FFFFD23B",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The colour of a pulse sent by a snare and clap, with its opacity. Aura Opacity is applied on top.\nWorks when: Snare Its Own Colour is On.\nLeaves alone: the other kinds' pulses.\nTry: #FFD23B, the Bass Line's own yellow."
+  },
+  {
+   "key": "appearance.oscilloscopeAuraHitStart",
+   "group": "Appearance",
+   "section": "Oscilloscope > Aura > Hit Colours",
+   "name": "Sound Start Its Own Colour",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Gives the pulse a new sound sends a colour of its own.\nOn: Sound Start Colour, below.\nOff: the Pulse Colour, as before.\nWorks when: Aura is Line Pulse, Neon Tube or Echo Lines, and Pulse Set Off By is Sound starts or Any of them.\nLeaves alone: when pulses are sent, and how they move.\nTry: On for each kind Pulse Set Off By lists."
+  },
+  {
+   "key": "appearance.oscilloscopeAuraHitStartColor",
+   "group": "Appearance",
+   "section": "Oscilloscope > Aura > Hit Colours",
+   "name": "Sound Start Colour",
+   "kind": "colour",
+   "default": "#FF67B0E8",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The colour of a pulse sent by a new sound, with its opacity. Aura Opacity is applied on top.\nWorks when: Sound Start Its Own Colour is On.\nLeaves alone: the other kinds' pulses.\nTry: a quiet shade of your bars' colour, so it only shimmers."
+  },
+  {
+   "key": "appearance.oscilloscopeAuraHitDrop",
+   "group": "Appearance",
+   "section": "Oscilloscope > Aura > Hit Colours",
+   "name": "Drop Its Own Colour",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Gives the pulse a drop sends a colour of its own.\nOn: Drop Colour, below.\nOff: the Pulse Colour, as before.\nWorks when: Aura is Line Pulse, Neon Tube or Echo Lines, and Pulse Set Off By is A drop.\nLeaves alone: when pulses are sent, and how they move.\nTry: On for each kind Pulse Set Off By lists."
+  },
+  {
+   "key": "appearance.oscilloscopeAuraHitDropColor",
+   "group": "Appearance",
+   "section": "Oscilloscope > Aura > Hit Colours",
+   "name": "Drop Colour",
+   "kind": "colour",
+   "default": "#FFC47FD5",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The colour of a pulse sent by a drop, with its opacity. Aura Opacity is applied on top.\nWorks when: Drop Its Own Colour is On.\nLeaves alone: the other kinds' pulses.\nTry: your boldest colour; it comes rarely."
+  },
+  {
+   "key": "appearance.oscilloscopeAuraHitEnergy",
+   "group": "Appearance",
+   "section": "Oscilloscope > Aura > Hit Colours",
+   "name": "Music Energy Its Own Colour",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Gives the pulse a rush in the music as a whole sends a colour of its own.\nOn: Music Energy Colour, below.\nOff: the Pulse Colour, as before.\nWorks when: Aura is Line Pulse, Neon Tube or Echo Lines, and Pulse Set Off By is Music energy.\nLeaves alone: when pulses are sent, and how they move.\nTry: On for each kind Pulse Set Off By lists."
+  },
+  {
+   "key": "appearance.oscilloscopeAuraHitEnergyColor",
+   "group": "Appearance",
+   "section": "Oscilloscope > Aura > Hit Colours",
+   "name": "Music Energy Colour",
+   "kind": "colour",
+   "default": "#FF6CBFBF",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The colour of a pulse sent by a rush in the music as a whole, with its opacity. Aura Opacity is applied on top.\nWorks when: Music Energy Its Own Colour is On.\nLeaves alone: the other kinds' pulses.\nTry: a calm colour a step from your bars'."
   },
   {
    "key": "appearance.oscilloscopeLineWidth",
@@ -2337,6 +2765,287 @@
    "since": "2.6.0",
    "earlier": [],
    "tip": "How long each picture stays with Hold, 0 to 2000.\nHigher: slower, steadier pictures.\nLower: quicker; 0 takes a new picture every frame.\nWorks when: Ballistics is Hold.\nLeaves alone: Damping.\nTry: 80 to 250."
+  },
+  {
+   "key": "appearance.oscilloscopeLineShape",
+   "group": "Appearance",
+   "section": "Oscilloscope > Zigzag Line",
+   "name": "Line Shape",
+   "kind": "choice",
+   "default": "normal",
+   "text": true,
+   "options": [
+    [
+     "normal",
+     "The wave"
+    ],
+    [
+     "zigzag",
+     "Zigzag"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "What the line is made of. Not with Stereo XY.\nThe wave: the sound's own wave, as it always was.\nZigzag: /\\/\\ /\\/\\ /\\/\\, sharp teeth in groups, each as tall as the sound is at that spot. Busy and fast, flat when it's silent.\nTry: Zigzag with Calm the Peaks on."
+  },
+  {
+   "key": "appearance.oscilloscopeZigzags",
+   "group": "Appearance",
+   "section": "Oscilloscope > Zigzag Line",
+   "name": "Teeth",
+   "kind": "number",
+   "default": "32",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How many teeth fit along the line, side by side.\nMin 2, max 64, recommended 32.\nHigher: thin, busy teeth.\nLower: a few big ones.\nWorks when: Line Shape is Zigzag.\nTry: 32, or 64 for the busiest."
+  },
+  {
+   "key": "appearance.oscilloscopeZigzagGroup",
+   "group": "Appearance",
+   "section": "Oscilloscope > Zigzag Line",
+   "name": "Teeth in a Group",
+   "kind": "number",
+   "default": "2",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How many teeth stand together before the line rests.\nMin 1, max 32, recommended 2.\nHigher: long unbroken runs.\nLower: 1 is a single tooth, then a rest.\nWorks when: Line Shape is Zigzag.\nTry: 2 for /\\/\\ /\\/\\."
+  },
+  {
+   "key": "appearance.oscilloscopeZigzagGap",
+   "group": "Appearance",
+   "section": "Oscilloscope > Zigzag Line",
+   "name": "Rest Between Groups (%)",
+   "kind": "number",
+   "default": "60",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How long the flat rest between two groups is, as a share of one tooth's width.\nMin 0, max 400, recommended 60.\nHigher: groups far apart.\nLower: groups close together; 0 joins them all.\nWorks when: Line Shape is Zigzag.\nTry: 60."
+  },
+  {
+   "key": "appearance.oscilloscopeZigzagRun",
+   "group": "Appearance",
+   "section": "Oscilloscope > Zigzag Line",
+   "name": "Run Speed (%)",
+   "kind": "number",
+   "default": "25",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How fast the teeth run along the line. 100 is the whole line in one second; below 0 they run right to left.\nMin -200, max 200, recommended 25.\nHigher: faster, to the right.\nLower: toward 0 they slow down and stand still; further below 0 is faster to the left.\nWorks when: Line Shape is Zigzag.\nTry: 25, or 60 for frantic."
+  },
+  {
+   "key": "appearance.oscilloscopeTame",
+   "group": "Appearance",
+   "section": "Oscilloscope > Calm the Peaks",
+   "name": "Calm the Peaks",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Auto strictness for the Oscilloscope alone, octave by octave: stops the peaks that make the line go crazy.\nOn: each octave of the wave is held near its own recent average, and one that keeps jumping is held tighter until it calms. Steady notes are left exactly as they are. With Zigzag, a tooth that stands out from its neighbours is brought down too.\nOff: the wave as it comes.\nChanges only the drawn line, never the bars or the beats. Works whether or not Auto Strictness is on.\nTry: On with Strength at 60."
+  },
+  {
+   "key": "appearance.oscilloscopeTameStrength",
+   "group": "Appearance",
+   "section": "Oscilloscope > Calm the Peaks",
+   "name": "Strength (%)",
+   "kind": "number",
+   "default": "60",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How close to its own average each octave is held.\nMin 0, max 100, recommended 60.\nHigher: a tight, even line.\nLower: only the wildest jumps are caught; 0 does nothing.\nWorks when: Calm the Peaks is on.\nTry: 60."
+  },
+  {
+   "key": "appearance.oscilloscopeTamePeaks",
+   "group": "Appearance",
+   "section": "Oscilloscope > Calm the Peaks",
+   "name": "Most Peaks a Second",
+   "kind": "number",
+   "default": "3",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How many jumps a second one octave may make before it starts to be held tighter.\nMin 0.5, max 30, recommended 3.\nHigher: livelier: busy music keeps its jumps.\nLower: stricter: it calms sooner.\nWorks when: Calm the Peaks is on.\nTry: 3."
+  },
+  {
+   "key": "appearance.oscilloscopeTameReleaseMs",
+   "group": "Appearance",
+   "section": "Oscilloscope > Calm the Peaks",
+   "name": "Let Go (ms)",
+   "kind": "number",
+   "default": "120",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How long an octave takes to come back to its full size after a peak was held down.\nMin 5, max 2000, recommended 120.\nHigher: smoother, but the line stays small a while after each hit.\nLower: springs straight back.\nWorks when: Calm the Peaks is on.\nTry: 120."
+  },
+  {
+   "key": "appearance.oscilloscopeTameOct1",
+   "group": "Appearance",
+   "section": "Oscilloscope > Calm the Peaks > Each Octave",
+   "name": "Below 125 Hz (%)",
+   "kind": "number",
+   "default": "100",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How much of Strength the part of the wave below 125 Hz (kicks, 808s) takes.\nMin 0, max 100, recommended 100.\nHigher: held as tightly as Strength says.\nLower: freer; 0 leaves this octave alone.\nWorks when: Calm the Peaks is on.\nTry: 50 to let the bass swing."
+  },
+  {
+   "key": "appearance.oscilloscopeTameOct2",
+   "group": "Appearance",
+   "section": "Oscilloscope > Calm the Peaks > Each Octave",
+   "name": "125 to 250 Hz (%)",
+   "kind": "number",
+   "default": "100",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How much of Strength the part of the wave from 125 to 250 Hz (bass notes) takes.\nMin 0, max 100, recommended 100.\nHigher: held as tightly as Strength says.\nLower: freer; 0 leaves this octave alone.\nWorks when: Calm the Peaks is on.\nTry: 100."
+  },
+  {
+   "key": "appearance.oscilloscopeTameOct3",
+   "group": "Appearance",
+   "section": "Oscilloscope > Calm the Peaks > Each Octave",
+   "name": "250 to 500 Hz (%)",
+   "kind": "number",
+   "default": "100",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How much of Strength the part of the wave from 250 to 500 Hz (low voices, guitars) takes.\nMin 0, max 100, recommended 100.\nHigher: held as tightly as Strength says.\nLower: freer; 0 leaves this octave alone.\nWorks when: Calm the Peaks is on.\nTry: 100."
+  },
+  {
+   "key": "appearance.oscilloscopeTameOct4",
+   "group": "Appearance",
+   "section": "Oscilloscope > Calm the Peaks > Each Octave",
+   "name": "500 Hz to 1 kHz (%)",
+   "kind": "number",
+   "default": "100",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How much of Strength the part of the wave from 500 Hz to 1 kHz (voices, keys) takes.\nMin 0, max 100, recommended 100.\nHigher: held as tightly as Strength says.\nLower: freer; 0 leaves this octave alone.\nWorks when: Calm the Peaks is on.\nTry: 100."
+  },
+  {
+   "key": "appearance.oscilloscopeTameOct5",
+   "group": "Appearance",
+   "section": "Oscilloscope > Calm the Peaks > Each Octave",
+   "name": "1 to 2 kHz (%)",
+   "kind": "number",
+   "default": "100",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How much of Strength the part of the wave from 1 to 2 kHz (snare crack, leads) takes.\nMin 0, max 100, recommended 100.\nHigher: held as tightly as Strength says.\nLower: freer; 0 leaves this octave alone.\nWorks when: Calm the Peaks is on.\nTry: 100."
+  },
+  {
+   "key": "appearance.oscilloscopeTameOct6",
+   "group": "Appearance",
+   "section": "Oscilloscope > Calm the Peaks > Each Octave",
+   "name": "2 to 4 kHz (%)",
+   "kind": "number",
+   "default": "100",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How much of Strength the part of the wave from 2 to 4 kHz (bite, consonants) takes.\nMin 0, max 100, recommended 100.\nHigher: held as tightly as Strength says.\nLower: freer; 0 leaves this octave alone.\nWorks when: Calm the Peaks is on.\nTry: 100."
+  },
+  {
+   "key": "appearance.oscilloscopeTameOct7",
+   "group": "Appearance",
+   "section": "Oscilloscope > Calm the Peaks > Each Octave",
+   "name": "4 to 8 kHz (%)",
+   "kind": "number",
+   "default": "100",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How much of Strength the part of the wave from 4 to 8 kHz (hats, hiss) takes.\nMin 0, max 100, recommended 100.\nHigher: held as tightly as Strength says.\nLower: freer; 0 leaves this octave alone.\nWorks when: Calm the Peaks is on.\nTry: 100."
+  },
+  {
+   "key": "appearance.oscilloscopeTameOct8",
+   "group": "Appearance",
+   "section": "Oscilloscope > Calm the Peaks > Each Octave",
+   "name": "Above 8 kHz (%)",
+   "kind": "number",
+   "default": "100",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How much of Strength the part of the wave above 8 kHz (air, cymbals) takes.\nMin 0, max 100, recommended 100.\nHigher: held as tightly as Strength says.\nLower: freer; 0 leaves this octave alone.\nWorks when: Calm the Peaks is on.\nTry: 100."
   },
   {
    "key": "appearance.oscilloscopePhosphor",
@@ -2620,7 +3329,183 @@
    "travels": "style",
    "since": "2.1.1",
    "earlier": [],
-   "tip": "How fast and strongly a beat reaches the flash colour.\nTry: 80 for a clear flash, 150 for a punchy strobe."
+   "tip": "How fast and strongly a beat reaches the flash colour. The Hit Colours' flashes use it too.\nTry: 80 for a clear flash, 150 for a punchy strobe."
+  },
+  {
+   "key": "appearance.hitKick",
+   "group": "Appearance",
+   "section": "Colours > Hit Colours",
+   "name": "Kick Flash",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Flashes the visualizer in a colour of its own on each kick and 808 hit.\nOn: it flashes in Kick Colour, with Beat Flash on or off. When a beat is found on the same hit, this colour wins.\nOff: as before; only Beat Flash flashes.\nHow it's found: Kick Sensitivity (Bass Line > Detection) sets how easily; 0 there finds none.\nWorks when: always, on bars, the Oscilloscope, LEDs and meters. On Ridge Stack it colours the line that comes in with the hit, all the way to the back.\nLeaves alone: Beat Flash's own colour, and the Bass Line's.\nTry: On, with a colour far from Beat Flash Color."
+  },
+  {
+   "key": "appearance.hitKickColor",
+   "group": "Appearance",
+   "section": "Colours > Hit Colours",
+   "name": "Kick Colour",
+   "kind": "colour",
+   "default": "#FFFF3B3B",
+   "text": true,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The colour a kick and 808 hit flashes in.\nIts opacity: how far toward it the flash goes.\nWorks when: Kick Flash is On. Beat Flash Intensity sets how strongly.\nLeaves alone: every other kind of hit.\nTry: #FF3B3B, the Bass Line's own red."
+  },
+  {
+   "key": "appearance.hitSnare",
+   "group": "Appearance",
+   "section": "Colours > Hit Colours",
+   "name": "Snare Flash",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Flashes the visualizer in a colour of its own on each snare and clap.\nOn: it flashes in Snare Colour, with Beat Flash on or off. When a beat is found on the same hit, this colour wins.\nOff: as before; only Beat Flash flashes.\nHow it's found: Snare Sensitivity (Bass Line > Detection) sets how easily; 0 there finds none.\nWorks when: always, on bars, the Oscilloscope, LEDs and meters. On Ridge Stack it colours the line that comes in with the hit, all the way to the back.\nLeaves alone: Beat Flash's own colour, and the Bass Line's.\nTry: On, with a colour far from Beat Flash Color."
+  },
+  {
+   "key": "appearance.hitSnareColor",
+   "group": "Appearance",
+   "section": "Colours > Hit Colours",
+   "name": "Snare Colour",
+   "kind": "colour",
+   "default": "#FFFFD23B",
+   "text": true,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The colour a snare and clap flashes in.\nIts opacity: how far toward it the flash goes.\nWorks when: Snare Flash is On. Beat Flash Intensity sets how strongly.\nLeaves alone: every other kind of hit.\nTry: #FFD23B, the Bass Line's own yellow."
+  },
+  {
+   "key": "appearance.hitStart",
+   "group": "Appearance",
+   "section": "Colours > Hit Colours",
+   "name": "Sound Start Flash",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Flashes the visualizer in a colour of its own on each new sound.\nOn: it flashes in Sound Start Colour, with Beat Flash on or off. When a beat is found on the same hit, this colour wins.\nOff: as before; only Beat Flash flashes.\nHow it's found: every new sound, so it's the busiest.\nWorks when: always, on bars, the Oscilloscope, LEDs and meters. On Ridge Stack it colours the line that comes in with the hit, all the way to the back.\nLeaves alone: Beat Flash's own colour, and the Bass Line's.\nTry: On, with a colour far from Beat Flash Color."
+  },
+  {
+   "key": "appearance.hitStartColor",
+   "group": "Appearance",
+   "section": "Colours > Hit Colours",
+   "name": "Sound Start Colour",
+   "kind": "colour",
+   "default": "#FF67B0E8",
+   "text": true,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The colour a new sound flashes in.\nIts opacity: how far toward it the flash goes.\nWorks when: Sound Start Flash is On. Beat Flash Intensity sets how strongly.\nLeaves alone: every other kind of hit.\nTry: a quiet shade of your bars' colour, so it only shimmers."
+  },
+  {
+   "key": "appearance.hitDrop",
+   "group": "Appearance",
+   "section": "Colours > Hit Colours",
+   "name": "Drop Flash",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Flashes the visualizer in a colour of its own on each drop, when the music comes back hard.\nOn: it flashes in Drop Colour, with Beat Flash on or off. When a beat is found on the same hit, this colour wins.\nOff: as before; only Beat Flash flashes.\nHow it's found: Drop Sensitivity (Analysis > Music Energy and Drops) sets how easily.\nWorks when: always, on bars, the Oscilloscope, LEDs and meters. On Ridge Stack it colours the line that comes in with the hit, all the way to the back.\nLeaves alone: Beat Flash's own colour, and the Bass Line's.\nTry: On, with a colour far from Beat Flash Color."
+  },
+  {
+   "key": "appearance.hitDropColor",
+   "group": "Appearance",
+   "section": "Colours > Hit Colours",
+   "name": "Drop Colour",
+   "kind": "colour",
+   "default": "#FFC47FD5",
+   "text": true,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The colour a drop flashes in.\nIts opacity: how far toward it the flash goes.\nWorks when: Drop Flash is On. Beat Flash Intensity sets how strongly.\nLeaves alone: every other kind of hit.\nTry: your boldest colour; it comes rarely."
+  },
+  {
+   "key": "appearance.hitEnergy",
+   "group": "Appearance",
+   "section": "Colours > Hit Colours",
+   "name": "Music Energy Flash",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Flashes the visualizer in a colour of its own on each rush in the music as a whole.\nOn: it flashes in Music Energy Colour, with Beat Flash on or off. When a beat is found on the same hit, this colour wins.\nOff: as before; only Beat Flash flashes.\nHow it's found: Energy Hit Spacing (Analysis > Music Energy and Drops) sets how often at most.\nWorks when: always, on bars, the Oscilloscope, LEDs and meters. On Ridge Stack it colours the line that comes in with the hit, all the way to the back.\nLeaves alone: Beat Flash's own colour, and the Bass Line's.\nTry: On, with a colour far from Beat Flash Color."
+  },
+  {
+   "key": "appearance.hitEnergyColor",
+   "group": "Appearance",
+   "section": "Colours > Hit Colours",
+   "name": "Music Energy Colour",
+   "kind": "colour",
+   "default": "#FF6CBFBF",
+   "text": true,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The colour a rush in the music as a whole flashes in.\nIts opacity: how far toward it the flash goes.\nWorks when: Music Energy Flash is On. Beat Flash Intensity sets how strongly.\nLeaves alone: every other kind of hit.\nTry: a calm colour a step from your bars'."
+  },
+  {
+   "key": "appearance.hitRidgeBeat",
+   "group": "Appearance",
+   "section": "Colours > Hit Colours",
+   "name": "Beat Flash on Ridge Lines",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Lets Beat Flash show on Ridge Stack too.\nOn: the line that joins the stack on a beat takes Beat Flash Color and carries it to the back.\nOff: as before; Ridge Stack takes no notice of the beat.\nWorks when: Shape is Ridge Stack and Beat Flash is on.\nLeaves alone: the other shapes, and the kicks' and snares' own colours.\nTry: On."
   },
   {
    "key": "appearance.rainbowSpeed",
@@ -3664,7 +4549,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "pc",
    "since": "2.5.0",
    "earlier": [],
    "tip": "Asks lrclib.net for lyrics your folder doesn't have. Sends only the song's artist, title and album, as \"TourneTable\"; nothing about you or this PC. Each song is asked for once, then kept in %LOCALAPPDATA%\\Tourne\\Lyrics."
@@ -3680,7 +4565,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "pc",
    "since": "2.5.0",
    "earlier": [],
    "tip": "When lrclib.net has no exact match, asks it again with a looser search (artist and title as one phrase) and takes the closest title, artist and length. Sends the artist and title, as \"TourneTable\"; nothing else."
@@ -3696,7 +4581,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "pc",
    "since": "2.5.0",
    "earlier": [],
    "tip": "Asks NetEase Cloud Music (music.163.com), which has timed lyrics for many songs, Chinese and Western. Sends the artist and title, as \"TourneTable\"; nothing else."
@@ -3712,7 +4597,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "pc",
    "since": "2.5.19",
    "earlier": [],
    "tip": "Spotify's own lyrics (word-timed or line-timed where it has them, else untimed), asked first while Spotify plays. They come from Tourne's Spicetify extension in Spotify, which asks Spotify with Spotify's own session, as its lyrics view does, and hands them to this PC only (127.0.0.1); nothing of the account passes through. Needs the extension applied (Spicetify); a Spotify update can stop it until Spicetify is applied again. Off, and no Next up shown: nothing listens."
@@ -3728,7 +4613,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "pc",
    "since": "2.5.0",
    "earlier": [],
    "tip": "Asks Genius's search with your access token below, then reads the words off the song's Genius web page (that page is outside Genius's API, and Genius sometimes refuses it). Genius's words are untimed: see Untimed Lyrics. Sends the artist and title; the token goes only to api.genius.com."
@@ -3760,7 +4645,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "pc",
    "since": "2.5.0",
    "earlier": [],
    "tip": "Asks the address below with the song filled in. It should answer with .lrc or plain text; markup is stripped and nothing in it is followed."
@@ -3792,7 +4677,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "pc",
    "since": "2.5.0",
    "earlier": [],
    "tip": "Before looking anywhere online, asks Last.fm for the right spelling of the artist and title (with your API key below), so a misspelt tag still finds its lyrics. Sends the artist and title."
@@ -3939,7 +4824,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "place",
    "since": "2.5.0",
    "earlier": [],
    "tip": "With Its own block: where its middle is, across the screen, 0 to 100%. Dragging it sets this.\nTry: dragging it instead."
@@ -3955,7 +4840,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "place",
    "since": "2.5.0",
    "earlier": [],
    "tip": "With Its own block: where its middle is, down the screen, 0 to 100%. -1: just under the lyrics, wherever they are. Dragging it sets this.\nTry: -1 to keep it with the lyrics."
@@ -3971,7 +4856,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "place",
    "since": "2.5.0",
    "earlier": [],
    "tip": "With Its own block: it stays put. Off, drag it with the lyrics' drag button and key. Also in the right-click menu.\nTry: off for a moment to place it, then on."
@@ -4116,7 +5001,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "pc",
    "since": "2.5.0",
    "earlier": [],
    "tip": "NetEase Cloud Music's translated lyrics, made by its listeners, timed with the song. Used only when they're in your language: most are Chinese, a few English. Sends the artist and title.\nTry: it on for Chinese and Japanese songs."
@@ -4132,7 +5017,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "pc",
    "since": "2.5.0",
    "earlier": [],
    "tip": "Genius's translation pages, written by its translators (Genius English Translations and the others), with your Genius Access Token. Untimed: laid line for line, and only used when the line counts agree. Sends the artist, title and language.\nTry: it on for well known songs in other languages."
@@ -4250,6 +5135,22 @@
     [
      "prompt",
      "Prompt"
+    ],
+    [
+     "grimQuill",
+     "Grimoire: Quill (Umbral)"
+    ],
+    [
+     "grimLift",
+     "Grimoire: Lift (Lumen)"
+    ],
+    [
+     "grimInk",
+     "Grimoire: Ink (Vellum)"
+    ],
+    [
+     "grimSewn",
+     "Grimoire: Sewn (Fresh hide)"
     ]
    ],
    "part": 4,
@@ -4620,7 +5521,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "place",
    "since": "2.5.19",
    "earlier": [],
    "tip": "Where the lyrics' source tag's middle is, across the screen, once it has a place of its own. Dragging it sets this."
@@ -4636,7 +5537,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "place",
    "since": "2.5.19",
    "earlier": [],
    "tip": "Where its middle is, down the screen. -1: beside the lyrics, under them, wherever they are. Dragging it sets this."
@@ -4652,7 +5553,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "place",
    "since": "2.5.19",
    "earlier": [],
    "tip": "The lyrics' source tag stays put. Its own lock: the lyrics' lock doesn't hold it, nor it them. Also in the right-click menu (Tags)."
@@ -5214,7 +6115,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "place",
    "since": "2.5.19",
    "earlier": [],
    "tip": "Where the translation's tag (Machine translation, Translation: NetEase...) has its middle, across the screen, once it has a place of its own. Dragging it sets this."
@@ -5230,7 +6131,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "place",
    "since": "2.5.19",
    "earlier": [],
    "tip": "Where its middle is, down the screen. -1: beside the lyrics (or the translation's block), as it always was. Dragging it sets this."
@@ -5246,7 +6147,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "place",
    "since": "2.5.19",
    "earlier": [],
    "tip": "The translation's tag stays put. Its own lock, apart from the lyrics' and the block's. Also in the right-click menu (Tags)."
@@ -5351,6 +6252,22 @@
     [
      "prompt",
      "Prompt"
+    ],
+    [
+     "grimQuill",
+     "Grimoire: Quill (Umbral)"
+    ],
+    [
+     "grimLift",
+     "Grimoire: Lift (Lumen)"
+    ],
+    [
+     "grimInk",
+     "Grimoire: Ink (Vellum)"
+    ],
+    [
+     "grimSewn",
+     "Grimoire: Sewn (Fresh hide)"
     ],
     [
      "file",
@@ -6172,7 +7089,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "place",
    "since": "2.5.0",
    "earlier": [],
    "tip": "Where the lines' middle sits across the Table's screen, 0 (left edge) to 100 (right edge)."
@@ -6188,7 +7105,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "place",
    "since": "2.5.0",
    "earlier": [],
    "tip": "Where the lines' middle sits down the screen, 0 (top) to 100 (bottom).\nTry: 30, above the visualizer."
@@ -6345,7 +7262,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "place",
    "since": "2.5.0",
    "earlier": [],
    "tip": "The lines can't be dragged. Off: drag them with the visualizer's drag button and key (even with Enable Drag-to-Move off or Lock everything on, which keep the Table's other parts in place), and the place you drop them lands in Across and Down. Also in the lines' right-click menu, which still opens while they're locked."
@@ -6583,7 +7500,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "place",
    "since": "2.5.19",
    "earlier": [],
    "tip": "Where the picture's middle sits across the screen, once it has a place of its own (drag it with the drag button and key, or set Down). Kept wholly on the screen."
@@ -6599,7 +7516,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "place",
    "since": "2.5.19",
    "earlier": [],
    "tip": "Where the picture's middle sits down the screen. -1: beside the lyrics, where it always was (still kept wholly on the screen). To place it: the lyrics menu, Instrumental, Picture: show it to place it, then drag it."
@@ -6615,7 +7532,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "place",
    "since": "2.5.19",
    "earlier": [],
    "tip": "On: the picture can't be dragged."
@@ -7905,6 +8822,22 @@
    "tip": "How far toward that colour, 0 to 100."
   },
   {
+   "key": "lyrics.hitColors",
+   "group": "Lyrics",
+   "section": "Outline and Highlight",
+   "name": "Flash in the Hit Colours",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Lets the words flash in each kind of hit's own colour.\nOn: a kick, snare, sound start, drop or energy hit with a colour (Appearance > Colours > Hit Colours) flashes them in it, at Beat Flash Strength.\nOff: as before; beats only, in Beat Flash Colour.\nWorks when: a Hit Colour is on, and the Beat pop integration link is The lyrics' own. Linked to the bars they follow by themselves; linked to the Glass Frame, its own row decides.\nLeaves alone: Beat Pop and Word Pop.\nTry: On with Kick and Snare Flash."
+  },
+  {
    "key": "lyrics.background",
    "group": "Lyrics",
    "section": "Background and Border",
@@ -8424,7 +9357,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "place",
    "since": "2.5.24",
    "earlier": [],
    "tip": "x,y on the screen, written when you Shift+drag it. Empty: just above the media strip"
@@ -8504,7 +9437,52 @@
    "travels": "style",
    "since": "2.6.0",
    "earlier": [],
-   "tip": "The attached seeker fades when the taskbar fades when idle, to the same level at the same pace, as the media strip's Dim with the taskbar does"
+   "tip": "Needs Tourne Desktop's taskbar. The attached seeker fades when the taskbar fades when idle, to the same level at the same pace, as the media strip's Dim with the taskbar does"
+  },
+  {
+   "key": "progress.attachHidePaused",
+   "group": "Track Progress",
+   "section": "",
+   "name": "Hide When Paused",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The attached seeker goes away completely while the song is paused or stopped, and comes back the moment a track plays.\nOn: gone on pause, back on play.\nOff: it stays while paused, as before (dimmed only if Dim With the Taskbar is on and the bar fades).\nWorks when: Attach To is anything but The bars.\nTry: On if you only want the seeker while music plays."
+  },
+  {
+   "key": "progress.attachStartMenu",
+   "group": "Track Progress",
+   "section": "",
+   "name": "When Start Opens",
+   "kind": "choice",
+   "default": "leave",
+   "text": true,
+   "options": [
+    [
+     "leave",
+     "Leave it (as before)"
+    ],
+    [
+     "hide",
+     "Hide it while Start is open"
+    ],
+    [
+     "room",
+     "Make room (Start's left card moves up)"
+    ]
+   ],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "What the attached seeker does while Tourne Desktop's Start menu is open, so the two never overlap.\nLeave it: stays where it is, as before.\nHide it: goes away as Start opens, back as Start closes.\nMake room: Start's left card (the programs list and All Programs) moves up just enough to sit above the seeker, with a 4 px gap; the rest of Start stays put. Only when the seeker shows and sits under that card (Tourne's Start look, taskbar at the bottom).\nA desktop's preview over the taskbar's pagers does the same: it sits past the seeker with Make room, and the seeker goes while it shows with Hide it.\nTry: Make room to keep both in sight, Hide it for a clean Start."
   },
   {
    "key": "terminal.style",
@@ -9060,6 +10038,668 @@
    "since": "2.1.1",
    "earlier": [],
    "tip": "How much extra detail is measured in the bass (extra measuring passes).\nHigh: 3 passes; bass bars are real and separate, even at 1/12 or 1/24 octave.\nStandard: 2 passes; good for most.\nOff: one pass, like the classic engine; bass bars blur together.\nTry: High for crisp bass bars."
+  },
+  {
+   "key": "analysis.bassLineUp",
+   "group": "Analysis (Precision Engine)",
+   "section": "Bass Timing",
+   "name": "Line Up Bass With Its Click",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Makes a kick's bass rise together with its click instead of after it.\nOn: a second, short measurement of the bass runs beside the long one. While the bass is jumping up, the bars go straight to the height they've lately been reaching. Held notes, heights and detail stay as they are.\nOff: the bass bars arrive late, as before (about 0.1 to 0.2 seconds in our tests).\nWorks when: the engine is Precision with Bass Detail on Standard or High. Any workload, GPU too.\nTry: On."
+  },
+  {
+   "key": "analysis.autoStrict",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness",
+   "name": "Auto Strictness",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The switch for all of it: every beat finder it covers watches itself, and when it fires too often, it gets stricter until the music calms.\nOn: each finder below with its own toggle on is covered, at its own level and curve. All seven start off, so turn on at least one or this changes nothing. Whatever a finder sets off follows it: Wallpaper VFX, Push the Table, the Oscilloscope's pulses and Tourne'Tone.\nOff: everything fires exactly as its own sensitivity says.\nThe Oscilloscope's line has its own: Calm the Peaks.\nTry: On, with Beat and Kicks on and Most Beats at 3."
+  },
+  {
+   "key": "analysis.autoStrictBeats",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness",
+   "name": "Most Beats a Second",
+   "kind": "number",
+   "default": "3",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How many beats, kicks or snares a second (each counted on its own) before that finder gets stricter.\nMin 0.5, max 20, recommended 3.\nHigher: busier: fast songs keep more hits.\nLower: calmer: only the main hits get through.\nWorks when: Auto Strictness is on.\nTry: 3; 5 for drum and bass."
+  },
+  {
+   "key": "analysis.autoStrictSounds",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness",
+   "name": "Most Sounds a Second",
+   "kind": "number",
+   "default": "8",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The same for the busier finders: sound starts and Word Pop.\nMin 0.5, max 30, recommended 8.\nHigher: more small sounds get through.\nLower: only the clear ones do.\nWorks when: Auto Strictness is on.\nTry: 8."
+  },
+  {
+   "key": "analysis.autoStrictMax",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness",
+   "name": "Strictest (%)",
+   "kind": "number",
+   "default": "300",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How far a finder may tighten itself. 300 is needing a jump three times as big, and waiting three times as long between hits.\nMin 100, max 600, recommended 300.\nHigher: can go nearly quiet in a wall of sound.\nLower: stays closer to your own sensitivity; 100 never tightens.\nWorks when: Auto Strictness is on, and for Calm the Peaks.\nTry: 300."
+  },
+  {
+   "key": "analysis.autoStrictSettleMs",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness",
+   "name": "Settle Time (ms)",
+   "kind": "number",
+   "default": "2000",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How long a run of hits it looks at: how slowly it tightens and lets go again.\nMin 200, max 10000, recommended 2000.\nHigher: slower and steadier; the first second of a roll still gets through.\nLower: reacts at once, and can thin a short fill.\nWorks when: Auto Strictness is on, and for Calm the Peaks.\nTry: 2000."
+  },
+  {
+   "key": "analysis.autoStrictBeat",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Beat",
+   "name": "Cover Beat",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Whether Auto Strictness covers the visualizer's own beat.\nOn: when it fires too often, it gets stricter until the music calms.\nOff: it works exactly as its own settings say, whatever the others do.\nChanges: Beat Flash, Particles, Glass Frame, and Wallpaper VFX set off by the beat.\nWorks when: Auto Strictness is on.\nTry: On, Medium."
+  },
+  {
+   "key": "analysis.autoStrictBeatLevel",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Beat",
+   "name": "Strictness Level",
+   "kind": "choice",
+   "default": "medium",
+   "text": true,
+   "options": [
+    [
+     "weak",
+     "Weak"
+    ],
+    [
+     "medium",
+     "Medium"
+    ],
+    [
+     "strong",
+     "Strong"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How strict it gets with the visualizer's own beat.\nWeak: half as many again get through as Most Beats a Second says, and it tightens half as far as Strictest.\nMedium: both exactly as set.\nStrong: a third fewer get through, and it tightens half as far again.\nWorks when: Auto Strictness is on and covers Beat.\nTry: Medium."
+  },
+  {
+   "key": "analysis.autoStrictBeatCurve",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Beat",
+   "name": "Curve",
+   "kind": "choice",
+   "default": "exponential",
+   "text": true,
+   "options": [
+    [
+     "exponential",
+     "Exponential"
+    ],
+    [
+     "knee",
+     "Knee"
+    ],
+    [
+     "power",
+     "Power"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The way it tightens.\nExponential: keeps tightening until no more than Most Beats a Second get through. The strictest in the end.\nKnee: starts a little before that number and leans in gently. The softest; a busy part stays a bit busy.\nPower: follows how far over it is, squared: quick and hard on a sudden roll, in between once it settles.\nWorks when: Auto Strictness is on and covers Beat.\nTry: Exponential; Knee if hits seem to go missing."
+  },
+  {
+   "key": "analysis.autoStrictKicks",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Kicks",
+   "name": "Cover Kicks",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Whether Auto Strictness covers Bass Line's kicks.\nOn: when it fires too often, it gets stricter until the music calms.\nOff: it works exactly as its own settings say, whatever the others do.\nChanges: the kick marks and everything set off by a Bass Line kick.\nWorks when: Auto Strictness is on.\nTry: On, Medium."
+  },
+  {
+   "key": "analysis.autoStrictKicksLevel",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Kicks",
+   "name": "Strictness Level",
+   "kind": "choice",
+   "default": "medium",
+   "text": true,
+   "options": [
+    [
+     "weak",
+     "Weak"
+    ],
+    [
+     "medium",
+     "Medium"
+    ],
+    [
+     "strong",
+     "Strong"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How strict it gets with Bass Line's kicks.\nWeak: half as many again get through as Most Beats a Second says, and it tightens half as far as Strictest.\nMedium: both exactly as set.\nStrong: a third fewer get through, and it tightens half as far again.\nWorks when: Auto Strictness is on and covers Kicks.\nTry: Medium."
+  },
+  {
+   "key": "analysis.autoStrictKicksCurve",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Kicks",
+   "name": "Curve",
+   "kind": "choice",
+   "default": "exponential",
+   "text": true,
+   "options": [
+    [
+     "exponential",
+     "Exponential"
+    ],
+    [
+     "knee",
+     "Knee"
+    ],
+    [
+     "power",
+     "Power"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The way it tightens.\nExponential: keeps tightening until no more than Most Beats a Second get through. The strictest in the end.\nKnee: starts a little before that number and leans in gently. The softest; a busy part stays a bit busy.\nPower: follows how far over it is, squared: quick and hard on a sudden roll, in between once it settles.\nWorks when: Auto Strictness is on and covers Kicks.\nTry: Exponential; Knee if hits seem to go missing."
+  },
+  {
+   "key": "analysis.autoStrictSnares",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Snares",
+   "name": "Cover Snares",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Whether Auto Strictness covers Bass Line's snares.\nOn: when it fires too often, it gets stricter until the music calms.\nOff: it works exactly as its own settings say, whatever the others do.\nChanges: the snare marks and everything set off by a snare.\nWorks when: Auto Strictness is on.\nTry: Off, or On and Weak for fast hats and rolls."
+  },
+  {
+   "key": "analysis.autoStrictSnaresLevel",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Snares",
+   "name": "Strictness Level",
+   "kind": "choice",
+   "default": "medium",
+   "text": true,
+   "options": [
+    [
+     "weak",
+     "Weak"
+    ],
+    [
+     "medium",
+     "Medium"
+    ],
+    [
+     "strong",
+     "Strong"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How strict it gets with Bass Line's snares.\nWeak: half as many again get through as Most Beats a Second says, and it tightens half as far as Strictest.\nMedium: both exactly as set.\nStrong: a third fewer get through, and it tightens half as far again.\nWorks when: Auto Strictness is on and covers Snares.\nTry: Medium."
+  },
+  {
+   "key": "analysis.autoStrictSnaresCurve",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Snares",
+   "name": "Curve",
+   "kind": "choice",
+   "default": "exponential",
+   "text": true,
+   "options": [
+    [
+     "exponential",
+     "Exponential"
+    ],
+    [
+     "knee",
+     "Knee"
+    ],
+    [
+     "power",
+     "Power"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The way it tightens.\nExponential: keeps tightening until no more than Most Beats a Second get through. The strictest in the end.\nKnee: starts a little before that number and leans in gently. The softest; a busy part stays a bit busy.\nPower: follows how far over it is, squared: quick and hard on a sudden roll, in between once it settles.\nWorks when: Auto Strictness is on and covers Snares.\nTry: Exponential; Knee if hits seem to go missing."
+  },
+  {
+   "key": "analysis.autoStrictBassLine",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Bass Line",
+   "name": "Cover Bass Line",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Whether Auto Strictness covers the Bass Line's own line.\nOn: when it fires too often, it gets stricter until the music calms.\nOff: it works exactly as its own settings say, whatever the others do.\nChanges: how high the line jumps. The kick and snare marks on it follow their own toggles.\nWorks when: Auto Strictness is on.\nTry: On and Weak if the line jumps about."
+  },
+  {
+   "key": "analysis.autoStrictBassLineLevel",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Bass Line",
+   "name": "Strictness Level",
+   "kind": "choice",
+   "default": "medium",
+   "text": true,
+   "options": [
+    [
+     "weak",
+     "Weak"
+    ],
+    [
+     "medium",
+     "Medium"
+    ],
+    [
+     "strong",
+     "Strong"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How strict it gets with the Bass Line's own line.\nWeak: half as many again get through as Most Beats a Second says, and it tightens half as far as Strictest.\nMedium: both exactly as set.\nStrong: a third fewer get through, and it tightens half as far again.\nWorks when: Auto Strictness is on and covers Bass Line.\nTry: Medium."
+  },
+  {
+   "key": "analysis.autoStrictBassLineCurve",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Bass Line",
+   "name": "Curve",
+   "kind": "choice",
+   "default": "exponential",
+   "text": true,
+   "options": [
+    [
+     "exponential",
+     "Exponential"
+    ],
+    [
+     "knee",
+     "Knee"
+    ],
+    [
+     "power",
+     "Power"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The way it tightens.\nExponential: keeps tightening until no more than Most Beats a Second get through. The strictest in the end.\nKnee: starts a little before that number and leans in gently. The softest; a busy part stays a bit busy.\nPower: follows how far over it is, squared: quick and hard on a sudden roll, in between once it settles.\nWorks when: Auto Strictness is on and covers Bass Line.\nTry: Exponential; Knee if hits seem to go missing."
+  },
+  {
+   "key": "analysis.autoStrictDeepBass",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Drops and Beat Rings",
+   "name": "Cover Drops and Beat Rings",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Whether Auto Strictness covers the deep bass hits behind Beat Rings and music energy.\nOn: when it fires too often, it gets stricter until the music calms.\nOff: it works exactly as its own settings say, whatever the others do.\nChanges: Beat Rings on the bars and how music energy counts bass hits. A drop itself still has its own sensitivity and wait.\nWorks when: Auto Strictness is on.\nTry: On when Beat Rings run too thick."
+  },
+  {
+   "key": "analysis.autoStrictDeepBassLevel",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Drops and Beat Rings",
+   "name": "Strictness Level",
+   "kind": "choice",
+   "default": "medium",
+   "text": true,
+   "options": [
+    [
+     "weak",
+     "Weak"
+    ],
+    [
+     "medium",
+     "Medium"
+    ],
+    [
+     "strong",
+     "Strong"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How strict it gets with the deep bass hits behind Beat Rings and music energy.\nWeak: half as many again get through as Most Beats a Second says, and it tightens half as far as Strictest.\nMedium: both exactly as set.\nStrong: a third fewer get through, and it tightens half as far again.\nWorks when: Auto Strictness is on and covers Drops and Beat Rings.\nTry: Medium."
+  },
+  {
+   "key": "analysis.autoStrictDeepBassCurve",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Drops and Beat Rings",
+   "name": "Curve",
+   "kind": "choice",
+   "default": "exponential",
+   "text": true,
+   "options": [
+    [
+     "exponential",
+     "Exponential"
+    ],
+    [
+     "knee",
+     "Knee"
+    ],
+    [
+     "power",
+     "Power"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The way it tightens.\nExponential: keeps tightening until no more than Most Beats a Second get through. The strictest in the end.\nKnee: starts a little before that number and leans in gently. The softest; a busy part stays a bit busy.\nPower: follows how far over it is, squared: quick and hard on a sudden roll, in between once it settles.\nWorks when: Auto Strictness is on and covers Drops and Beat Rings.\nTry: Exponential; Knee if hits seem to go missing."
+  },
+  {
+   "key": "analysis.autoStrictStarts",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Sound Starts",
+   "name": "Cover Sound Starts",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Whether Auto Strictness covers sounds starting.\nOn: when it fires too often, it gets stricter until the music calms.\nOff: it works exactly as its own settings say, whatever the others do.\nChanges: Wallpaper VFX and the Aura set off by sound starts.\nWorks when: Auto Strictness is on.\nTry: On and Strong for a wall of sound."
+  },
+  {
+   "key": "analysis.autoStrictStartsLevel",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Sound Starts",
+   "name": "Strictness Level",
+   "kind": "choice",
+   "default": "medium",
+   "text": true,
+   "options": [
+    [
+     "weak",
+     "Weak"
+    ],
+    [
+     "medium",
+     "Medium"
+    ],
+    [
+     "strong",
+     "Strong"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How strict it gets with sounds starting.\nWeak: half as many again get through as Most Sounds a Second says, and it tightens half as far as Strictest.\nMedium: both exactly as set.\nStrong: a third fewer get through, and it tightens half as far again.\nWorks when: Auto Strictness is on and covers Sound Starts.\nTry: Medium."
+  },
+  {
+   "key": "analysis.autoStrictStartsCurve",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Sound Starts",
+   "name": "Curve",
+   "kind": "choice",
+   "default": "exponential",
+   "text": true,
+   "options": [
+    [
+     "exponential",
+     "Exponential"
+    ],
+    [
+     "knee",
+     "Knee"
+    ],
+    [
+     "power",
+     "Power"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The way it tightens.\nExponential: keeps tightening until no more than Most Sounds a Second get through. The strictest in the end.\nKnee: starts a little before that number and leans in gently. The softest; a busy part stays a bit busy.\nPower: follows how far over it is, squared: quick and hard on a sudden roll, in between once it settles.\nWorks when: Auto Strictness is on and covers Sound Starts.\nTry: Exponential; Knee if hits seem to go missing."
+  },
+  {
+   "key": "analysis.autoStrictWords",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Word Pop",
+   "name": "Cover Word Pop",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Whether Auto Strictness covers Word Pop's sung syllables.\nOn: when it fires too often, it gets stricter until the music calms.\nOff: it works exactly as its own settings say, whatever the others do.\nChanges: Word Pop and the karaoke fill, on lines without word times.\nWorks when: Auto Strictness is on.\nTry: Off: fast singing is meant to be fast."
+  },
+  {
+   "key": "analysis.autoStrictWordsLevel",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Word Pop",
+   "name": "Strictness Level",
+   "kind": "choice",
+   "default": "medium",
+   "text": true,
+   "options": [
+    [
+     "weak",
+     "Weak"
+    ],
+    [
+     "medium",
+     "Medium"
+    ],
+    [
+     "strong",
+     "Strong"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How strict it gets with Word Pop's sung syllables.\nWeak: half as many again get through as Most Sounds a Second says, and it tightens half as far as Strictest.\nMedium: both exactly as set.\nStrong: a third fewer get through, and it tightens half as far again.\nWorks when: Auto Strictness is on and covers Word Pop.\nTry: Medium."
+  },
+  {
+   "key": "analysis.autoStrictWordsCurve",
+   "group": "Analysis (Precision Engine)",
+   "section": "Auto Strictness > Word Pop",
+   "name": "Curve",
+   "kind": "choice",
+   "default": "exponential",
+   "text": true,
+   "options": [
+    [
+     "exponential",
+     "Exponential"
+    ],
+    [
+     "knee",
+     "Knee"
+    ],
+    [
+     "power",
+     "Power"
+    ]
+   ],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The way it tightens.\nExponential: keeps tightening until no more than Most Sounds a Second get through. The strictest in the end.\nKnee: starts a little before that number and leans in gently. The softest; a busy part stays a bit busy.\nPower: follows how far over it is, squared: quick and hard on a sudden roll, in between once it settles.\nWorks when: Auto Strictness is on and covers Word Pop.\nTry: Exponential; Knee if hits seem to go missing."
+  },
+  {
+   "key": "analysis.dropSens",
+   "group": "Analysis (Precision Engine)",
+   "section": "Music Energy and Drops",
+   "name": "Drop Sensitivity",
+   "kind": "number",
+   "default": "50",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How far a bass hit has to stand above the last few seconds, after a calm stretch, to count as the drop. For everything whose Set Off By is A Drop.\nMin 0, max 100, recommended 50.\nHigher: smaller returns of the beat count too.\nLower: only the big ones.\nTry: 50; 70 for softer music."
+  },
+  {
+   "key": "analysis.dropWaitMs",
+   "group": "Analysis (Precision Engine)",
+   "section": "Music Energy and Drops",
+   "name": "Least Time Between Drops (ms)",
+   "kind": "number",
+   "default": "8000",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The least time between two drops, in milliseconds.\nMin 500, max 60000, recommended 8000.\nHigher: one drop per section.\nLower: drops can follow each other closely.\nTry: 8000."
+  },
+  {
+   "key": "analysis.energyHitMs",
+   "group": "Analysis (Precision Engine)",
+   "section": "Music Energy and Drops",
+   "name": "Energy Hit Spacing (ms)",
+   "kind": "number",
+   "default": "500",
+   "text": true,
+   "options": [],
+   "part": 2,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "For everything whose Set Off By is Music Energy: the time between two hits when the music is at its fullest. At half the energy it takes twice as long; silence sends none.\nMin 100, max 10000, recommended 500.\nHigher: slower everywhere.\nLower: faster everywhere.\nTry: 500, or 250 for frantic."
   },
   {
    "key": "analysis.channel",
@@ -9907,7 +11547,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "pc",
    "since": "2.3.0",
    "earlier": [],
    "tip": "Which version of the background remover to install. Empty is the newest.\nTry: leave empty."
@@ -9923,7 +11563,7 @@
    "options": [],
    "part": 4,
    "shared": true,
-   "travels": "style",
+   "travels": "pc",
    "since": "2.3.0",
    "earlier": [],
    "tip": "A checksum the background remover's download must match, for safety. Empty skips the check.\nTry: leave empty unless you pin a version."
@@ -10191,6 +11831,14 @@
     [
      "any",
      "Any of them"
+    ],
+    [
+     "drop",
+     "A drop"
+    ],
+    [
+     "energy",
+     "Music energy"
     ]
    ],
    "part": 4,
@@ -10247,6 +11895,38 @@
    "since": "2.5.20",
    "earlier": [],
    "tip": "On each beat a ring runs out from a point (Start From) across the wallpaper, bending the picture as it passes, like a ripple in water. Affects the wallpaper only.\nRange 0 to 100 (0 leaves it out).\nHigher: the ring bends the picture further and lasts longer.\nLower: a faint ripple.\nTry: 50 from the middle, 80 from the pointer for a punchy look."
+  },
+  {
+   "key": "wallpaperVfx.beatRings",
+   "group": "Wallpaper VFX",
+   "section": "On a Beat",
+   "name": "Beat Rings (%)",
+   "kind": "number",
+   "default": "0",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Thin rings of light in the palette's ink run out from Start From on each hit. Up to four are out at once, so a fast beat stacks them. Nothing bends: it's light over the wallpaper, under the icons.\nMin 0, max 100, recommended 50.\nHigher: bright rings.\nLower: a faint shimmer; 0 leaves them out.\nTry: 50, with Start From on the loudest note."
+  },
+  {
+   "key": "wallpaperVfx.beatRingMs",
+   "group": "Wallpaper VFX",
+   "section": "On a Beat",
+   "name": "Beat Ring Life (ms)",
+   "kind": "number",
+   "default": "1200",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How long each ring lasts before it has faded out. It runs at Wave Speed.\nMin 200, max 5000, recommended 1200.\nHigher: rings reach further and more overlap.\nLower: short flicks near the start.\nWorks when: Beat Rings is above 0.\nTry: 1200."
   },
   {
    "key": "wallpaperVfx.split",
@@ -10348,6 +12028,34 @@
     [
      "window",
      "The window in front"
+    ],
+    [
+     "table",
+     "The Table"
+    ],
+    [
+     "subject",
+     "The subject (its cut-out)"
+    ],
+    [
+     "random",
+     "A random spot each hit"
+    ],
+    [
+     "edges",
+     "Every edge, closing in"
+    ],
+    [
+     "bottom",
+     "The bottom edge, rising"
+    ],
+    [
+     "spot",
+     "A spot you pick"
+    ],
+    [
+     "note",
+     "The loudest note, low on the left to high on the right"
     ]
    ],
    "part": 4,
@@ -10355,7 +12063,334 @@
    "travels": "style",
    "since": "2.5.20",
    "earlier": [],
-   "tip": "Where Shockwave and Scatter start.\nThe middle of the main screen: centred and calm.\nThe pointer: follows your mouse, feels interactive.\nThe window in front: from the middle of the window you're using.\nTry: The pointer."
+   "tip": "Where Shockwave and Scatter start.\nThe middle of the main screen: centred and calm.\nThe pointer: follows your mouse, feels interactive.\nThe window in front: from the middle of the window you're using.\nThe Table: from the middle of the visualizer's bars, so the wave comes off the music itself (the built-in Table; the Windhawk Table uses the middle).\nThe subject: from the middle of the wallpaper's cut-out, so it bursts off the person or thing in the picture (no cut-out: the middle).\nA random spot each hit: a new place on the main screen every time, busy and lively.\nEvery edge, closing in: the wave starts all round the screen's edge and runs inward; Scatter bursts from the middle.\nThe bottom edge, rising: a straight wave rising from the bottom; Scatter bursts from the bottom's middle.\nA spot you pick: the place Spot Across and Spot Down set.\nTry: The Table, or The subject with a cut-out."
+  },
+  {
+   "key": "wallpaperVfx.spotX",
+   "group": "Wallpaper VFX",
+   "section": "On the Beat",
+   "name": "Spot Across (%)",
+   "kind": "number",
+   "default": "50",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "With Start From = A spot you pick, how far across the main screen the wave starts.\nRange 0 to 100.\nRecommended: 50 (the middle).\nHigher: further right; 100 is the right edge.\nLower: further left; 0 is the left edge.\nTry: 50, or line it up with the wallpaper's subject."
+  },
+  {
+   "key": "wallpaperVfx.spotY",
+   "group": "Wallpaper VFX",
+   "section": "On the Beat",
+   "name": "Spot Down (%)",
+   "kind": "number",
+   "default": "50",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "With Start From = A spot you pick, how far down the main screen the wave starts.\nRange 0 to 100.\nRecommended: 50 (the middle).\nHigher: further down; 100 is the bottom edge.\nLower: further up; 0 is the top.\nTry: 50, or 70 for a spot near the floor."
+  },
+  {
+   "key": "wallpaperVfx.movement",
+   "group": "Wallpaper VFX",
+   "section": "On the Beat",
+   "name": "Movement",
+   "kind": "choice",
+   "default": "out",
+   "text": true,
+   "options": [
+    [
+     "out",
+     "Out from the start"
+    ],
+    [
+     "in",
+     "In to the start"
+    ],
+    [
+     "across",
+     "Sweep left to right"
+    ],
+    [
+     "up",
+     "Sweep bottom to top"
+    ],
+    [
+     "follow",
+     "Out, following the pointer"
+    ]
+   ],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How the shockwave moves.\nOut from the start: a ring running outward from Start From (as it always has).\nIn to the start: the ring starts away and closes onto the start point, arriving as the effect ends; it pulls the picture inward.\nSweep left to right: a straight front crossing the screen from its left edge; Start From isn't used.\nSweep bottom to top: a straight front rising from the bottom edge; Start From isn't used.\nOut, following the pointer: runs out from the pointer and keeps following it while the wave plays.\nTry: Out, or In for a pulling feel."
+  },
+  {
+   "key": "wallpaperVfx.shape",
+   "group": "Wallpaper VFX",
+   "section": "On the Beat",
+   "name": "Wave Shape",
+   "kind": "choice",
+   "default": "circle",
+   "text": true,
+   "options": [
+    [
+     "circle",
+     "Circle"
+    ],
+    [
+     "square",
+     "Square"
+    ],
+    [
+     "diamond",
+     "Diamond"
+    ],
+    [
+     "hexagon",
+     "Hexagon"
+    ],
+    [
+     "star",
+     "Star"
+    ],
+    [
+     "plus",
+     "Plus"
+    ],
+    [
+     "heart",
+     "Heart"
+    ],
+    [
+     "shimmer",
+     "Shimmer dots"
+    ]
+   ],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The shockwave's shape round its start point.\nCircle: a round ring, like a ripple in water (as it always has).\nSquare: a square ring with straight sides, which suits the pixel look.\nDiamond: a square turned on its corner.\nHexagon: a six-sided ring with flat top and bottom, like a honeycomb cell.\nStar: a five-pointed star with one point up, its arms reaching furthest.\nPlus: a fat plus sign, the wave running out along four arms.\nHeart: a heart, point down.\nShimmer dots: no bending; your Shimmer focus dots (their dot type, colour and middle colour from Studio > Switcher > Borders) fly in round the start point, form a shape, grow with the wave, then burst apart; on the next hit the old dots burst outward while the new ones gather at the new start point, so with Start From = A random spot each shape forms and scatters where it lands. Shockwave (%) sets how solid the dots are, fully solid from 50 up.\nThe sweeps and the edge starts are straight fronts whatever this says (Shimmer dots use the start point).\nTry: Square with the pixel themes, or Shimmer dots with Start From = A random spot."
+  },
+  {
+   "key": "wallpaperVfx.dotsOutline",
+   "group": "Wallpaper VFX",
+   "section": "On the Beat",
+   "name": "Shimmer Dots Shape",
+   "kind": "choice",
+   "default": "cycle",
+   "text": true,
+   "options": [
+    [
+     "cycle",
+     "Each new shape after the next"
+    ],
+    [
+     "circle",
+     "Circle"
+    ],
+    [
+     "square",
+     "Square"
+    ],
+    [
+     "diamond",
+     "Diamond"
+    ],
+    [
+     "hexagon",
+     "Hexagon"
+    ],
+    [
+     "star",
+     "Star"
+    ],
+    [
+     "plus",
+     "Plus"
+    ],
+    [
+     "heart",
+     "Heart"
+    ]
+   ],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "With Wave Shape = Shimmer dots, the shape the dots gather into on each hit.\nEach new shape after the next: every hit takes the next one round (circle, square, diamond, hexagon, star, plus, heart), so the dots burst out of one shape into the next.\nCircle, Square, Diamond, Hexagon, Star, Plus, Heart: always that one.\nTry: Each new shape after the next."
+  },
+  {
+   "key": "wallpaperVfx.dotsCount",
+   "group": "Wallpaper VFX",
+   "section": "On the Beat",
+   "name": "Shimmer Dots Count",
+   "kind": "number",
+   "default": "120",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "With Wave Shape = Shimmer dots, how many dots make each shape.\nMin 24, max 400, recommended 120.\nHigher: a fuller, more solid outline and a thicker burst.\nLower: a sparse, airy outline of single dots.\nTry: 120, or 220 for a big shape."
+  },
+  {
+   "key": "wallpaperVfx.dotsSize",
+   "group": "Wallpaper VFX",
+   "section": "On the Beat",
+   "name": "Shimmer Dots Shape Size (px)",
+   "kind": "number",
+   "default": "90",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "With Wave Shape = Shimmer dots, how big the shape is once the dots have gathered (its radius in px at 100 % scale; it then grows with Wave Speed until it bursts).\nMin 20, max 600, recommended 90.\nHigher: a big shape round the start point.\nLower: a small, tight badge.\nTry: 90, or 160 on a big screen."
+  },
+  {
+   "key": "wallpaperVfx.dotsGatherPct",
+   "group": "Wallpaper VFX",
+   "section": "On the Beat",
+   "name": "Shimmer Dots Gather Time (%)",
+   "kind": "number",
+   "default": "30",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "With Wave Shape = Shimmer dots, how much of the wave's life (twice Effect Length) the dots spend flying in to form the shape. The rest is split between holding the shape as it grows and bursting apart.\nMin 10, max 60, recommended 30.\nHigher: a slow, visible gather and a quicker burst.\nLower: the shape snaps together and the burst lasts longer.\nTry: 30."
+  },
+  {
+   "key": "wallpaperVfx.dotsBurst",
+   "group": "Wallpaper VFX",
+   "section": "On the Beat",
+   "name": "Shimmer Dots Burst (%)",
+   "kind": "number",
+   "default": "100",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "With Wave Shape = Shimmer dots, how far the dots fly when the shape bursts apart (and when the next hit blows the old shape away).\nMin 10, max 300, recommended 100.\nHigher: a wide explosion across the screen.\nLower: a small puff round the shape.\nTry: 100, 200 for heavy music."
+  },
+  {
+   "key": "wallpaperVfx.speed",
+   "group": "Wallpaper VFX",
+   "section": "On the Beat",
+   "name": "Wave Speed (px/s)",
+   "kind": "number",
+   "default": "1100",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How fast the shockwave travels.\nRange 200 to 3000 px a second.\nRecommended: 1100 (as it always was).\nHigher: it spreads faster and gets further in the same Effect Length.\nLower: a slow, rolling wave that stays near its start.\nTry: 700 for slow music, 1600 for fast."
+  },
+  {
+   "key": "wallpaperVfx.width",
+   "group": "Wallpaper VFX",
+   "section": "On the Beat",
+   "name": "Wave Width (px)",
+   "kind": "number",
+   "default": "46",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How wide the shockwave's band is.\nRange 10 to 200 px.\nRecommended: 46 (as it always was).\nHigher: a broad, soft swell.\nLower: a thin, sharp line.\nTry: 30 for a crisp ring, 90 for a soft swell."
+  },
+  {
+   "key": "wallpaperVfx.reach",
+   "group": "Wallpaper VFX",
+   "section": "On the Beat",
+   "name": "Reach (%)",
+   "kind": "number",
+   "default": "100",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How far the shockwave and scatter travel before they fade away, as a share of the screen's diagonal.\nRange 5 to 150.\nRecommended: 100 (as far as Effect Length lets it go).\nHigher: it can cross the whole screen.\nLower: it stays small round the start point and fades early.\nTry: 30 to keep it round the subject."
+  },
+  {
+   "key": "wallpaperVfx.rings",
+   "group": "Wallpaper VFX",
+   "section": "On the Beat",
+   "name": "Rings",
+   "kind": "number",
+   "default": "1",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How many shockwaves each hit sends out, one after another, Ring Gap apart.\nRange 1 to 5.\nRecommended: 1 (as it always was).\nHigher: a ripple of rings; the later ones are a little weaker.\nLower: a single clean ring.\nTry: 3 with a Ring Gap of 120."
+  },
+  {
+   "key": "wallpaperVfx.ringGapMs",
+   "group": "Wallpaper VFX",
+   "section": "On the Beat",
+   "name": "Ring Gap (ms)",
+   "kind": "number",
+   "default": "120",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "With Rings above 1, the time between each ring setting off.\nRange 30 to 500 ms.\nRecommended: 120.\nHigher: rings well apart, like separate drops.\nLower: rings close together, almost one thick wave.\nTry: 120."
+  },
+  {
+   "key": "wallpaperVfx.sizeFollows",
+   "group": "Wallpaper VFX",
+   "section": "On the Beat",
+   "name": "Size Follows the Hit",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "A louder hit makes a bigger wave: the shockwave travels faster and further and is wider, and Scatter bursts further. A soft hit makes a smaller one. Reads the bass level as each hit comes (the Table shares it while this is on).\nOff: every hit the same size, as set above.\nTry: On, so the size follows the music."
   },
   {
    "key": "wallpaperVfx.where",
@@ -10492,6 +12527,38 @@
    "tip": "A soft band of ordered dither sweeps slowly across the wallpaper, tinting it toward the palette's ink as it passes, like Tide in the desktop switch. Draws all the time it is on.\nRange 0 to 100 (0 leaves it out).\nHigher: a denser, greener band.\nLower: a faint sweep.\nTry: 40."
   },
   {
+   "key": "wallpaperVfx.musicClock",
+   "group": "Wallpaper VFX",
+   "section": "Always",
+   "name": "Speed Up With the Music",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Haze, Water and Dither Tide move with the music's energy.\nOn: a fifth of their speed when it's calm or silent, full speed when the music is at its fullest, gliding between.\nOff: always the same speed, as before.\nReads the Table's Music Energy, so the visualizer has to be running.\nTry: On with Water at 40."
+  },
+  {
+   "key": "wallpaperVfx.livingMusicClock",
+   "group": "Wallpaper VFX",
+   "section": "Always",
+   "name": "Living Wallpaper Speeds Up With the Music",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The living wallpaper moves with the music's energy.\nOn: a fifth of its speed when it's calm or silent, full speed when the music is at its fullest, gliding between.\nOff: its own speed, as before.\nWorks with Wallpaper VFX itself off. Reads the Table's Music Energy, so the visualizer has to be running.\nTry: On with a slow living wallpaper."
+  },
+  {
    "key": "wallpaperVfx.alwaysFps",
    "group": "Wallpaper VFX",
    "section": "Always",
@@ -10522,6 +12589,179 @@
    "since": "2.5.20",
    "earlier": [],
    "tip": "When on, the always-moving effects only run while music plays and stop 2.5 s after the last beat, so a quiet PC draws nothing. Off: they run all the time.\nTry: on."
+  },
+  {
+   "key": "wallpaperVfx.push",
+   "group": "Wallpaper VFX",
+   "section": "Push the Table",
+   "name": "Push the Table",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "On each hit that sets off Wallpaper VFX, the booms (Thump, Shockwave, Crunch and Scatter, whichever are turned up) give the Table a small shove that settles back, and lighten its gravity for a moment so the caps and sparks float. Pushes on every hit, also with a living wallpaper. Affects the Table and its lyrics only; windows, icons and the bar never move, and the Table's saved place and any Lock stay put. Nothing runs between hits.\nTry: on, with Push Strength 25 and Gravity Dip 30."
+  },
+  {
+   "key": "wallpaperVfx.pushStrength",
+   "group": "Wallpaper VFX",
+   "section": "Push the Table",
+   "name": "Push Strength (%)",
+   "kind": "number",
+   "default": "0",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How hard each boom shoves the Table, times the strongest boom's own strength (Thump, Shockwave, Crunch, Scatter) and Overall Strength.\nMin 0, max 100, recommended 25 (0 leaves the shove out; Gravity Dip still works).\nHigher: a bigger, more physical shove.\nLower: a hint of movement.\nTry: 25."
+  },
+  {
+   "key": "wallpaperVfx.pushGravity",
+   "group": "Wallpaper VFX",
+   "section": "Push the Table",
+   "name": "Gravity Dip (%)",
+   "kind": "number",
+   "default": "30",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How much lighter the Table's gravity gets right after a boom, easing back over Settle Time. Changes how the peak caps and the Particles' sparks fall.\nMin -100, max 100, recommended 30.\nHigher: the caps and sparks float longer; 100 stops them falling for a moment.\nBelow 0 makes gravity heavier instead, so they slam down on the boom; -100 is twice as heavy.\n0 leaves gravity alone.\nTry: 30 to float, -40 to slam."
+  },
+  {
+   "key": "wallpaperVfx.pushDirection",
+   "group": "Wallpaper VFX",
+   "section": "Push the Table",
+   "name": "Push Direction",
+   "kind": "choice",
+   "default": "away",
+   "text": true,
+   "options": [
+    [
+     "away",
+     "Away from the point"
+    ],
+    [
+     "up",
+     "Up"
+    ],
+    [
+     "down",
+     "Down"
+    ]
+   ],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Which way the shove goes.\nAway from the point: the way the shockwave runs, from wherever Start From puts it (the same spot as the wallpaper's wave, a random spot and the subject too), so things nearer the point move more. With Movement In or Every edge it pulls in toward the point; with the sweeps it goes right or up, with them.\nUp: everything hops against gravity.\nDown: everything is pressed down with it.\nTry: Away from the point."
+  },
+  {
+   "key": "wallpaperVfx.pushCaps",
+   "group": "Wallpaper VFX",
+   "section": "Push the Table",
+   "name": "Push Caps and Sparks",
+   "kind": "switch",
+   "default": "1",
+   "text": false,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The peak caps lift a little on each boom and the Particles' sparks are kicked (sideways away from the point too), then both fall with the lighter gravity. The lightest touch: the bars themselves keep following the music.\nTry: on."
+  },
+  {
+   "key": "wallpaperVfx.pushPicture",
+   "group": "Wallpaper VFX",
+   "section": "Push the Table",
+   "name": "Push the Picture",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The whole Table (bars, panel, text, and the lyrics when they're drawn with the bars) is shoved a few pixels and springs back. Windows moves the picture, so nothing is drawn again for it, and the Table's place and any Lock never move.\nTry: on for a punchy look, off to keep the bars still."
+  },
+  {
+   "key": "wallpaperVfx.pushLyrics",
+   "group": "Wallpaper VFX",
+   "section": "Push the Table",
+   "name": "Push the Lyrics",
+   "kind": "switch",
+   "default": "1",
+   "text": false,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The lyrics are shoved piece by piece (each line, word or letter as its animation draws it), the ones nearer the point more, and fall back into line. Works with every lyrics animation and with Beat Pop.\nTry: on."
+  },
+  {
+   "key": "wallpaperVfx.pushMaxPx",
+   "group": "Wallpaper VFX",
+   "section": "Push the Table",
+   "name": "Most Movement (px)",
+   "kind": "number",
+   "default": "6",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How far the picture and the lyrics can go at the strongest boom, in pixels at 100 % scale. Whole pixels, so text stays sharp.\nMin 0, max 40, recommended 6.\nHigher: bigger travel.\nLower: subtler; 0 keeps the picture and lyrics still (caps and sparks still move).\nTry: 6, or 12 for heavy music."
+  },
+  {
+   "key": "wallpaperVfx.pushSettleMs",
+   "group": "Wallpaper VFX",
+   "section": "Push the Table",
+   "name": "Settle Time (ms)",
+   "kind": "number",
+   "default": "600",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How long a shove takes to settle back, and the gravity to come back.\nMin 100, max 3000, recommended 600.\nHigher: a slow, floaty return that can overlap the next hit.\nLower: a quick knock.\nTry: 600, or 350 for fast music."
+  },
+  {
+   "key": "wallpaperVfx.pushBounce",
+   "group": "Wallpaper VFX",
+   "section": "Push the Table",
+   "name": "Bounce (%)",
+   "kind": "number",
+   "default": "20",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How much the shove swings back past its place before it settles, like a spring.\nMin 0, max 100, recommended 20.\nHigher: more wobble, each swing smaller.\n0: it eases straight back with no wobble.\nTry: 20."
   },
   {
    "key": "glass.enabled",
@@ -11009,6 +13249,22 @@
    "since": "2.4.0",
    "earlier": [],
    "tip": "The glass's own flash colour; its alpha is how strong.\nTry: #FFFFE8C0 for a warm flash."
+  },
+  {
+   "key": "frame.hitColors",
+   "group": "Glass Frame",
+   "section": "Light",
+   "name": "Flash in the Hit Colours",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 1,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Lets the glass light up in each kind of hit's own colour.\nOn: a kick, snare, sound start, drop or energy hit with a colour (Appearance > Colours > Hit Colours) lights the glass in it; other beats keep Beat Flash Color.\nOff: as before; beats only, in Beat Flash Color.\nWorks when: Beat Flash (%) is above 0 and a Hit Colour is on.\nLeaves alone: the flash's strength, fade and fill.\nTry: On with Kick and Snare Flash."
   },
   {
    "key": "frame.beatFade",
@@ -11946,7 +14202,7 @@
    "travels": "place",
    "since": "2.1.1",
    "earlier": [],
-   "tip": "Where the visualizer lives.\nDesktop: on the wallpaper, behind your apps.\nTaskbar: inside the taskbar; positions become percent of the taskbar.\nPanel: a small window of its own that floats with your apps; drag to move, drag an edge to scale.\nTry: Desktop."
+   "tip": "Where the visualizer lives.\nDesktop: on the wallpaper, behind your apps.\nTaskbar: inside the taskbar; positions become percent of the taskbar.\nPanel: a small window of its own that floats with your apps, no bigger than what's drawn; drag the bars to move, drag their edge to scale. Near its place on the desktop or taskbar it catches there (hold Shift to pass by).\nTry: Desktop."
   },
   {
    "key": "position.panelBackdrop",
@@ -12699,6 +14955,22 @@
    "tip": "The font of the right-click menu, the quick-settings panel and the Style Editor, by its name as Windows lists it (CozetteVector, scientifica, Consolas). Empty uses Tourne's menu font in Tourne Desktop, else Windows' own menu font. A name that isn't installed is ignored"
   },
   {
+   "key": "interaction.followTheme",
+   "group": "Interaction",
+   "section": "",
+   "name": "Follow the Theme",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 0,
+   "shared": false,
+   "travels": "pc",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Every colour of the Table drawn from the live Tourne theme (made from your wallpaper in Tourne Desktop), and changing with it. Your own colours stay saved and come back when it is off.\nTry: On, with Studio > Theme made from the wallpaper."
+  },
+  {
    "key": "interaction.panelColors",
    "group": "Interaction",
    "section": "",
@@ -12989,7 +15261,7 @@
    "travels": "pc",
    "since": "2.6.0",
    "earlier": [],
-   "tip": "How many automatic backups stay (one is made before you try someone's style and before a backup is put back). 0 keeps all of them. A setup you save by name is never removed"
+   "tip": "How many automatic backups stay (one is made before you try a style from its card or a file, and before a backup is put back). 0 keeps all of them. Back Up Now keeps its newest 10, or this many if that's more. A setup you save by name is never removed"
   },
   {
    "key": "interaction.backupsFolder",
@@ -13309,7 +15581,100 @@
    "travels": "style",
    "since": "2.5.20",
    "earlier": [],
-   "tip": "Tourne Desktop only. The strip fades when the taskbar fades when idle, to the same level at the same pace (the taskbar's Fade when idle rows). Off by default"
+   "tip": "Needs Tourne Desktop's taskbar. The strip fades when the taskbar fades when idle, to the same level at the same pace (the taskbar's Fade when idle rows). Off by default"
+  },
+  {
+   "key": "media_controls.modes",
+   "group": "Media Controls",
+   "section": "",
+   "name": "Shuffle and Repeat",
+   "kind": "switch",
+   "default": "0",
+   "text": false,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Two more buttons in a segment of their own: Shuffle, and Repeat, which goes round Repeat 1 (the song over and over), Repeat once (each song plays twice, then the next) and off (the player's own repeat put back). For Spotify, Tourne Viewer, Media Player and any player that takes them from Windows. Lit while on, faint while off.\nTry: On, with Frame like the taskbar's segments."
+  },
+  {
+   "key": "media_controls.modesPlace",
+   "group": "Media Controls",
+   "section": "Place",
+   "name": "Shuffle and Repeat Place",
+   "kind": "choice",
+   "default": "apart",
+   "text": true,
+   "options": [
+    [
+     "apart",
+     "Apart, dragged on its own"
+    ],
+    [
+     "right",
+     "Attached, right of the strip"
+    ],
+    [
+     "left",
+     "Attached, left of the strip"
+    ]
+   ],
+   "part": 8,
+   "shared": true,
+   "travels": "place",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Where the segment lives.\nApart: dragged on its own.\nAttached right or left: beside the strip, moving with it.\nTry: Apart."
+  },
+  {
+   "key": "media_controls.modesFollow",
+   "group": "Media Controls",
+   "section": "Place",
+   "name": "Shuffle and Repeat Follow the Taskbar",
+   "kind": "switch",
+   "default": "1",
+   "text": false,
+   "options": [],
+   "part": 8,
+   "shared": true,
+   "travels": "place",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Shuffle and Repeat moves with the taskbar segment it sits beside.\nOn: an icon or app added pushes it along, at the media strip's gap.\nOff: it stays where you put it.\nWorks when: Apart, close beside a segment of Tourne Desktop's taskbar.\nLeaves alone: the strip, Now Playing and everything else.\nTry: On."
+  },
+  {
+   "key": "media_controls.modesHorizontalPosition",
+   "group": "Media Controls",
+   "section": "Place",
+   "name": "Shuffle and Repeat Horizontal Position",
+   "kind": "number",
+   "default": "62",
+   "text": true,
+   "options": [],
+   "part": 8,
+   "shared": true,
+   "travels": "place",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Apart only: where it sits across the screen. Dragging it sets this.\nTry: 62."
+  },
+  {
+   "key": "media_controls.modesVerticalPosition",
+   "group": "Media Controls",
+   "section": "Place",
+   "name": "Shuffle and Repeat Vertical Position",
+   "kind": "number",
+   "default": "95",
+   "text": true,
+   "options": [],
+   "part": 8,
+   "shared": true,
+   "travels": "place",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Apart only: where it sits down the screen; in the taskbar's band it lines up with the segments. Dragging it sets this.\nTry: 95."
   },
   {
    "key": "media_controls.stacking",
@@ -13480,6 +15845,38 @@
    "since": "2.1.1",
    "earlier": [],
    "tip": "Where the player sits down the screen, in percent.\nTry: 95."
+  },
+  {
+   "key": "media_controls.cardHorizontalPosition",
+   "group": "Media Controls",
+   "section": "Place",
+   "name": "Card Horizontal Position",
+   "kind": "number",
+   "default": "50",
+   "text": true,
+   "options": [],
+   "part": 8,
+   "shared": true,
+   "travels": "place",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Where the card sits across the screen, in percent, kept apart from the strip's place so switching Layout puts each where it was.\nTry: 50."
+  },
+  {
+   "key": "media_controls.cardVerticalPosition",
+   "group": "Media Controls",
+   "section": "Place",
+   "name": "Card Vertical Position",
+   "kind": "number",
+   "default": "85",
+   "text": true,
+   "options": [],
+   "part": 8,
+   "shared": true,
+   "travels": "place",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "Where the card sits down the screen, in percent; it can sit in a taskbar's band too.\nTry: 85."
   },
   {
    "key": "media_controls.anchor",
@@ -13704,6 +16101,22 @@
    "tip": "Room around the card's art at the top and sides, apart from the rest of the card's padding. -1 uses the card's padding; 0 runs the art to the card's edges.\nTry: 0 for an edge-to-edge cover, 4 for a thin frame."
   },
   {
+   "key": "media_controls.cardScale",
+   "group": "Media Controls",
+   "section": "Card",
+   "name": "Card Text and Controls Size (%)",
+   "kind": "number",
+   "default": "100",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The card's title, artist, seek bar, volume row and padding, as a share of their size from Icon Size. Dragging a corner of the card changes it with the art.\nTry: 130."
+  },
+  {
    "key": "media_controls.cardArtGap",
    "group": "Media Controls",
    "section": "Card",
@@ -13755,6 +16168,30 @@
     [
      "clock",
      "Clock and time left"
+    ],
+    [
+     "vinyl",
+     "Spinning record"
+    ],
+    [
+     "poster",
+     "Poster (the art soft behind big type)"
+    ],
+    [
+     "artbars",
+     "Art with the visualizer over it"
+    ],
+    [
+     "ring",
+     "Art in a progress ring"
+    ],
+    [
+     "lyrics",
+     "The lyric line playing"
+    ],
+    [
+     "pixel",
+     "Pixel art"
     ]
    ],
    "part": 4,
@@ -13763,6 +16200,55 @@
    "since": "2.3.0",
    "earlier": [],
    "tip": "What the top of the card shows.\nAlbum art: the song's cover.\nNothing: no art, just a slim row of buttons, so the card is only text and controls.\nMini visualizer: the Table's bars drawn small, in your colours.\nBig type: the title as large as it fits, artist under it.\nColour block: the cover's main colours as stripes, no picture.\nPlayer badge: the playing app's icon and name.\nClock: the time, with the time left in the song.\nTry: Mini visualizer for a card that dances, Colour block for a calm swatch."
+  },
+  {
+   "key": "media_controls.cardVizStyle",
+   "group": "Media Controls",
+   "section": "Card",
+   "name": "Mini Visualizer Style",
+   "kind": "choice",
+   "default": "table",
+   "text": true,
+   "options": [
+    [
+     "table",
+     "Like the Table"
+    ],
+    [
+     "bars",
+     "Bars"
+    ],
+    [
+     "mirror",
+     "Mirror"
+    ],
+    [
+     "line",
+     "Line"
+    ],
+    [
+     "scope",
+     "Scope wave"
+    ],
+    [
+     "dots",
+     "Dots"
+    ],
+    [
+     "led",
+     "LED meter"
+    ],
+    [
+     "ring",
+     "Ring"
+    ]
+   ],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "How the card's mini visualizer draws: like the Table (an Oscilloscope draws its wave), or bars, mirror, line, scope wave, dots, an LED meter or a ring, whatever the Table is.\nTry: LED meter."
   },
   {
    "key": "media_controls.cardAccent",
@@ -13890,7 +16376,7 @@
   {
    "key": "media_controls.tooltips",
    "group": "Media Controls",
-   "section": "Strip",
+   "section": "Tooltips",
    "name": "Tooltips (Spotify)",
    "kind": "switch",
    "default": "0",
@@ -13906,7 +16392,7 @@
   {
    "key": "media_controls.tooltipDelayMs",
    "group": "Media Controls",
-   "section": "Strip",
+   "section": "Tooltips",
    "name": "Tooltip Delay (ms)",
    "kind": "number",
    "default": "0",
@@ -13922,7 +16408,7 @@
   {
    "key": "media_controls.tooltipNextAgainMs",
    "group": "Media Controls",
-   "section": "Strip",
+   "section": "Tooltips",
    "name": "Next Up Read Again (ms)",
    "kind": "number",
    "default": "100",
@@ -13970,7 +16456,7 @@
   {
    "key": "media_controls.tooltipNextLookMs",
    "group": "Media Controls",
-   "section": "Strip",
+   "section": "Tooltips",
    "name": "Next Up Keeps Looking (ms)",
    "kind": "number",
    "default": "2400",
@@ -13986,7 +16472,7 @@
   {
    "key": "media_controls.tooltipGap",
    "group": "Media Controls",
-   "section": "Strip",
+   "section": "Tooltips",
    "name": "Tooltip Gap (px)",
    "kind": "number",
    "default": "6",
@@ -14002,7 +16488,7 @@
   {
    "key": "media_controls.tooltipPadding",
    "group": "Media Controls",
-   "section": "Strip",
+   "section": "Tooltips",
    "name": "Tooltip Padding (px)",
    "kind": "number",
    "default": "6",
@@ -14014,6 +16500,118 @@
    "since": "2.5.0",
    "earlier": [],
    "tip": "The space inside the tooltip, round its text, 0 to 48 px.\nTry: 10 for a roomier look."
+  },
+  {
+   "key": "media_controls.tooltipPrevTitleColor",
+   "group": "Media Controls",
+   "section": "Tooltips",
+   "name": "Played Before Title Color",
+   "kind": "colour",
+   "default": "",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The song's title in the Previous button's tooltip. Empty keeps the tooltip's own look (the title in the menus' ink).\nTry: #15FFA2 for a bright title."
+  },
+  {
+   "key": "media_controls.tooltipPrevArtistColor",
+   "group": "Media Controls",
+   "section": "Tooltips",
+   "name": "Played Before Artist Color",
+   "kind": "colour",
+   "default": "",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The artist in the Previous button's tooltip. Empty keeps the tooltip's own look (the artist in the panel's text colour).\nTry: #5D8D6F for a quieter artist."
+  },
+  {
+   "key": "media_controls.tooltipNowTitleColor",
+   "group": "Media Controls",
+   "section": "Tooltips",
+   "name": "Playing Title Color",
+   "kind": "colour",
+   "default": "",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The song's title in the Play/Pause button's tooltip. Empty keeps the tooltip's own look (the title in the menus' ink).\nTry: #15FFA2 for a bright title."
+  },
+  {
+   "key": "media_controls.tooltipNowArtistColor",
+   "group": "Media Controls",
+   "section": "Tooltips",
+   "name": "Playing Artist Color",
+   "kind": "colour",
+   "default": "",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The artist in the Play/Pause button's tooltip. Empty keeps the tooltip's own look (the artist in the panel's text colour).\nTry: #5D8D6F for a quieter artist."
+  },
+  {
+   "key": "media_controls.tooltipNowTimeColor",
+   "group": "Media Controls",
+   "section": "Tooltips",
+   "name": "Playing Time Left Color",
+   "kind": "colour",
+   "default": "",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The time left in the Play/Pause button's tooltip. Empty keeps the tooltip's own look (the time left in the palette's red).\nTry: #E57474 for a red time."
+  },
+  {
+   "key": "media_controls.tooltipNextTitleColor",
+   "group": "Media Controls",
+   "section": "Tooltips",
+   "name": "Next Up Title Color",
+   "kind": "colour",
+   "default": "",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The next song's title in the Next button's tooltip. Empty keeps the tooltip's own look (the title in the menus' ink).\nTry: #15FFA2 for a bright title."
+  },
+  {
+   "key": "media_controls.tooltipNextArtistColor",
+   "group": "Media Controls",
+   "section": "Tooltips",
+   "name": "Next Up Artist Color",
+   "kind": "colour",
+   "default": "",
+   "text": true,
+   "options": [],
+   "part": 4,
+   "shared": true,
+   "travels": "style",
+   "since": "2.6.0",
+   "earlier": [],
+   "tip": "The next song's artist in the Next button's tooltip. Empty keeps the tooltip's own look (the artist in the panel's text colour).\nTry: #5D8D6F for a quieter artist."
   },
   {
    "key": "media_controls.backdrop",
@@ -14126,7 +16724,7 @@
    "travels": "style",
    "since": "2.1.1",
    "earlier": [],
-   "tip": "Blurs the wallpaper behind the panel, like frosted glass.\nTry: 10."
+   "tip": "Blurs the wallpaper behind the panel, like frosted glass. Over a living wallpaper the panel is clear and the wallpaper moves behind it.\nTry: 10."
   },
   {
    "key": "background.borderSize",

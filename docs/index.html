@@ -143,9 +143,34 @@ function effective(s) {
   }
   for (const [k, v] of Object.entries(s.values)) if (k.startsWith('quick.')) E[k] = v;
   const unknown = Object.keys(s.values).filter(k => !k.startsWith('quick.') && !LIST.byKey[k]);
-  const needs = Object.keys(s.values).reduce((b, k) => { const r = LIST.byKey[k.replace(/^quick\./, '')]; return r && vcmp(r.since, b) > 0 ? r.since : b; }, '2.1.1');
-  return { E, rows, build, full: s.full, unknown, needs: vcmp(needs, '2.1.1') > 0 ? needs : '' };
+  // (the newest build among what it sets, a choice added to an older setting counted too: Ridge Stack is a Shape)
+  const since = (k, v) => {
+    const key = QUICK_FOR[k.replace(/^quick\./, '')] || k, r = LIST.byKey[key], by = OPTION_WITH[key] && LIST.byKey[OPTION_WITH[key][v]];
+    return !r ? '2.1.1' : by && vcmp(by.since, r.since) > 0 ? by.since : r.since;
+  };
+  const needs = Object.entries(s.values).reduce((b, [k, v]) => { const n = since(k, v); return vcmp(n, b) > 0 ? n : b; }, '2.1.1');
+  // (a choice this page's list doesn't have: a newer Table's)
+  const strange = Object.entries(s.values).filter(([k, v]) => { const r = LIST.byKey[k]; return r && r.kind === 'choice' && v !== '' && !r.options.some(o => o[0] === v); }).map(([k, v]) => `${LIST.byKey[k].name} ${v}`);
+  return { E, rows, build, full: s.full, unknown, strange, needs: vcmp(needs, '2.1.1') > 0 ? needs : '' };
 }
+// The quick menu's keys and the setting each stands in for (the Table's kQpQuickFor).
+const QUICK_FOR = { shape: 'appearance.shape', colorMode: 'appearance.colorMode', color: 'appearance.color', grad1: 'appearance.gradientColor1', grad2: 'appearance.gradientColor2',
+  peakHold: 'appearance.peakHoldEnabled', beatFlash: 'appearance.beatFlashEnabled', barWidth: 'appearance.barWidth', barGap: 'appearance.barGap', barMaxSize: 'appearance.barMaxSize',
+  barRadius: 'appearance.barCornerRadius', reflection: 'appearance.reflection', fxGlow: 'appearance.fxGlow', fxGlowRadius: 'appearance.fxGlowRadius', fxBloom: 'appearance.fxBloom',
+  fxBloomRadius: 'appearance.fxBloomRadius', termStyle: 'terminal.style', engine: 'analysis.engine', bandLayout: 'analysis.bandLayout', weighting: 'analysis.weighting',
+  ballistics: 'analysis.ballistics', targetFps: 'performance.targetFps', nowPlaying: 'appearance.nowPlayingEnabled', progress: 'progress.enabled', bassLine: 'bassLine.enabled',
+  depth: 'depth.enabled', depthAuto: 'depth.autoCut', depthMedia: 'depth.mediaCard', glass: 'glass.enabled', mediaControls: 'media_controls.enabled', readout: 'appearance.peakFreqEnabled' };
+// Choices newer than the setting they belong to, each with a setting that came in the same build.
+const OPTION_WITH = (() => {
+  const energy = { drop: 'analysis.dropSens', energy: 'analysis.energyHitMs' }, card = 'media_controls.cardVizStyle';
+  return {
+    'appearance.shape': { ridge: 'appearance.ridgeRows', glass: 'frame.sides' }, 'appearance.colorMode': { heat: 'appearance.heatCooling' },
+    'appearance.oscilloscopeAuraMode': { pulse: 'appearance.oscilloscopeAuraPulseWidth', neon: 'appearance.oscilloscopeAuraPulseWidth', echo: 'appearance.oscilloscopeAuraPulseWidth' },
+    'appearance.oscilloscopeAuraPulseTrigger': energy, 'wallpaperVfx.trigger': energy, 'appearance.oscilloscopeAuraPulsePace': energy, 'appearance.oscilloscopeAuraSizeWith': energy,
+    'appearance.oscilloscopeAuraPulseSizeWith': energy, 'appearance.oscilloscopeAuraShapeSizeWith': energy, 'wallpaperVfx.from': { spot: 'wallpaperVfx.spotX', note: 'analysis.energyHitMs' },
+    'media_controls.cardArtShows': { vinyl: card, poster: card, artbars: card, ring: card, lyrics: card, pixel: card },
+  };
+})();
 function shown(r, v) {
   if (r.kind === 'switch') return v === '1' ? 'on' : 'off';
   if (r.kind === 'choice') { const o = r.options.find(o => o[0] === v); return o ? o[1] : v; }
@@ -2222,6 +2247,44 @@ function drawMedia(ctx, L, S, k, W, H, panel, t) {
 
 // (settings that never show in a picture: how it's moved and clicked, how hard the PC works)
 const NOT_A_LOOK = new Set(['Interaction', 'Performance', 'Hardware']);
+// (settings the preview reads that can't look any different in it: the card's ground is plain, the test track never stops
+// or changes, and some only sound)
+const SAME_HERE = new Set(['analysis.loudnessResetOnTrack', 'appearance.nowPlayingBackdrop', 'appearance.nowPlayingDisplaySeconds', 'appearance.oscilloscopeIdleDelaySec',
+  'appearance.oscilloscopePausedFadeMs', 'appearance.oscilloscopePausedOpacity', 'audio.tuneFadeMs', 'audio.tuneGlideMs', 'audio.tuneToneDb', 'background.blur', 'glass.bend', 'glass.bendBand',
+  'glass.bendStyle', 'glass.frost', 'frame.fillIn', 'frame.reflectScreen', 'frame.neckFill', 'frame.reflectFaintBoost', 'frame.reflectRate', 'frame.reflectRipple', 'frame.reflectRippleIdle',
+  'frame.reflectRippleSpeed', 'frame.reflectWallpaper', 'media_controls.backdrop', 'performance.targetFps']);
+// What a card can't show of its style: the settings it sets that aren't drawn (the ones for something it leaves off kept
+// apart, they do nothing on your screen either), the ones that look the same here, and what stands in for your own things.
+function notShown(X, used, L, s) {
+  const E = X.E, on = (k, key) => (E['quick.' + k] ?? E[key]) === '1';
+  const idle = { Lyrics: E['lyrics.enabled'] !== '1', Depth: !on('depth', 'depth.enabled') && !(E['lyrics.enabled'] === '1' && E['lyrics.depth'] === 'behind'),
+    'Wallpaper VFX': E['wallpaperVfx.enabled'] !== '1', 'Media Controls': !on('mediaControls', 'media_controls.enabled'), 'Track Progress': !on('progress', 'progress.enabled'),
+    'Bass Line': !on('bassLine', 'bassLine.enabled'), 'Glass Frame': L.shape !== 'glass' };
+  const set = X.rows.filter(x => x.set), look = set.filter(x => !NOT_A_LOOK.has(x.r.group)), name = x => x.r.group + ' \u00b7 ' + x.r.name;
+  const undrawn = look.filter(x => !used.has(x.r.key) && !idle[x.r.group]), off = look.filter(x => !used.has(x.r.key) && idle[x.r.group]);
+  const same = look.filter(x => used.has(x.r.key) && SAME_HERE.has(x.r.key) && !idle[x.r.group]), other = set.filter(x => NOT_A_LOOK.has(x.r.group) && !used.has(x.r.key));
+  const newer = [...X.unknown, ...X.strange], lines = [], tip = [];
+  if (undrawn.length) {
+    const by = new Map();
+    for (const x of undrawn) { const g = x.r.group + (x.r.section ? ' ' + x.r.section.split(' > ')[0] : ''); by.set(g, (by.get(g) || 0) + 1); }
+    lines.push('Not drawn in this preview: ' + (undrawn.length <= 6 ? undrawn.map(x => x.r.name).join(', ')
+      : [...by].sort((a, b) => b[1] - a[1]).map(([g, n]) => `${g} ${n}`).join(' \u00b7 ')) + '. Tourne\'Table shows them on your screen.');
+    tip.push('Not drawn in this preview (Tourne\'Table shows them on your screen):\n' + undrawn.map(name).join('\n'));
+  }
+  if (newer.length) { lines.push('From a newer Tourne\'Table than this page knows, so not drawn: ' + newer.join(', ') + '.'); tip.push('From a newer Tourne\'Table than this page knows:\n' + newer.join('\n')); }
+  const notes = standIns(L, s);
+  if (notes.length) { lines.push('Stand-ins here: ' + notes.join('; ') + '.'); tip.push('Stand-ins here, for things only your PC has:\n' + notes.join('\n')); }
+  if (same.length) { lines.push('Looks the same here: ' + (same.length <= 4 ? same.map(x => x.r.name).join(', ') : same.length + ' settings') + '.'); tip.push('Set, but they look no different in a preview (a plain ground, a track that never stops):\n' + same.map(name).join('\n')); }
+  if (off.length) tip.push(`For things this style leaves off: ${off.length} setting${off.length === 1 ? '' : 's'} (they do nothing until you turn those on).`);
+  if (other.length) tip.push('Not about looks: ' + other.map(x => x.r.name).join(', ') + '.');
+  return { line: lines.join(' '), tip: tip.join('\n\n') };
+}
+// What in a card stands in for something of yours, said plainly.
+function standIns(L, s) {
+  const out = [];
+  if (L.bg.on && L.bg.blur > 0 || L.glass) out.push('plain dark behind the glass and blur, in place of your wallpaper');
+  return out;
+}
 const cards = [];
 // (In the Style Editor a card is drawn as this page draws it, at the page's own card size (CARD_W x CARD_H), then
 // shrunk to fit: its paddings, lines, glow and blur keep their sizes against the style, so it looks like the page's
@@ -2590,17 +2653,9 @@ function card(entry, text) {
   const c = { el, cv, L };
   if (L.shape === 'glass') frameCard(c, EU);
   else frameLook(EU);  // (a Glass Frame's rows in a style of another shape: read, they change nothing there)
-  // (what it sets that the preview doesn't draw yet, by group, the names when there are few)
-  const undrawn = X.rows.filter(x => x.set && !used.has(x.r.key) && !NOT_A_LOOK.has(x.r.group));
-  let undrawnText = '';
-  if (undrawn.length) {
-    const by = new Map();
-    for (const x of undrawn) { const g = x.r.group + (x.r.section ? ' ' + x.r.section.split(' > ')[0] : ''); by.set(g, [...(by.get(g) || []), x.r.name]); }
-    undrawnText = 'Not drawn in this preview yet: ' + (undrawn.length <= 6 ? undrawn.map(x => x.r.name).join(', ')
-      : [...by].sort((a, b) => b[1].length - a[1].length).map(([g, n]) => `${g} ${n.length}`).join(' \u00b7 ')) + '. Tourne\'Table shows them on your screen.';
-    undrawnEl.textContent = undrawnText;
-    undrawnEl.dataset.tip = 'Settings this style sets that the preview doesn\'t draw yet:\n' + undrawn.map(x => x.r.group + ' \u00b7 ' + x.r.name).join('\n');
-  } else undrawnEl.remove();
+  // (what it sets that the preview can't show, and what stands in for your own things)
+  const gaps = notShown(X, used, L, s), undrawnText = gaps.line;
+  if (undrawnText) { undrawnEl.textContent = undrawnText; undrawnEl.dataset.tip = gaps.tip; } else undrawnEl.remove();
   // (in the Style Editor: a click tries it there, and it asks Keep or No)
   if (HOST) el.addEventListener('click', () => HOST.postMessage(['pick', entry.pick || (MINE ? 'mine' : 'community'), entry.name, text].join('\n')));
   // (in the Style Editor the card shows only its name, often cut short: pointing at it shows what this page writes
@@ -2613,7 +2668,7 @@ function card(entry, text) {
     const lines = [entry.name, ...(entry.author ? ['by ' + entry.author] : []), ...(entry.about ? [entry.about] : []),
       'Shape: ' + ((LIST.byKey['appearance.shape'].options.find(o => o[0] === L.shape) || [0, L.shape])[1]) + '. Holds ' + holds.join(', ') + '.',
       need ? `Needs Tourne'Table ${need} or newer (in Windhawk or Tourne Desktop); an older one applies the rest and skips those settings.`
-        : 'Works with Tourne\'Table 2.1.1 or newer, in Windhawk or Tourne Desktop (nothing in it is newer).',
+        : X.unknown.length || X.strange.length ? '' : 'Works with Tourne\'Table 2.1.1 or newer, in Windhawk or Tourne Desktop (nothing in it is newer).',
       ...(s.build ? ['Made with ' + s.build + '.'] : []),
       (body.querySelector('.changes') || {}).textContent || '', undrawnText,
       entry.pick === 'setupmine' ? 'Try: click it to put it back here, placements and quick choices included; your setup now is backed up first, then it asks Keep or No.'
