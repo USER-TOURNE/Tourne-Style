@@ -55,7 +55,7 @@ html.embed ::-webkit-scrollbar-thumb { background: repeating-linear-gradient(to 
 </header>
 <main>
   <div class="grid" id="grid"></div>
-  <p class="note">Previews follow Tourne'Table's own rules: each style's colour mode, bar sizes, LED segments, beat flash, peak hold and rise and fall, played with a test track (8 bars at 128 BPM: a moving bass line, chords, a lead melody and drums, with a build and a drop); an oscilloscope plays the same track as sound in slow motion (half speed), so each shape holds long enough to see, whatever Test Signal the style picks. Album and accent colours stand in for your own; Now Playing, the Readout, the progress bar and the media strip or card show the test track (a player placed on the screen sits where it would on a screen the card's size). Each card says which of its settings it can't show here (lyrics, where pieces sit, Depth and Wallpaper VFX, which work on your own wallpaper). Glass styles play over the card's plain dark; on your PC the glass bends your own wallpaper. A Glass Frame shows a piece of a 1920 x 1080 screen at its real proportions, drawn the way the Table draws it over a plain dark desktop (on your PC it bends your wallpaper): a window drifts into the glass and back out and a pointer wanders near it, so you can see the glass make way. Point at the card to move the pointer yourself, drag the window, and double-click to let it drift again. The Glass Frame reflects the bars' light, the pointer and the window beside it as the Table does; on your PC, with Tourne Desktop, it also reflects your wallpaper, icons and taskbars. A Bass Line follows the same test beat. A style tagged "needs 2.3" uses Tourne'Table 2.3 settings (glass bars, Bass Line, Depth); an older version applies the rest and skips those. Tourne'Table's own Community button opens this page. A preview moves while you point at it (on a touch screen, tap it); tick Animate all at once to move every preview, or Animate cards on the row to move the row in the middle of the view as you scroll. Your choice is remembered on this browser. A full style carries every setting of its look, its lyric animation included, but never where the pieces sit or anyone's keys: you place each piece on your own screen, and Tourne'Table keeps a full backup of yours first.</p>
+  <p class="note">Previews follow Tourne'Table's own rules: each style's colour mode, bar sizes, LED segments, beat flash, peak hold and rise and fall, played with a test track (8 bars at 128 BPM: a moving bass line, chords, a lead melody and drums, with a build and a drop); an oscilloscope plays the same track as sound in slow motion (half speed), so each shape holds long enough to see, whatever Test Signal the style picks. Album and accent colours stand in for your own; tick Follow the Theme over the cards to see the styles in the Tourne theme's colours, as they look with that switched on in the Table. Now Playing, the Readout, the progress bar and the media strip or card show the test track (a player placed on the screen sits where it would on a screen the card's size). Lyrics play made-up lines. Depth and Wallpaper VFX work on your own wallpaper, so here a plain figure stands in for its subject and a grid of dots for the picture. Each card says what stands in and which of its settings it can't show. Glass styles play over the card's plain dark; on your PC the glass bends your own wallpaper. A Glass Frame shows a piece of a 1920 x 1080 screen at its real proportions, drawn the way the Table draws it over a plain dark desktop (on your PC it bends your wallpaper): a window drifts into the glass and back out and a pointer wanders near it, so you can see the glass make way. Point at the card to move the pointer yourself, drag the window, and double-click to let it drift again. The Glass Frame reflects the bars' light, the pointer and the window beside it as the Table does; on your PC, with Tourne Desktop, it also reflects your wallpaper, icons and taskbars. A Bass Line follows the same test beat. A style tagged "needs 2.3" uses Tourne'Table 2.3 settings (glass bars, Bass Line, Depth); an older version applies the rest and skips those. Tourne'Table's own Community button opens this page. A preview moves while you point at it (on a touch screen, tap it); tick Animate all at once to move every preview, or Animate cards on the row to move the row in the middle of the view as you scroll. Your choice is remembered on this browser. A full style carries every setting of its look, its lyric animation included, but never where the pieces sit or anyone's keys: you place each piece on your own screen, and Tourne'Table keeps a full backup of yours first.</p>
 </main>
 <footer><span class="blk">&#9635;</span> Part of <a id="repo" href="#">Tourne'Style</a>. Styles are shared by their authors; the bot keeps only the settings Tourne'Table itself shares. <a href="https://discord.gg/5JsHEMBxvY">Discord</a> Type: <a href="fonts/OFL.txt">Departure Mono</a> by Helena Zhang (SIL OFL 1.1).</footer>
 <div class="toast" id="toast">Copied. Paste it in the Style Editor.</div>
@@ -636,7 +636,7 @@ function look(s) {
     })(),
     // The Readout: the loudest pitch (or the loudness) in a corner of the bars, in Now Playing's font and colour.
     // (the quick menu's pick is what it shows, or off)
-    pf: { on: q('readout') ? q('readout') !== 'off' : V['appearance.peakFreqEnabled'] === '1', h: V['appearance.peakFreqAlignH'] || 'right', v: V['appearance.peakFreqAlignV'] || 'top',
+    pf: { on: (own => q('readout') ? q('readout') !== 'off' : own)(V['appearance.peakFreqEnabled'] === '1'), h: V['appearance.peakFreqAlignH'] || 'right', v: V['appearance.peakFreqAlignV'] || 'top',
       dx: num(V['appearance.peakFreqOffsetX'], 0), dy: num(V['appearance.peakFreqOffsetY'], 0), box: textBox(V, 'appearance.peakFreqBg', num),
       shows: (q('readout') !== 'off' && q('readout')) || V['analysis.readout'] || 'frequency', reset: V['analysis.loudnessResetOnTrack'] },
     // Track Progress: a thin bar near the visualizer (on the bars; attached to Tourne's bar it's not by the visualizer).
@@ -651,6 +651,11 @@ function look(s) {
       hot: clamp(num(V['terminal.hotThreshold'], 75), 1, 100) / 100, glyph: (V['terminal.columnGlyph'] || '#')[0], peak: (V['terminal.peakGlyph'] || '-')[0],
       ramp: V['terminal.ramp'] ?? ' .:-=+*#%@', rate: clamp(num(V['terminal.scrollRate'], 20), 1, 120),
       pal: [rgba(V['terminal.dimColor'], [30, 107, 52, 1]), rgba(V['terminal.lowColor'], [51, 255, 102, 1]), rgba(V['terminal.highColor'], [255, 59, 59, 1]), rgba(V['terminal.labelColor'], [184, 255, 184, 1])] },
+    // The lyrics, Depth's stand-in and the Wallpaper VFX (each null or off unless the style has it on).
+    ly: lyricsOf(V, num, clamp, s),
+    depth: (on => ({ on, media: on && pick('depthMedia', 'depth.mediaCard') !== '0', ...(on || (V['lyrics.enabled'] === '1' && V['lyrics.depth'] === 'behind')
+      ? { any: true, scale: clamp(num(V['depth.scale'], 100), 10, 300) / 100, x: num(V['depth.offsetX'], 0), y: num(V['depth.offsetY'], 0) } : { any: false, scale: 1, x: 0, y: 0 }) }))(pick('depth', 'depth.enabled') === '1'),
+    vfx: vfxOf(V, num, clamp),
     // The media strip or card (Media Controls).
     media: mediaOf(V, pick, num, clamp),
     // Settings from Tourne'Table 2.3 (older versions skip them on import).
@@ -854,7 +859,7 @@ const classicGain = s => { const t = s / 100; return t <= 1 ? 0.25 + t * t * 2.7
 function stepSim(L, S, t, bt = t) {
   const dt = S.last < 0 ? 1 / 60 : Math.min(0.1, Math.max(0, t - S.last));
   stepBars(L, S, t, bt);
-  if (L.hits.all || L.scope.aura.mode !== 'off') stepHits(L, S, t, bt, dt);
+  if (L.hits.all || L.vfx || L.scope.aura.mode !== 'off') stepHits(L, S, t, bt, dt);
   if (L.light.note > 0 || L.light.rings > 0) stepLight(L, S, t, bt, dt);
 }
 function stepBars(L, S, t, bt) {  // (bt: the track's time, at half pace for a scope)
@@ -1057,6 +1062,284 @@ function fxBloom(ctx, src, F, k, px) {
   ctx.restore();
 }
 
+// ---- Lyrics, as the Table's lyrics window draws them (the Lyrics page plays a style's own animation in full) ----
+// The made-up lines above, a word on each beat: the one playing with its words in the sung colour as they come and the
+// waiting one before, the lines round it in theirs, coming in the way the style's animation does (the six that move whole
+// words, letters or lines; the letter effects and a style's own are on the Lyrics page), then the look over them.
+const LYRIC_ANIM = {
+  rise: { unit: 'word', ms: 420, stagger: 45, y: 16, oms: 320, oy: -12, beat: 0.04 }, fade: { unit: 'line', ms: 350, stagger: 45, y: 0, oms: 300, oy: 0 },
+  typewriter: { unit: 'letter', ms: 1, stagger: 35, y: 0, oms: 250, oy: 0 }, karaoke: { unit: 'word', ms: 200, stagger: 0, y: 0, oms: 200, oy: 0, glow: 0.4 },
+  wave: { unit: 'word', ms: 500, stagger: 60, y: 10, oms: 300, oy: -8, wave: 4 }, drop: { unit: 'letter', ms: 380, stagger: 18, y: -26, ease: 'back', oms: 300, oy: 18 },
+};
+function lyricsOf(V, num, clamp, s) {
+  if (V['lyrics.enabled'] !== '1') return null;
+  const n = (k, d, lo = -1e9, hi = 1e9) => clamp(num(V['lyrics.' + k], d), lo, hi), c = (k, d) => rgba(V['lyrics.' + k], d), DIR = { below: [0, 1], above: [0, -1], left: [-1, 0], right: [1, 0], belowLeft: [-1, 1], belowRight: [1, 1], aboveLeft: [-1, -1], aboveRight: [1, -1] };
+  const name = V['lyrics.animation'] || 'rise', own = s.anim.length > 0;
+  return {
+    anim: !own && LYRIC_ANIM[name] || LYRIC_ANIM.fade, plain: own || !LYRIC_ANIM[name], own, font: V['lyrics.font'] || 'Segoe UI Variable Display', size: n('size', 34, 6, 400), align: V['lyrics.align'] || 'center',
+    before: Math.round(n('before', 1, 0, 3)), after: Math.round(n('after', 1, 0, 3)), spacing: n('lineSpacing', 100, 50, 400) / 100, scroll: n('scrollMs', 350, 1, 5000), width: n('width', 70, 10, 100) / 100,
+    x: n('x', 50, 0, 100) / 100, y: n('y', 30, 0, 100) / 100, sung: c('color', [231, 142, 143, 1]), wait: c('colorWaiting', [126, 183, 180, 1]), other: c('colorOther', [162, 165, 166, 0.6]),
+    shadow: n('shadow', 0, 0, 100) / 100, shadowC: c('shadowColor', [0, 0, 0, 1]), sx: n('shadowX', 2), sy: n('shadowY', 3), soft: n('shadowSoftness', 4, 0, 64),
+    glow: n('glow', 0, 0, 100), glowR: n('glowRadius', 6, 0.5, 64), glowC: c('glowColor', null), bloom: n('bloom', 0, 0, 100), bloomR: n('bloomRadius', 16, 1, 128), bloomC: c('bloomColor', null),
+    outline: n('outline', 0, 0, 16), outlineC: c('outlineColor', [0, 0, 0, 0.69]), high: n('highlight', 0, 0, 100) / 100, highC: c('highlightColor', [255, 255, 255, 1]),
+    bg: V['lyrics.background'] === '1', bgC: c('backgroundColor', [0, 0, 0, 0.376]), pad: n('backgroundPadding', 12, 0, 200), round: n('backgroundCornerRadius', 14, 0, 200), border: n('borderSize', 0, 0, 32), borderC: c('borderColor', [255, 255, 255, 0.25]),
+    refl: DIR[V['lyrics.reflect']] || null, reflA: n('reflectStrength', 40, 0, 100) / 100, reach: n('reflectReach', 40, 4, 600), rgap: n('reflectGap', 2, 0, 200), squash: n('reflectSquash', 100, 10, 300) / 100, reflC: c('reflectColor', null), reflMix: n('reflectColorAmount', 0, 0, 100) / 100,
+    ripple: n('reflectRipple', 0, 0, 40), rspeed: n('reflectRippleSpeed', 0.5, 0.05, 5), link: V['lyrics.beatLink'] || 'own', flash: V['lyrics.beatFlash'] === '1', hits: V['lyrics.hitColors'] === '1', flashC: c('beatFlashColor', [255, 255, 255, 1]), flashK: n('beatFlashIntensity', 80, 0, 300) / 100,
+    behind: V['lyrics.depth'] === 'behind',
+  };
+}
+// The size they're drawn at, no wider than the room, and how tall the whole of them is then (card px).
+const lyricMeasure = document.createElement('canvas').getContext('2d');
+function lyricFit(Y, room, most) {
+  if (!Y.wide) { lyricMeasure.font = fontOf(Y.size, Y.font); Y.wide = Math.max(...LYRICS.map(l => lyricMeasure.measureText(l).width)) + (Y.bg ? 2 * Y.pad : 0); }
+  const k = Math.min(most, room / Y.wide), edge = Y.bg ? Y.pad + Y.border : 0;
+  return { k, over: (Y.before * Y.size * 1.55 * Y.spacing + Y.size * 0.66 + edge) * k, under: (Y.after * Y.size * 1.55 * Y.spacing + Y.size * 0.66 + Math.max(edge, Y.refl && Y.refl[1] > 0 ? Math.min(Y.reach, Y.size) + Y.rgap : 0)) * k };
+}
+// cx, cy: the middle of the playing line; wide: the width they're set across, for Align.
+function drawLyrics(out, card, L, S, t, k, cx, cy, wide, cv, dpr) {
+  const Y = L.ly, A = Y.anim, size = Y.size, lineH = size * 1.55 * Y.spacing, x = layerOf(card, 5, cv, dpr), W = wide / k, tt = (((t % PHRASE) + PHRASE) % PHRASE), idx = lyricLine(t), since = (tt - idx * 2 * BAR) * 1000, line = d => LYRICS[((idx + d) % LYRICS.length + LYRICS.length) % LYRICS.length];
+  const ease = (p, back) => { p = Math.max(0, Math.min(1, p)); return back ? 1 + 2.70158 * Math.pow(p - 1, 3) + 1.70158 * Math.pow(p - 1, 2) : 1 - Math.pow(1 - p, 3); };
+  x.translate(cx, cy); x.scale(k, k); x.font = fontOf(size, Y.font); x.textBaseline = 'middle';
+  // (Beat Flash on the words: their own, or the bars' or the Glass Frame's as the link says)
+  const on = Y.link === 'bars' ? L.beat : Y.link === 'frame' ? !!card.F && card.F.beat > 0 : Y.flash, force = Y.link === 'bars' ? Math.min(1, L.beatIntensity) : Y.link === 'frame' ? (card.F ? card.F.beat : 0) : Y.flashK;
+  // (and on the hits with a colour of their own, in that colour, as the link says)
+  const hits = L.hits.any && S.hitKind && (Y.link === 'bars' || (Y.link === 'frame' ? !!card.F && card.F.hits && card.F.beat > 0 : Y.hits)), hitC = hits ? L.hits.c[S.hitKind] : null;
+  const fHit = hits ? Math.min(1, force) * Math.max(0, 1 - (t - S.hitAt) / (Y.link === 'bars' ? 0.2 : Y.link === 'frame' ? card.F.beatFade : 0.25)) : 0;
+  const beatC = Y.link === 'bars' ? L.beatColour : Y.link === 'frame' && card.F ? card.F.beatCol.map((v, i) => i < 3 ? v * 255 : v) : Y.flashC, fBeat = on ? Math.min(1, S.pulse * force) : 0;
+  const f = Math.max(fBeat, fHit), fc = fHit > 0 ? lerp(beatC, hitC, fHit / f) : beatC;
+  const box = [1e9, 1e9, -1e9, -1e9], tops = [], widthOf = str => x.measureText(str).width, startOf = w => Y.align === 'left' ? -W / 2 : Y.align === 'right' ? W / 2 - w : -w / 2;
+  const text = (str, px, py, c, a, sc = 1, edgeTop = py - size * 0.66) => {
+    if (!str.trim() || c[3] * a < 0.004) return;
+    const w = widthOf(str), col = lerp(c, [fc[0], fc[1], fc[2], c[3]], f);
+    box[0] = Math.min(box[0], px); box[1] = Math.min(box[1], py - size * 0.66); box[2] = Math.max(box[2], px + w); box[3] = Math.max(box[3], py + size * 0.66);
+    const put = () => { x.save(); x.translate(px + w / 2, py); x.scale(sc, sc); x.fillText(str, -w / 2, 0); x.restore(); };
+    x.fillStyle = css(col, a); put();
+    if (!Y.refl || Y.reflA <= 0) return;
+    // (the reflection: mirrored about the edge of its line's box, fading over its reach)
+    const [dx, dy] = Y.refl, ex = dx > 0 ? px + w : px, ey = dy > 0 ? edgeTop + size * 1.32 : edgeTop, amp = Y.ripple * (1 + 0.8 * S.pulse), ph = (t * Y.rspeed % 1) * 2 * Math.PI, far = Y.reach / Y.squash;
+    x.save(); x.translate(dx * Y.rgap + (dx ? amp * Math.sin(ph + py * 0.045) : 0), dy * Y.rgap + (dy ? amp * Math.sin(ph + (px + w / 2) * 0.045) : 0));
+    x.translate(ex, ey); x.scale(dx ? -Y.squash : 1, dy ? -Y.squash : 1); x.translate(-ex, -ey);
+    const rc = Y.reflC ? lerp(col, [...Y.reflC.slice(0, 3), col[3]], Y.reflMix) : col, d = Math.hypot(dx, dy), g = x.createLinearGradient(ex, ey, ex - dx / d * far, ey - dy / d * far);
+    g.addColorStop(0, css(rc, a * Y.reflA)); g.addColorStop(1, css(rc, 0)); x.fillStyle = g; put(); x.restore();
+  };
+  const roll = (1 - ease(since / Y.scroll)) * lineH;
+  for (let d = -Y.before - 1; d <= Y.after; d++) {
+    const str = line(d), y = d * lineH + roll; tops.push(y - size * 0.66);
+    if (d < 0) {
+      const o = ease(since / A.oms);
+      if (d === -1 && o < 1) text(str, startOf(widthOf(str)), y + A.oy * o, Y.sung, 1 - o); else if (-d <= Y.before) text(str, startOf(widthOf(str)), y, Y.other, 1);
+      continue;
+    }
+    if (d > 0) { text(str, startOf(widthOf(str)), y, Y.other, 1); continue; }
+    const x0 = startOf(widthOf(str)), words = str.split(' '), every = 2 * BAR * 1000 * 0.86 / words.length; let at = 0, u = 0;
+    words.forEach((wd, w) => {
+      const sung = since >= every * w + every * 0.25, units = A.unit === 'letter' ? [...wd].map((ch, j) => [at + j, ch]) : [[at, wd]];
+      for (const [from, txt] of units) {
+        const p = (since - A.stagger * (A.unit === 'line' ? 0 : u++)) / A.ms, e = ease(p, A.ease === 'back');
+        text(txt, x0 + widthOf(str.slice(0, from)), y + A.y * (1 - e) + (A.wave ? Math.sin(t * 4 + w * 0.6) * A.wave : 0), sung ? Y.sung : Y.wait, Math.max(0, Math.min(1, e)), 1 + (A.beat || 0) * S.pulse, y - size * 0.66);
+      }
+      at += wd.length + 1;
+    });
+  }
+  // The look over them, in the Table's order: panel, outline, shadow, bloom, glow, the words, highlight.
+  const dev = k * dpr, src = x.canvas, tint = (c, a) => { const q = layerOf(card, 6, cv, 1); q.setTransform(1, 0, 0, 1, 0, 0); q.drawImage(src, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = css([c[0], c[1], c[2], c[3] * a]); q.fillRect(0, 0, src.width, src.height); q.globalCompositeOperation = 'source-over'; return q.canvas; };
+  out.save();
+  if (Y.bg && box[2] > box[0]) {
+    const p = Y.pad, bx = cx + (box[0] - p) * k, by = cy + (box[1] - p) * k, bw = (box[2] - box[0] + 2 * p) * k, bh = (box[3] - box[1] + 2 * p) * k;
+    out.fillStyle = css(Y.bgC); barPath(out, bx, by, bw, bh, Y.round * k); out.fill();
+    if (Y.border > 0) { out.strokeStyle = css(Y.borderC); out.lineWidth = Math.max(0.6, Y.border * k); barPath(out, bx, by, bw, bh, Y.round * k); out.stroke(); }
+  }
+  out.setTransform(1, 0, 0, 1, 0, 0);
+  if (Y.outline > 0) { const q = tint(Y.outlineC, 1), w = Math.max(0.5, Y.outline * dev); for (let i = 0; i < 12; i++) out.drawImage(q, Math.cos(i * Math.PI / 6) * w, Math.sin(i * Math.PI / 6) * w); }
+  if (Y.shadow > 0) { out.filter = `blur(${Math.max(0.01, Y.soft * 0.5 * dev).toFixed(2)}px)`; out.drawImage(tint(Y.shadowC, Y.shadow), Y.sx * dev, Y.sy * dev); }
+  for (const [amount, r, c] of [[Y.bloom, Y.bloomR, Y.bloomC], [Math.max(Y.glow, (A.glow || 0) * 50), Y.glowR, Y.glowC]]) if (amount > 0) {
+    const q = c ? tint(c, 1) : src; out.filter = `blur(${Math.max(0.5, r * 0.5 * dev).toFixed(2)}px)`; for (let left = Math.min(2, amount / 50); left > 0; left--) { out.globalAlpha = Math.min(1, left); out.drawImage(q, 0, 0); } out.globalAlpha = 1;
+  }
+  out.filter = 'none'; out.drawImage(src, 0, 0);
+  if (Y.high > 0) {  // (strongest at each line's top, gone by its middle)
+    const q = tint(Y.highC, 1).getContext('2d'); q.globalCompositeOperation = 'destination-in'; q.setTransform(dev, 0, 0, dev, cx * dpr, cy * dpr);
+    const first = Math.min(...tops), g = q.createLinearGradient(0, first, 0, first + lineH * tops.length); tops.forEach((top, i) => { const a = (top - first) / (lineH * tops.length), st = v => Math.max(0, Math.min(1, a + v * size / (lineH * tops.length))); g.addColorStop(st(0.15), `rgba(0,0,0,${Y.high})`); g.addColorStop(st(0.75), 'rgba(0,0,0,0)'); });
+    q.fillStyle = g; q.fillRect(-4000, first - size, 8000, lineH * (tops.length + 2)); q.globalCompositeOperation = 'source-over'; out.drawImage(q.canvas, 0, 0);
+  }
+  out.restore();
+}
+
+// ---- Depth and Wallpaper VFX: both work on your wallpaper, which a card doesn't have ----
+// Depth: the picture's subject cut out and laid over the bars. Here a plain figure stands in for it, so you can see what
+// passes behind: feet at (x, base), h tall.
+function depthFigure(ctx, [x, base, h]) {
+  const p = new Path2D(), r = h * 0.14, hy = base - h * 0.84;
+  p.moveTo(x - h * 0.31, base); p.bezierCurveTo(x - h * 0.31, base - h * 0.42, x - h * 0.2, base - h * 0.56, x - h * 0.06, base - h * 0.6);
+  p.lineTo(x + h * 0.06, base - h * 0.6); p.bezierCurveTo(x + h * 0.2, base - h * 0.56, x + h * 0.31, base - h * 0.42, x + h * 0.31, base); p.closePath();
+  const head = new Path2D(); head.ellipse(x, hy, r * 0.88, r, 0, 0, 7); head.rect(x - h * 0.05, hy + r * 0.6, h * 0.1, h * 0.14);
+  ctx.save(); ctx.strokeStyle = 'rgba(100,170,137,0.5)'; ctx.lineWidth = 1.5; ctx.stroke(p); ctx.stroke(head); ctx.fillStyle = '#17252b'; ctx.fill(p); ctx.fill(head); ctx.restore();
+}
+// Where it stands: to the right of a card of bars; on a Glass Frame's piece of screen, to the left, clear of the window.
+function figureAt(L, W, H, k, frame) {
+  const D = L.depth, h = H * (frame ? 0.66 : 0.86) * D.scale;
+  return [W * (frame ? 0.3 : 0.72) + D.x * k, H + 2 + D.y * k, h];
+}
+// Wallpaper VFX: the Table's own effects (Tourne Desktop's wallpaper-beat shader, ported), played on a stand-in wallpaper, a
+// plain grid of dots, so what they do to a picture can be seen. WebGL 2, built only when a style here has them on.
+const VFX_FS = `#version 300 es
+precision highp float;
+uniform vec4 mon, beatA, beatB, from, bend, band, wave, wave2, wave3, ringA, ringHit[4], fig, sdA, sdB, sdC;
+uniform float where, H, bars[64];
+out vec4 o4;
+const vec3 inkA = vec3(0.4, 0.918, 0.592), inkB = vec3(0.898, 0.455, 0.455);
+float sat(float x) { return clamp(x, 0.0, 1.0); }
+float bayer(vec2 p) { const float B[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); ivec2 q = ivec2(p) & 3; return (B[q.y * 4 + q.x] + 0.5) / 16.0; }
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+float Figure(vec2 p) {
+  if (fig.z <= 0.0) return 0.0;
+  vec2 d = (p - fig.xy) / fig.z; float s = length((d - vec2(0.0, -0.84)) / vec2(0.123, 0.14)) < 1.0 ? 1.0 : 0.0;
+  if (abs(d.x) < 0.05 && d.y > -0.76 && d.y < -0.55) s = 1.0;
+  if (length(d / vec2(0.31, 0.6)) < 1.0 && d.y <= 0.0) s = 1.0;
+  return s;
+}
+// The stand-in wallpaper: the cards' plain dark, dots 26 px apart, every fourth one brighter, the figure when it's there.
+vec3 G(vec2 p) {
+  p = floor(p) + 0.5; float u = from.z, g = 26.0 * u; vec2 c = (fract(p / g) - 0.5) * g, id = floor(p / g);
+  float d = sat(1.6 * u + 0.5 - length(c)), big = mod(id.x, 4.0) + mod(id.y, 4.0) == 0.0 ? 1.0 : 0.0;
+  vec3 col = mix(vec3(0.047, 0.078, 0.09), mix(vec3(0.13, 0.25, 0.22), vec3(0.3, 0.52, 0.42), big), d);
+  return mix(col, vec3(0.09, 0.145, 0.169), Figure(p));
+}
+float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+float Where(vec2 p) { if (where < 0.5) return 1.0; float s = Figure(p); return where < 1.5 ? 1.0 - s : s; }
+float RimR(float s, float a) {
+  float c = abs(cos(a)), n = abs(sin(a));
+  if (s < 0.5) return 1.0; if (s < 1.5) return 1.0 / max(c, n); if (s < 2.5) return 1.0 / (c + n); if (s < 3.5) return 1.0 / max(n, 0.866025 * c + 0.5 * n);
+  if (s < 4.5) { float seg = 1.2566371, b = a - 1.5707963; b -= seg * floor(b / seg + 0.5); float x = abs(b); vec2 P0 = vec2(1.0, 0.0), E = 0.45 * vec2(0.809017, 0.587785) - P0, D = vec2(cos(x), sin(x)); return (P0.x * E.y - P0.y * E.x) / (D.x * E.y - D.y * E.x); }
+  if (s < 5.5) { float x = max(c, n), y = min(c, n); return y <= 0.36 * x ? 1.0 / x : 0.36 / y; }
+  float cx = cos(a), sy = sin(a), lo = 0.0, hi = 1.7;
+  for (int i = 0; i < 14; i++) { float r = (lo + hi) * 0.5, r2 = r * r, k = r2 - 1.0; if (k * k * k - r2 * r2 * r * cx * cx * sy * sy * sy > 0.0) hi = r; else lo = r; }
+  return max(0.1, lo * 0.85);
+}
+float WaveDist(vec2 p, out vec2 dir) {
+  if (wave3.x > 1.5 || (wave3.x < 0.5 && wave.w > 2.5)) { dir = vec2(0.0, -1.0); return mon.y + mon.w - p.y; }
+  if (wave3.x < 0.5 && wave.w > 1.5) { dir = vec2(1.0, 0.0); return p.x - mon.x; }
+  if (wave3.x > 0.5) { float l = p.x - mon.x, r = mon.x + mon.z - p.x, t = p.y - mon.y, b = mon.y + mon.w - p.y, m = min(min(l, r), min(t, b)); dir = m == l ? vec2(1.0, 0.0) : m == r ? vec2(-1.0, 0.0) : m == t ? vec2(0.0, 1.0) : vec2(0.0, -1.0); return m; }
+  vec2 d = p - from.xy; float dl = length(d);
+  if (wave.z > 2.5) { dir = dl > 0.5 ? d / dl : vec2(0.0); return dl / RimR(wave.z, atan(-d.y, d.x)); }
+  if (wave.z > 1.5) { dir = normalize(sign(d) + 1e-4); return abs(d.x) + abs(d.y); }
+  if (wave.z > 0.5) { dir = abs(d.x) > abs(d.y) ? vec2(sign(d.x), 0.0) : vec2(0.0, sign(d.y)); return max(abs(d.x), abs(d.y)); }
+  dir = dl > 0.5 ? d / dl : vec2(0.0); return dl;
+}
+vec3 Effects(vec2 p) {
+  float u = from.z; vec2 q = p;
+  if (bend.x > 0.0) q += (vec2(vnoise(p * 0.012 / u + bend.w * 0.4), vnoise(p * 0.012 / u + 17.0 - bend.w * 0.35)) - 0.5) * 6.0 * u * bend.x;
+  if (bend.y > 0.0) q += vec2(sin(p.y * 0.017 / u - bend.w * 1.3) * 2.0, sin(p.x * 0.02 / u + bend.w * 1.6) * 3.0) * u * bend.y;
+  if (beatA.x > 0.0 || band.x > 0.0) { vec2 c = mon.xy + mon.zw * 0.5; q = c + (q - c) / (1.0 + 0.016 * beatA.x + 0.02 * band.x); }
+  if (beatA.y > 0.0 && wave.z < 6.5) {
+    vec2 dir; float dl = WaveDist(p, dir), m = max(0.3, wave2.w), spd = wave.x * u * m, w = max(1.0, wave.y * u * (0.6 + 0.4 * m)), reach = max(1.0, wave2.x * length(mon.zw) * m), k = 0.0;
+    bool inward = wave.w > 0.5 && wave.w < 1.5;
+    for (int i = 0; i < 5; i++) { if (i >= int(wave2.y + 0.5)) break; float t = beatB.z - float(i) * wave2.z; if (t < 0.0) break; float r = inward ? min(reach, spd * wave3.y) - t * spd : t * spd; if (r < 0.0) continue; float fade = inward ? 1.0 : sat((reach - r) / max(1.0, reach * 0.2)); k += exp(-pow((dl - r) / w, 2.0)) * fade * (1.0 - 0.15 * float(i)); }
+    q -= (inward ? -dir : dir) * k * 20.0 * u * beatA.y;
+  }
+  if (beatA.w > 0.0) { float bd = floor(p.y / (16.0 * u)); if (hash(vec2(bd, from.w)) < 0.06 + 0.16 * beatA.w) q.x += (hash(vec2(bd + 7.0, from.w)) - 0.5) * 90.0 * u * beatA.w; }
+  if (beatB.x > 0.0) { float block = max(1.0, floor(1.5 + 7.0 * u * beatB.x)); if (block > 1.0 && bayer(p) < beatB.x) q = floor(q / block) * block + block * 0.5; }
+  vec3 c = G(q);
+  if (beatA.z > 0.0) { float k = max(1.0, floor(0.5 + 4.0 * u * beatA.z)); vec3 a = G(q + vec2(k, 0.0)), b = G(q - vec2(k, 0.0)); float e1 = sat((lum(a) - lum(c)) * 2.0), e2 = sat((lum(b) - lum(c)) * 2.0); c = clamp(c + inkB * e1 * beatA.z * 0.8 + inkA * e2 * beatA.z * 0.8, 0.0, 1.0); }
+  if (bend.z > 0.0) { float bw = 180.0 * u, x = p.x - mon.x, at = fract(bend.w * 0.06) * (mon.z + bw * 2.0) - bw, s = sat(1.0 - abs(x - at) / (bw * 0.5)); if (s > 0.0 && bayer(p) < s * bend.z * 0.7) c = mix(c, inkA * (0.25 + lum(c) * 1.2), 0.6); }
+  return c;
+}
+vec4 Scatter(vec2 p) {
+  if (beatB.y <= 0.0) return vec4(0.0); float u = from.z, cell = max(1.0, floor(3.0 * u + 0.5)), pitch = cell + max(1.0, floor(2.0 * u + 0.5)), t = beatB.w, reach = min(260.0 * u * (0.5 + 0.5 * beatB.y) * max(0.3, wave2.w), max(1.0, wave2.x * length(mon.zw)));
+  vec2 d = p - from.xy; float dl = length(d); if (dl < 0.5) return vec4(0.0); vec2 dir = d / dl;
+  for (float k = 0.0; k < 48.0; k += 1.0) {
+    vec2 h0 = p - dir * (k * pitch), id = floor(h0 / pitch), home = id * pitch + cell * 0.5, hd = home - from.xy; float hl = length(hd);
+    if (hl > reach || hl < 1.0 || hash(id + from.w) > 0.55) continue;
+    vec2 at = home + hd / hl * (240.0 + 260.0 * hash(id + 3.0)) * u * t * (1.0 + 2.0 * t), l = p - floor(at - cell * 0.5);
+    if (l.x < 0.0 || l.y < 0.0 || l.x >= cell || l.y >= cell) continue;
+    if (bayer(p + id) > sat(1.0 - t / max(0.05, wave3.z)) * beatB.y) continue;
+    return vec4(mix(G(home), inkA * (0.55 + lum(G(home)) * 1.4), 0.65 + 0.35 * sat(t * 3.0)), Where(home));
+  }
+  return vec4(0.0);
+}
+vec4 DotsGroup(vec2 p, vec2 c, float s, float age, float burstAt, float seed) {
+  float L = max(0.05, wave3.y); if (age >= L) return vec4(0.0);
+  float u = from.z, m = max(0.3, wave2.w), n = max(8.0, sdA.x), slotA = 6.2831853 / n, r0 = sdA.y * u * m, grow = wave.x * u * m * 0.25, g = sdA.z * L, burst = sdA.w * u * m, cell = max(1.0, floor(3.0 * u + 0.5));
+  vec2 d = p - c; float slot = floor(atan(-d.y, d.x) / slotA);
+  for (int j = -2; j <= 2; j++) {
+    float i = slot + float(j); i -= n * floor(i / n);
+    float h1 = hash(vec2(i, seed)), h2 = hash(vec2(i + 31.0, seed)), h3 = hash(vec2(i + 57.0, seed)), th = (i + 0.5) * slotA, rb = RimR(s, th), tb = min(age, burstAt), rho, drift, live;
+    if (tb < g) { float e = 1.0 - pow(1.0 - tb / max(g, 1e-3), 3.0); rho = mix(r0 * rb * (1.7 + 1.5 * h1), r0 * rb, e); drift = (h2 - 0.5) * 1.6 * (1.0 - e); live = e; } else { rho = (r0 + grow * (tb - g)) * rb; drift = 0.0; live = 1.0; }
+    if (age > burstAt) { float x = sat((age - burstAt) / max(0.05, L - burstAt)), e = 1.0 - (1.0 - x) * (1.0 - x); rho += burst * (0.35 + 0.9 * h1) * e; drift += (h2 - 0.5) * 1.5 * e; live *= 1.0 - x; }
+    float a = th + drift * slotA; vec2 l = p - floor(c + vec2(cos(a), -sin(a)) * rho - cell * 0.5);
+    if (l.x < 0.0 || l.y < 0.0 || l.x >= cell || l.y >= cell || bayer(p + h3 * 7.0) > live) continue;
+    return vec4(inkA, sdB.w);
+  }
+  return vec4(0.0);
+}
+vec4 ShimmerDots(vec2 p) {
+  if (wave.z < 6.5 || sdB.w <= 0.0) return vec4(0.0); float L = max(0.05, wave3.y), g = sdA.z * L, burstAt = g + (L - g) * 0.4; vec4 o = DotsGroup(p, from.xy, sdB.x, beatB.z, burstAt, from.w);
+  return o.a > 0.0 ? o : DotsGroup(p, sdC.xy, sdB.y, sdB.z + beatB.z, min(burstAt, sdB.z), from.w + 101.0);
+}
+vec4 Floor(vec2 p) {
+  if (band.y <= 0.0) return vec4(0.0); float u = from.z, blk = max(1.0, floor(4.0 * u + 0.5)), bw = mon.z / 64.0, x = p.x - mon.x; int i = clamp(int(x / bw), 0, 63); float lx = x - float(i) * bw;
+  if (lx < blk * 0.5 || lx > bw - blk * 0.5) return vec4(0.0); float h = floor(bars[i] * band.y * 140.0 * u / blk) * blk, up = band.z - p.y; if (up < 0.0 || up >= h) return vec4(0.0);
+  if (blk > 1.0 && mod(floor(up), blk) >= blk - max(1.0, floor(u + 0.5))) return vec4(0.0);
+  return vec4(up >= h - blk ? inkB : inkA * (0.55 + 0.45 * up / max(h, 1.0)), 0.85);
+}
+float Rings(vec2 p) {
+  if (ringA.x <= 0.0) return 0.0; float u = from.z, k = 0.0;
+  for (int i = 0; i < 4; i++) { float t = ringHit[i].z; if (t < 0.0 || t >= ringA.y) continue; vec2 d = p - ringHit[i].xy; float far = abs(length(d) / RimR(ringA.w, atan(-d.y, d.x + 1e-4)) - t * ringA.z * u * max(0.3, ringHit[i].w)) / u, left = 1.0 - t / ringA.y; k += (0.75 * sat(2.0 - far) + 0.35 * exp(-far * far / 200.0)) * left * left; }
+  return sat(k * ringA.x);
+}
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, H - gl_FragCoord.y); float w = Where(p); vec3 f = G(p); if (w > 0.0) f = mix(f, Effects(p), w);
+  vec4 sc = Scatter(p); f = mix(f, sc.rgb, sc.a); vec4 sd = ShimmerDots(p); f = mix(f, sd.rgb, sd.a); float ring = w > 0.0 ? Rings(p) * w : 0.0; f += inkA * ring * (1.0 - f); vec4 fl = Floor(p); f = mix(f, fl.rgb, fl.a); o4 = vec4(f, 1.0);
+}`;
+const VG = { gl: null, failed: false, loc: {} };
+function vfxGL() {
+  if (VG.gl || VG.failed) return VG.gl;
+  const gl = document.createElement('canvas').getContext('webgl2', { alpha: false, preserveDrawingBuffer: true }); if (!gl) { VG.failed = true; return null; }
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }, p = gl.createProgram(), fs = sh(gl.FRAGMENT_SHADER, VFX_FS);
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, '#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}')); gl.attachShader(p, fs); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.warn('Wallpaper VFX preview:', gl.getShaderInfoLog(fs) || gl.getProgramInfoLog(p)); VG.failed = true; return null; }
+  gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const al = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
+  for (const n of ['mon', 'beatA', 'beatB', 'from', 'bend', 'band', 'wave', 'wave2', 'wave3', 'ringA', 'ringHit', 'fig', 'sdA', 'sdB', 'sdC', 'where', 'H', 'bars']) VG.loc[n] = gl.getUniformLocation(p, n);
+  return VG.gl = gl;
+}
+function vfxOf(V, num, clamp) {
+  if (V['wallpaperVfx.enabled'] !== '1') return null;
+  const v = k => V['wallpaperVfx.' + k], p = (k, d = 0) => clamp(num(v(k), d), 0, 100) / 100, n = (k, d, lo, hi) => clamp(num(v(k), d) || d, lo, hi), SHAPES = ['circle', 'square', 'diamond', 'hexagon', 'star', 'plus', 'heart', 'shimmer'];
+  return {
+    all: p('strength', 100), thump: p('thump'), shock: p('shockwave'), split: p('split'), tear: p('tear'), crunch: p('crunch'), scatter: p('scatter'), haze: p('haze'), water: p('water'), tide: p('tide'), breathing: p('breathing'), floor: p('floor'),
+    len: n('lengthMs', 300, 60, 2000) / 1000, from: v('from') || 'middle', spot: [p('spotX', 50), p('spotY', 50)], move: Math.max(0, ['out', 'in', 'across', 'up', 'follow'].indexOf(v('movement'))), shape: Math.max(0, SHAPES.indexOf(v('shape'))),
+    speed: n('speed', 1100, 200, 3000), width: n('width', 46, 10, 200), reach: n('reach', 100, 5, 150) / 100, rings: Math.round(n('rings', 1, 1, 5)), gap: n('ringGapMs', 120, 0, 2000) / 1000, sizes: v('sizeFollows') === '1', beatRings: p('beatRings'), ringLife: n('beatRingMs', 1200, 100, 6000) / 1000,
+    where: Math.max(0, ['everywhere', 'behind', 'subject'].indexOf(v('where'))), kinds: { beat: [0], kick: [1], snare: [2], kicksnare: [1, 2], onset: [3], any: [0, 1, 2, 3], drop: [4], energy: [5] }[v('trigger')] || [0],
+    clock: v('musicClock') === '1', outline: SHAPES.indexOf(v('dotsOutline')), dots: [n('dotsCount', 120, 24, 400), n('dotsSize', 90, 20, 600), n('dotsGatherPct', 30, 10, 60) / 100, 3 * n('dotsBurst', 100, 10, 300)],
+  };
+}
+// One picture of the stand-in wallpaper with the effects as they are now, w x h in the canvas's own px. mon: the screen in
+// them, u: one of the style's px in them, at: where the Table, the window, the pointer and the figure are.
+function vfxPicture(card, L, S, t, w, h, mon, u, at) {
+  const gl = vfxGL(), X = L.vfx; if (!gl) return null;
+  const Q = card.vfx || (card.vfx = { hit: -1e9, n: 0, rings: [], clock: t, last: t, pt: [mon[0] + mon[2] / 2, mon[1] + mon[3] / 2], shape: 0, turn: 0, was: [0, 0], wasShape: 0, wasAge: 1e9, size: 1, rng: 12345 });
+  Q.clock += Math.min(0.25, Math.max(0, t - Q.last)) * (X.clock ? 0.35 + 1.3 * trackEnergy(groove(t)) : 1); Q.last = t;
+  if ((S.now || []).some(k => X.kinds.includes(k)) && t - Q.hit > 0.05) {
+    const rnd = () => (Q.rng = (Q.rng * 16807) % 2147483647) / 2147483647, mid = [mon[0] + mon[2] / 2, mon[1] + mon[3] / 2], in_ = (a, b) => [mon[0] + mon[2] * a, mon[1] + mon[3] * b];
+    const pt = X.move === 4 || X.from === 'pointer' ? at.mouse : X.from === 'window' ? at.win : X.from === 'table' ? at.table : X.from === 'subject' ? [at.fig[0], at.fig[1] - at.fig[2] * 0.55] : X.from === 'random' ? in_(rnd(), rnd()) : X.from === 'bottom' ? in_(0.5, 1) : X.from === 'spot' ? in_(...X.spot) : X.from === 'note' ? in_(Math.max(0, Math.min(1, fx(groove(t).leadF))), 0.5) : mid;
+    Q.was = Q.pt; Q.wasShape = Q.shape; Q.wasAge = t - Q.hit; Q.pt = pt || mid; Q.hit = t; Q.n++; Q.shape = X.outline >= 0 && X.outline < 7 ? X.outline : Q.turn++ % 7;
+    Q.size = X.sizes ? Math.max(0.4, Math.min(1.6, 0.4 + 1.2 * bassAt(t, L.lane)[0])) : 1; Q.rings = [...Q.rings, [Q.pt[0], Q.pt[1], t, Q.size]].slice(-4);
+  }
+  const since = t - Q.hit, life = X.len * 2 + (X.rings - 1) * X.gap, e = since >= X.len ? 0 : Math.pow(1 - since / X.len, 2), a = X.all, U = VG.loc, u4 = (k, v) => gl.uniform4f(U[k], ...v), figure = X.where || L.depth.on || X.from === 'subject';
+  if (gl.canvas.width !== w || gl.canvas.height !== h) { gl.canvas.width = w; gl.canvas.height = h; }
+  gl.viewport(0, 0, w, h); gl.uniform1f(U.H, h); gl.uniform1f(U.where, X.where);
+  u4('mon', mon); u4('beatA', [X.thump * a * e, X.shock * a * (since < life ? 1 - since / life : 0), X.split * a * e, X.tear * a * e]); u4('beatB', [X.crunch * a * e, X.scatter * a * (since < X.len * 2 ? 1 : 0), since, since]);
+  const p = X.move === 4 && at.mouse ? at.mouse : Q.pt; u4('from', [p[0], p[1], u, Q.n % 997]); u4('bend', [X.haze * a, X.water * a, X.tide * a, Q.clock % 3600]);
+  u4('band', [X.breathing * a * bassAt(t, L.lane)[0], X.floor * a, mon[1] + mon[3], 0]); u4('wave', [X.speed, X.width, X.shape, X.move === 4 ? 0 : X.move]); u4('wave2', [X.reach, X.rings, X.gap, Q.size]);
+  u4('wave3', [X.from === 'edges' ? 1 : X.from === 'bottom' ? 2 : 0, life, X.len * 2, 0]); u4('ringA', [X.beatRings * a, X.ringLife, X.speed, X.shape < 7 ? X.shape : 0]);
+  gl.uniform4fv(U.ringHit, [0, 1, 2, 3].flatMap(i => Q.rings[i] ? [Q.rings[i][0], Q.rings[i][1], t - Q.rings[i][2], Q.rings[i][3]] : [0, 0, -1, 1])); u4('fig', figure ? [...at.fig, 0] : [0, 0, 0, 0]);
+  u4('sdA', X.dots); u4('sdB', [Q.shape, Q.wasShape, X.move === 4 ? 1e9 : Q.wasAge, X.shape === 7 ? Math.min(1, X.shock * a * 2) : 0]); u4('sdC', [Q.was[0], Q.was[1], 0, 0]);
+  const B = S.b, v = new Float32Array(64); for (let i = 0; i < 64; i++) v[i] = B[Math.min(B.length - 1, Math.round(i * (B.length - 1) / 63))]; gl.uniform1fv(U.bars, v);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  return gl.canvas;
+}
+
 // ---- Glass Frame (Shape = Glass Frame): drawn by a port of Tourne'Table's own frame shader ----
 // The card is a piece of a 1920 x 1080 screen (the side the glass moves on, or a corner when it goes all the way
 // round), scaled down as a whole, so the band, the rise, the bend and the necks keep their real sizes next to each
@@ -1080,7 +1363,7 @@ function frameLook(E) {
     lineW: n('frame.lineWidth', 1.25), fringe: n('frame.fringe', 12) / 100, light: [Math.sin(ang), -Math.cos(ang)],
     smooth: n('frame.smoothness', 40), riseEase: n('frame.riseEase', 30), dynamics: n('frame.dynamics', 70) / 100,
     beat: n('frame.beatFlash', 60) / 100, beatCol: col('frame.beatColor', '#FFFFFFFF'), beatFill: n('frame.beatFill', 30) / 100,
-    bassGlow: n('frame.bassGlow', 50) / 100, bassCol: col('frame.bassColor', '#FF66EA97'),
+    hits: on('frame.hitColors'), bassGlow: n('frame.bassGlow', 50) / 100, bassCol: col('frame.bassColor', '#FF66EA97'),
     colorMode: n('frame.colorMode', 0) / 100, shadow: n('frame.shadow', 0),
     necks: on('frame.necks'), neckWindows: on('frame.neckWindows'), neckCursor: n('frame.neckCursor', 56), neckGap: n('frame.neckGap', 8),
     neckSwell: n('frame.neckSwell', 12), swellAuto: on('frame.neckSwellAuto'), neckSoft: n('frame.neckSoftness', 18), neckSpeed: n('frame.neckSpeed', 180),
@@ -1242,7 +1525,7 @@ vec3 FrameBlend(vec3 b, vec3 t, float mode) {
   if (mode < 5.5) return min(b, t); if (mode < 6.5) return max(b, t); if (mode < 7.5) return b * t;
   if (mode < 8.5) return 1.0 - (1.0 - b) * (1.0 - t); if (mode < 9.5) return Lum(b) < Lum(t) ? b : t; return Lum(b) > Lum(t) ? b : t;
 }
-vec3 GlassAt(vec2 p) { return texture2D(uWall, clamp(p / vec2(${SCR_W}.0, ${SCR_H}.0), 0.0, 1.0)).rgb; }
+vec3 GlassAt(vec2 p) { return texture2D(uWall, clamp((p - uOrigin) / uView, 0.0, 1.0)).rgb; }
 vec3 FrameWall(vec2 p) {
   vec3 c = GlassAt(p);
   if (fFrame3.w > 0.0) { float r = fFrame3.w; c = (c * 2.0 + GlassAt(p + vec2(r, 0.0)) + GlassAt(p - vec2(r, 0.0)) + GlassAt(p + vec2(0.0, r)) + GlassAt(p - vec2(0.0, r))) / 6.0; }
@@ -1399,6 +1682,7 @@ function frameGL() {
   FG.wall = tex(0);
   // (behind the glass: the cards' own plain dark, as every other preview has, not a painted wallpaper)
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([12, 20, 23, 255]));
+  FG.pic = tex(0);  // (a stand-in wallpaper with the style's Wallpaper VFX on it, for the cards that have them)
   FG.data = tex(1);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   for (const n of ['uWall', 'uData', 'uOrigin', 'uView', 'uCanvas', 'fFrameRect', 'fFrame', 'fFrame2', 'fFrame3', 'fFrame4', 'fFrameTint', 'fFrameGlow', 'fFrameHi',
@@ -1443,8 +1727,11 @@ function frameStep(c, t) {
       c.mid[i] = mid; c.lv[i] = cur;
     } else c.lv[i] = cur + (to - cur) * (to > cur ? fy : fx);
   }
-  // The flash: the beat pulse (lit on each beat, gone in about 0.2 s); the bass glow: the low end, quick up, slow down.
-  { const g = groove(t); c.pulse = g.kick ? Math.max(0, 1 - g.since / F.beatFade) : 0; }
+  // The flash: lit on each beat (and on each hit that has a colour of its own, in that colour), fading over Beat Fade; the
+  // bass glow: the low end, quick up, slow down.
+  { const g = groove(t), S = F.hits && c.L.hits.any ? c.parts : null, lit = at => Math.exp(-3 * at / F.beatFade), hit = S && S.hitKind ? t - S.hitAt : 1e9;
+    c.pulse = g.kick ? lit(g.since) : 0; c.flashCol = F.beatCol;
+    if (hit < 1e9 && (!g.kick || hit < g.since + 0.1)) { c.pulse = lit(hit); c.flashCol = c.L.hits.c[S.hitKind].map((v, i) => i < 3 ? v / 255 : v); } }
   const b = bassAt(t)[0];
   c.bass = b > c.bass ? b : c.bass + (b - c.bass) * (1 - Math.exp(-dt / 0.1));
   // The window: drifting into the glass and back out (or where it was dragged), and the pointer.
@@ -1499,8 +1786,15 @@ function frameDraw(card, t) {
   }
   const F = card.F;
   card.view = frameView(F, W / H);
+  const L = card.L;
+  if (hasParts(L) || (card.F.hits && L.hits.any)) stepSim(L, card.parts || (card.parts = makeSim(L)), t);
   frameStep(card, t);
   const [vx, vy, vw, vh] = card.view;
+  // (behind the glass: the plain dark, or the stand-in wallpaper the style's effects play on)
+  const s0 = cv.width / vw, px = (x, y) => [(x - vx) * s0, (y - vy) * s0], mid = [SCR_W / 2, SCR_H * (L.pos ? L.pos[1] : 0.5)], pic = L.vfx && vfxPicture(card, L, card.parts, t, cv.width, cv.height, [...px(0, 0), SCR_W * s0, SCR_H * s0], s0,
+    { table: px(...mid), mouse: px(...card.mouse), win: px((card.win[0] + card.win[2]) / 2, (card.win[1] + card.win[3]) / 2), fig: figureAt(L, cv.width, cv.height, s0, true) });
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pic ? FG.pic : FG.wall);
+  if (pic) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic);
   // The data: the levels, the bars' colours round the loop (Colour Mode), the oscilloscope trace.
   const B = FG.bytes, n = F.columns;
   const put = (i, r, v) => { const q = Math.max(0, Math.min(65535, Math.round(Math.max(0, Math.min(1, v)) * 65535))), o = (r * 256 + i) * 4; B[o] = q >> 8; B[o + 1] = q & 255; };
@@ -1527,7 +1821,7 @@ function frameDraw(card, t) {
   u4('fFrame3', [F.bend, F.band, 0, F.frost]);
   u4('fFrame4', [F.lineW, F.fringe, F.light[0], F.light[1]]);
   u4('fFrameTint', F.tint); u4('fFrameGlow', F.glow); u4('fFrameHi', F.hi); u4('fFrameLine', F.line);
-  u4('fFrameBeat', F.beatCol); u4('fFrameBass', F.bassCol);
+  u4('fFrameBeat', card.flashCol); u4('fFrameBass', F.bassCol);
   u4('fFrameFx', [F.beat, card.bass * card.bass * F.bassGlow, card.pulse * F.beat, 1]);
   u4('fFrameFx2', [F.beatFill, F.swellFade, F.swellBlend, 0]);
   u4('fFrameFx3', [F.peakCaps, F.colorMode, F.afterimage, F.shadow]);
@@ -2571,7 +2865,7 @@ function laneRect(L, k, B) {
   const y = BL.place === 'below' ? B.panel[3] + gap + with_ : BL.place === 'above' ? B.panel[1] - gap - h - with_ : cover ? B.by : B.base - h;
   return [B.bx + (B.w - w) / 2, y, w, h];
 }
-function drawOver(ctx, card, L, S, k, B, t, dpr, scr, pace) {
+function drawOver(ctx, card, L, S, k, B, t, dpr, scr, pace, figure, lyrics) {
   const NP = L.np, PG = L.progress, panel = B.panel;
   // (Now Playing sits 8 px over the bars, or over the progress bar when that's above)
   let npBottom = B.by - 8 * k;
@@ -2586,7 +2880,14 @@ function drawOver(ctx, card, L, S, k, B, t, dpr, scr, pace) {
   if (NP.on) drawNowPlaying(ctx, L, k, NP.place === 'above' ? [B.bx, npBottom - npH * k, B.bx + B.w, npBottom]
     : NP.place === 'panel_top' ? [B.bx, B.by - B.pT * k + Math.max(0, (B.pT - npH) * k / 2), B.bx + B.w, 0] : [B.bx, B.base + Math.max(0, (B.pB - npH) * k / 2), B.bx + B.w, 0], npH, dpr);
   if (L.pf.on) drawReadout(ctx, L, S, k, [B.bx, B.by, B.bx + B.w, B.base], NP.size * 1.4);
-  if (L.media.on) drawMedia(ctx, L, S, card, k, scr, panel, t);
+  // Depth's cut-out over them, and over the lyrics and the player when they're set behind it.
+  const media = () => { if (L.media.on) drawMedia(ctx, L, S, card, k, scr, panel, t); };
+  if (L.depth.media) media();
+  if (lyrics && L.ly.behind) lyrics();
+  // (with Depth off it's only the lyrics that go behind the subject, and the bars stay in front of it)
+  if (L.depth.on) depthFigure(ctx, figure);
+  if (lyrics && !L.ly.behind) lyrics();
+  if (!L.depth.media) media();
 }
 const npHeight = NP => NP.size * (NP.two ? 2.7 : 1.6) + (NP.next ? NP.size * 1.1 : 0);
 // The room they need over and under the bars, in the style's px (pT, pB: the panel's padding; refl: the reflection's depth).
@@ -2604,9 +2905,9 @@ function segmentsFrame(ctx, x, y, w, h, rad, k, dpr) {
 // A Glass Frame's parts: the bars' block where the style puts it on the 1920 x 1080 screen, its parts round it, drawn up to
 // 1.8 times the picture's own scale so they can be read, and kept inside the piece of screen the card shows.
 function frameParts(ctx, card, t, W, H, dpr) {
-  const L = card.L, S = card.parts || (card.parts = makeSim(L)), [vx, vy, vw] = card.view, s = W / vw;
+  const L = card.L, [vx, vy, vw] = card.view, s = W / vw;
   if (!hasParts(L)) return;
-  stepSim(L, S, t);
+  const S = card.parts;  // (stepped in frameDraw, before the glass)
   const full = L.bars * (L.barW + L.gap) - L.gap, w0 = L.vertical ? L.maxSize : full, h0 = L.vertical ? full : L.maxSize, P = L.pos;
   const k = Math.max(s, Math.min(s * 1.8, W * 0.94 / w0)), [over, under] = roomRound(L, 0, 0, 0), pad = L.bg.on ? L.bg.pad.map(v => v * k) : [0, 0, 0, 0];
   const w = w0 * k, h = h0 * k, hold = (v, lo, hi) => hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v));
@@ -2616,9 +2917,12 @@ function frameParts(ctx, card, t, W, H, dpr) {
   card.room = [0, 0, W, H];
   if (L.bg.segments) segmentsFrame(ctx, bx - L.bg.pad[0] * k, by - L.bg.pad[2] * k, w + (L.bg.pad[0] + L.bg.pad[1]) * k, h + (L.bg.pad[2] + L.bg.pad[3]) * k, L.bg.rad.map(v => v * k), k, dpr);
   if (L.bassLine) bassLane(ctx, L.bassLine, t, ...laneRect(L, k, B), Math.max(1, L.bassLine.thick * k));
-  drawOver(ctx, card, L, S, k, B, t, dpr, [-vx * s, -vy * s, SCR_W * s, SCR_H * s], 1);
+  drawOver(ctx, card, L, S, k, B, t, dpr, [-vx * s, -vy * s, SCR_W * s, SCR_H * s], 1, figureAt(L, W, H, s, true), L.ly && (() => {
+    const Y = L.ly, f = lyricFit(Y, W * 0.64, s * 1.8), w = Y.wide * f.k;
+    drawLyrics(ctx, card, L, S, t, f.k, hold((SCR_W * Y.x - vx) * s, w / 2 + 4, W * 0.66 - w / 2), hold((SCR_H * Y.y - vy) * s, f.over + 6, H - f.under - 6), Math.max(w, Math.min(W * 0.64, SCR_W * Y.width * s)), card.cv, dpr);
+  }));
 }
-const hasParts = L => L.np.on || L.pf.on || L.media.on || !!L.bassLine || L.bg.segments || (L.progress.on && L.progress.attach === 'bars');
+const hasParts = L => L.np.on || L.pf.on || L.media.on || !!L.bassLine || !!L.ly || L.depth.any || !!L.vfx || L.bg.segments || (L.progress.on && L.progress.attach === 'bars');
 
 // (settings that never show in a picture: how it's moved and clicked, how hard the PC works)
 const NOT_A_LOOK = new Set(['Interaction', 'Performance', 'Hardware']);
@@ -2659,6 +2963,9 @@ function standIns(L, s) {
   const out = [];
   if (L.mode === 'accent' && !accentColour().yours) out.push('Windows\' default blue for your accent colour');
   if (L.mode === 'album_art' || L.mode === 'dynamic_album') out.push('the test song\'s cover for the colours of yours');
+  if (L.ly) out.push(`made-up words for the lyrics${L.ly.own ? ', fading in (See its lyrics plays this style\'s own animation)' : L.ly.plain ? ', fading in (their letter effect plays on the Lyrics page)' : ''}${L.shape === 'glass' ? ', kept inside the piece of screen shown' : ', set over the bars'}`);
+  if (L.depth.any) out.push('a plain figure for your wallpaper\'s subject');
+  if (L.vfx) out.push(typeof WebGL2RenderingContext === 'undefined' ? 'nothing for the Wallpaper VFX (this browser has no WebGL 2 to draw them with)' : 'a grid of dots for the wallpaper the effects play on');
   if (L.bg.on && L.bg.blur > 0 || L.glass) out.push('plain dark behind the glass and blur, in place of your wallpaper');
   return out;
 }
@@ -2691,6 +2998,7 @@ function draw(card, t) {
   const pad = 14, fitH = H - 2 * pad, G = L.bg;
   const wall = L.glass ? wallpaper(W, H, dpr) : null;
   if (wall) ctx.drawImage(wall, 0, 0, W, H);
+  // (the Wallpaper VFX, under everything, drawn once the bars' place is known)
   // The style's real proportions (bar width, gap, height in pixels), scaled to fit the card: the bars' block (Radial a
   // square twice the bar size across), the panel's padding round it, the lane beside it, the reflection under it (over
   // the panel's bottom padding).
@@ -2704,8 +3012,14 @@ function draw(card, t) {
   const framed = G.on || G.segments, [pL, pR, pT, pB] = framed ? G.pad.map(v => Math.max(v, -boxW)) : [0, 0, 0, 0];
   // (the Bass Line, the progress bar, Now Playing and the Readout outside the panel: room kept for each, at the bars' scale)
   const [above, below] = roomRound(L, Math.max(0, pT), Math.max(0, pB), refl ? L.maxSize * L.reflect : 0);
-  const k = Math.min((W - 2 * pad) / Math.max(1, boxW + Math.max(0, pL) + Math.max(0, pR)), fitH / (above + boxH + below), 2);
-  const areaH = fitH - (above + below) * k;
+  // (the lyrics: over the bars here, in room kept for them; on your screen they're where you put them)
+  // At the bars' own scale, but never under a size that can be read.
+  const LY = L.ly && (Y => {
+    const all = lyricFit(Y, 1e9, 1), one = all.over + all.under, same = Math.min((W - 2 * pad) / Math.max(1, boxW + Math.max(0, pL) + Math.max(0, pR)), (fitH - 6) / (above + boxH + below + one), 2);
+    return lyricFit(Y, W - 2 * pad, Math.max(same, Math.min(13 / Y.size, H * 0.4 / one)));
+  })(L.ly), lyH = LY ? LY.over + LY.under + 6 : 0;
+  const k = Math.min((W - 2 * pad) / Math.max(1, boxW + Math.max(0, pL) + Math.max(0, pR)), (fitH - lyH) / (above + boxH + below), 2);
+  const areaH = fitH - lyH - (above + below) * k;
   // (Glass styles are often a screen-wide row of short bars, which at true proportions is a sliver in a
   // card: their heights get at least half the card so the glass shows.)
   // (An Oscilloscope the same way, more so: its line is drawn in the bars' height, often a thin strip under 20 px, so
@@ -2715,8 +3029,13 @@ function draw(card, t) {
   const bw = L.barW * k, gp = L.gap * k, mh = (tg ? boxH : L.maxSize) * kh, ow = F.lineW * k;
   // The block on the card, the whole of it (panel, lane, reflection) in the card's middle.
   const blkW = round || shape === 'vu' ? boxW * k : turned ? mh : (fullW + legend) * k, blkH = round ? boxH * k : turned ? fullW * k : mh;
-  const bx = (W - blkW + (Math.max(0, pL) - Math.max(0, pR)) * k) / 2, by = pad + (fitH - (above + below) * k - blkH) / 2 + above * k;
+  const bx = (W - blkW + (Math.max(0, pL) - Math.max(0, pR)) * k) / 2, by = pad + lyH + (fitH - lyH - (above + below) * k - blkH) / 2 + above * k;
   const top = by, left = turned ? bx : bx + (blkW - (fullW + legend) * k) / 2, base = by + blkH;
+  const figure = figureAt(L, W, H, k);
+  if (L.vfx) {
+    const P = vfxPicture(card, L, S, t, cv.width, cv.height, [0, 0, cv.width, cv.height], k * dpr, { table: [(bx + blkW / 2) * dpr, (by + blkH / 2) * dpr], mouse: [W * dpr * (0.5 + 0.35 * Math.sin(t * 0.9)), H * dpr * (0.5 + 0.3 * Math.sin(t * 1.3))], win: null, fig: figure.map(v => v * dpr) });
+    if (P) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(P, 0, 0); ctx.restore(); }
+  }
   // The panel: the block and its padding, its corners, its colour, then its border (a ring inside its edge) or the
   // taskbar segments' frame.
   if (framed) {
@@ -2929,7 +3248,8 @@ function draw(card, t) {
   ctx = main;
   // Over it all, on the Table's text surface: the progress bar, Now Playing, the Readout, then the media player.
   card.room = [0, 0, W, H];
-  drawOver(main, card, L, S, k, block, t, dpr, [0, 0, W, H], shape === 'oscilloscope' ? SCOPE_PACE : 1);
+  drawOver(main, card, L, S, k, block, t, dpr, [0, 0, W, H], shape === 'oscilloscope' ? SCOPE_PACE : 1, figure,
+    LY && (() => drawLyrics(main, card, L, S, t, LY.k, W / 2, pad + LY.over, W - 2 * pad, cv, dpr)));
 }
 
 function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1600); }
@@ -3018,7 +3338,7 @@ function card(entry, text) {
   const c = { el, cv, L };
   if (L.shape === 'glass') frameCard(c, EL);
   else frameLook(EL);  // (a Glass Frame's rows in a style of another shape: read, they change nothing there)
-  c.remake = () => { const b = build(); for (const k of ['sim', 'trail', 'trailAt', 'sparks', 'spec', 'tg', 'gh', 'vu', 'mini']) c[k] = null; c.L = b.L; if (c.F) frameState(c, b.E); swatches(b.L); c.drawn = false; };
+  c.remake = () => { const b = build(); for (const k of ['sim', 'trail', 'trailAt', 'sparks', 'spec', 'tg', 'gh', 'vu', 'mini', 'vfx']) c[k] = null; c.L = b.L; if (c.F) frameState(c, b.E); swatches(b.L); c.drawn = false; };
   // (what it sets that the preview can't show, and what stands in for your own things)
   const gaps = notShown(X, used, L, s), undrawnText = gaps.line;
   if (undrawnText) { undrawnEl.textContent = undrawnText; undrawnEl.dataset.tip = gaps.tip; } else undrawnEl.remove();
