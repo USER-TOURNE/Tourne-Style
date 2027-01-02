@@ -72,6 +72,12 @@ def tidy(s, most):
     return re.sub(r"\s+", " ", re.sub(r"[\x00-\x1f\x7f\"\\\\<>]", " ", str(s or ""))).strip()[:most]
 
 
+def maker_of(s):
+    """Who made it, without the address or site some fonts put beside the name."""
+    s = re.sub(r"[<(\[]?\S+@\S+?[>)\]]?(?=[\s,;]|$)|[<(\[]?https?://\S+", " ", str(s or ""))
+    return re.sub(r"\s+([,;])", r"\1", tidy(s, 80)).strip(" ,;-")
+
+
 def flat(s):
     return re.sub(r"\s+", " ", (s or "").replace("\u2019", "'").replace("\u00a9", "(c)")).strip().lower()
 
@@ -129,7 +135,7 @@ def read_font(b):
     also = [tidy(names.get(n), 64) for n in (1, 4, 6)]
     return {"family": family, "also": sorted({a for a in also if a and a.lower() != family.lower()}), "style": plain(names.get(17) or names.get(2), 40),
             "copyright": names.get(0, ""), "licence": names.get(13, ""), "url": names.get(14, ""), "vendor": names.get(11, ""),
-            "maker": tidy(names.get(9) or names.get(8), 80), "embed": embed}
+            "maker": maker_of(names.get(9) or names.get(8)), "embed": embed}
 
 
 def licence_of(text, whole=False):
@@ -212,7 +218,7 @@ def verdict(font, data, texts, pack=b"", source=""):
     if OWNED.match(font["family"]):
         out["why"].append("its name is one a system or a maker owns")
         return out
-    own, no = licence_of(inside), closed_of("\n".join([font["copyright"], font["licence"]]))
+    own, no = licence_of(inside), closed_of(font["copyright"]) or closed_of(font["licence"])
     if no:
         out["why"].append(f"the font itself says {no}")
         return out
@@ -423,7 +429,7 @@ def take(got, labels=(), issue=0, login=""):
         open(os.path.join(FONTS, licence), "w", encoding="utf-8", newline="\n").write(g["text"].replace("\r\n", "\n").strip() + "\n")
         repo = github_of(f["vendor"], f["url"])
         rows.append({"family": f["family"], "also": [a for a in f["also"] if a.lower() not in have and not OWNED.match(a)], "file": file, "licence": g["licence"], "licenceFile": licence,
-                     "by": f["maker"] or tidy(re.sub(r"(?i)copyright|\(c\)|\u00a9", "", f["copyright"]), 80), "source": "https://github.com/" + "/".join(repo) if repo else "",
+                     "by": f["maker"] or maker_of(re.sub(r"(?i)copyright|\(c\)|\u00a9", "", f["copyright"])), "source": "https://github.com/" + "/".join(repo) if repo else "",
                      "sha256": hashlib.sha256(g["data"]).hexdigest(), "issue": issue})
         have[f["family"].lower()] = rows[-1]
         taken.append(f["family"])
