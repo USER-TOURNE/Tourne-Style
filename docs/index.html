@@ -55,10 +55,11 @@ html.embed ::-webkit-scrollbar-thumb { background: repeating-linear-gradient(to 
 </header>
 <main>
   <div class="grid" id="grid"></div>
-  <p class="note">Previews follow Tourne'Table's own rules: each style's colour mode, bar sizes, LED segments, beat flash, peak hold and rise and fall, played with a test track (8 bars at 128 BPM: a moving bass line, chords, a lead melody and drums, with a build and a drop); an oscilloscope plays the same track as sound in slow motion (half speed), so each shape holds long enough to see, whatever Test Signal the style picks. Album and accent colours stand in for your own; tick Follow the Theme over the cards to see the styles in the Tourne theme's colours, as they look with that switched on in the Table. Now Playing, the Readout, the progress bar and the media strip or card show the test track (a player placed on the screen sits where it would on a screen the card's size). Lyrics play made-up lines. Depth and Wallpaper VFX work on your own wallpaper, so here a plain figure stands in for its subject and a grid of dots for the picture. Each card says what stands in and which of its settings it can't show. Glass styles play over the card's plain dark; on your PC the glass bends your own wallpaper. A Glass Frame shows a piece of a 1920 x 1080 screen at its real proportions, drawn the way the Table draws it over a plain dark desktop (on your PC it bends your wallpaper): a window drifts into the glass and back out and a pointer wanders near it, so you can see the glass make way. Point at the card to move the pointer yourself, drag the window, and double-click to let it drift again. The Glass Frame reflects the bars' light, the pointer and the window beside it as the Table does; on your PC, with Tourne Desktop, it also reflects your wallpaper, icons and taskbars. A Bass Line follows the same test beat. A style tagged "needs 2.3" uses Tourne'Table 2.3 settings (glass bars, Bass Line, Depth); an older version applies the rest and skips those. Tourne'Table's own Community button opens this page. A preview moves while you point at it (on a touch screen, tap it); tick Animate all at once to move every preview, or Animate cards on the row to move the row in the middle of the view as you scroll. Your choice is remembered on this browser. A full style carries every setting of its look, its lyric animation included, but never where the pieces sit or anyone's keys: you place each piece on your own screen, and Tourne'Table keeps a full backup of yours first.</p>
+  <p class="note">Previews follow Tourne'Table's own rules: each style's colour mode, bar sizes, LED segments, beat flash, peak hold and rise and fall, played with a test track (8 bars at 128 BPM: a moving bass line, chords, a lead melody and drums, with a build and a drop); an oscilloscope plays the same track as sound in slow motion (half speed), so each shape holds long enough to see, whatever Test Signal the style picks. Album and accent colours stand in for your own; tick Follow the Theme over the cards to see the styles in the Tourne theme's colours, as they look with that switched on in the Table. Now Playing, the Readout, the progress bar and the media strip or card show the test track (a player placed on the screen sits where it would on a screen the card's size). Lyrics play made-up lines. Depth and Wallpaper VFX work on your own wallpaper, so here a robot server admin stands in for its subject and a grid of dots for the picture. Each card says what stands in and which of its settings it can't show. Glass styles play over the card's plain dark; on your PC the glass bends your own wallpaper. A Glass Frame shows a piece of a 1920 x 1080 screen at its real proportions, drawn the way the Table draws it over a plain dark desktop (on your PC it bends your wallpaper): a window drifts into the glass and back out and a pointer wanders near it, so you can see the glass make way. Point at the card to move the pointer yourself, drag the window, and double-click to let it drift again. The Glass Frame reflects the bars' light, the pointer and the window beside it as the Table does; on your PC, with Tourne Desktop, it also reflects your wallpaper, icons and taskbars. A Bass Line follows the same test beat. A style tagged "needs 2.3" uses Tourne'Table 2.3 settings (glass bars, Bass Line, Depth); an older version applies the rest and skips those. Tourne'Table's own Community button opens this page. A preview moves while you point at it (on a touch screen, tap it); tick Animate all at once to move every preview, or Animate cards on the row to move the row in the middle of the view as you scroll. Your choice is remembered on this browser. A full style carries every setting of its look, its lyric animation included, but never where the pieces sit or anyone's keys: you place each piece on your own screen, and Tourne'Table keeps a full backup of yours first.</p>
 </main>
 <footer><span class="blk">&#9635;</span> Part of <a id="repo" href="#">Tourne'Style</a>. Styles are shared by their authors; the bot keeps only the settings Tourne'Table itself shares. <a href="https://discord.gg/5JsHEMBxvY">Discord</a> Type: <a href="fonts/OFL.txt">Departure Mono</a> by Helena Zhang (SIL OFL 1.1).</footer>
 <div class="toast" id="toast">Copied. Paste it in the Style Editor.</div>
+<script src="server-admin.js"></script>
 <script>
 pixelWord(document.getElementById('word'), 'STYLES');
 const REPO = 'USER-TOURNE/Tourne-Style';
@@ -1165,15 +1166,9 @@ function drawLyrics(out, card, L, S, t, k, cx, cy, wide, cv, dpr) {
 }
 
 // ---- Depth and Wallpaper VFX: both work on your wallpaper, which a card doesn't have ----
-// Depth: the picture's subject cut out and laid over the bars. Here a plain figure stands in for it, so you can see what
-// passes behind: feet at (x, base), h tall.
-function depthFigure(ctx, [x, base, h]) {
-  const p = new Path2D(), r = h * 0.14, hy = base - h * 0.84;
-  p.moveTo(x - h * 0.31, base); p.bezierCurveTo(x - h * 0.31, base - h * 0.42, x - h * 0.2, base - h * 0.56, x - h * 0.06, base - h * 0.6);
-  p.lineTo(x + h * 0.06, base - h * 0.6); p.bezierCurveTo(x + h * 0.2, base - h * 0.56, x + h * 0.31, base - h * 0.42, x + h * 0.31, base); p.closePath();
-  const head = new Path2D(); head.ellipse(x, hy, r * 0.88, r, 0, 0, 7); head.rect(x - h * 0.05, hy + r * 0.6, h * 0.1, h * 0.14);
-  ctx.save(); ctx.strokeStyle = 'rgba(100,170,137,0.5)'; ctx.lineWidth = 1.5; ctx.stroke(p); ctx.stroke(head); ctx.fillStyle = '#17252b'; ctx.fill(p); ctx.fill(head); ctx.restore();
-}
+// Depth: the picture's subject cut out and laid over the bars. Here a robot stands in for it (server-admin.js), so you can see
+// what passes behind: its base at (x, base), h tall.
+function depthFigure(ctx, [x, base, h]) { ServerAdmin.draw(ctx, x, base, h); }
 // Where it stands: to the right of a card of bars; on a Glass Frame's piece of screen, to the left, clear of the window.
 function figureAt(L, W, H, k, frame) {
   const D = L.depth, h = H * (frame ? 0.66 : 0.86) * D.scale;
@@ -1184,26 +1179,27 @@ function figureAt(L, W, H, k, frame) {
 const VFX_FS = `#version 300 es
 precision highp float;
 uniform vec4 mon, beatA, beatB, from, bend, band, wave, wave2, wave3, ringA, ringHit[4], fig, sdA, sdB, sdC;
-uniform float where, H, bars[64];
+uniform float where, H, bars[64], robotH;
+uniform sampler2D robot;
 out vec4 o4;
 const vec3 inkA = vec3(0.4, 0.918, 0.592), inkB = vec3(0.898, 0.455, 0.455);
 float sat(float x) { return clamp(x, 0.0, 1.0); }
 float bayer(vec2 p) { const float B[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); ivec2 q = ivec2(p) & 3; return (B[q.y * 4 + q.x] + 0.5) / 16.0; }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
-float Figure(vec2 p) {
-  if (fig.z <= 0.0) return 0.0;
-  vec2 d = (p - fig.xy) / fig.z; float s = length((d - vec2(0.0, -0.84)) / vec2(0.123, 0.14)) < 1.0 ? 1.0 : 0.0;
-  if (abs(d.x) < 0.05 && d.y > -0.76 && d.y < -0.55) s = 1.0;
-  if (length(d / vec2(0.31, 0.6)) < 1.0 && d.y <= 0.0) s = 1.0;
-  return s;
+// The robot, as the cards draw it: its picture's own outline is what the effects keep to, or behind.
+vec4 Robot(vec2 p) {
+  if (fig.z <= 0.0) return vec4(0.0);
+  vec2 d = (p - fig.xy) / fig.z / vec2(0.76, 1.0) + vec2(0.5, 1.0);
+  return d.x < 0.0 || d.x > 1.0 || d.y < 0.0 || d.y > 1.0 ? vec4(0.0) : textureLod(robot, d, max(0.0, log2(robotH / fig.z)));
 }
-// The stand-in wallpaper: the cards' plain dark, dots 26 px apart, every fourth one brighter, the figure when it's there.
+float Figure(vec2 p) { return Robot(p).a; }
+// The stand-in wallpaper: the cards' plain dark, dots 26 px apart, every fourth one brighter, the robot when it's there.
 vec3 G(vec2 p) {
   p = floor(p) + 0.5; float u = from.z, g = 26.0 * u; vec2 c = (fract(p / g) - 0.5) * g, id = floor(p / g);
   float d = sat(1.6 * u + 0.5 - length(c)), big = mod(id.x, 4.0) + mod(id.y, 4.0) == 0.0 ? 1.0 : 0.0;
   vec3 col = mix(vec3(0.047, 0.078, 0.09), mix(vec3(0.13, 0.25, 0.22), vec3(0.3, 0.52, 0.42), big), d);
-  return mix(col, vec3(0.09, 0.145, 0.169), Figure(p));
+  vec4 r = Robot(p); return col * (1.0 - r.a) + r.rgb;
 }
 float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 float Where(vec2 p) { if (where < 0.5) return 1.0; float s = Figure(p); return where < 1.5 ? 1.0 - s : s; }
@@ -1300,7 +1296,7 @@ function vfxGL() {
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.warn('Wallpaper VFX preview:', gl.getShaderInfoLog(fs) || gl.getProgramInfoLog(p)); VG.failed = true; return null; }
   gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   const al = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
-  for (const n of ['mon', 'beatA', 'beatB', 'from', 'bend', 'band', 'wave', 'wave2', 'wave3', 'ringA', 'ringHit', 'fig', 'sdA', 'sdB', 'sdC', 'where', 'H', 'bars']) VG.loc[n] = gl.getUniformLocation(p, n);
+  for (const n of ['mon', 'beatA', 'beatB', 'from', 'bend', 'band', 'wave', 'wave2', 'wave3', 'ringA', 'ringHit', 'fig', 'sdA', 'sdB', 'sdC', 'where', 'H', 'bars', 'robotH', 'robot']) VG.loc[n] = gl.getUniformLocation(p, n);
   return VG.gl = gl;
 }
 function vfxOf(V, num, clamp) {
@@ -1315,7 +1311,7 @@ function vfxOf(V, num, clamp) {
   };
 }
 // One picture of the stand-in wallpaper with the effects as they are now, w x h in the canvas's own px. mon: the screen in
-// them, u: one of the style's px in them, at: where the Table, the window, the pointer and the figure are.
+// them, u: one of the style's px in them, at: where the Table, the window, the pointer and the robot are.
 function vfxPicture(card, L, S, t, w, h, mon, u, at) {
   const gl = vfxGL(), X = L.vfx; if (!gl) return null;
   const Q = card.vfx || (card.vfx = { hit: -1e9, n: 0, rings: [], clock: t, last: t, pt: [mon[0] + mon[2] / 2, mon[1] + mon[3] / 2], shape: 0, turn: 0, was: [0, 0], wasShape: 0, wasAge: 1e9, size: 1, rng: 12345 });
@@ -1327,6 +1323,11 @@ function vfxPicture(card, L, S, t, w, h, mon, u, at) {
     Q.size = X.sizes ? Math.max(0.4, Math.min(1.6, 0.4 + 1.2 * bassAt(t, L.lane)[0])) : 1; Q.rings = [...Q.rings, [Q.pt[0], Q.pt[1], t, Q.size]].slice(-4);
   }
   const since = t - Q.hit, life = X.len * 2 + (X.rings - 1) * X.gap, e = since >= X.len ? 0 : Math.pow(1 - since / X.len, 2), a = X.all, U = VG.loc, u4 = (k, v) => gl.uniform4f(U[k], ...v), figure = X.where || L.depth.on || X.from === 'subject';
+  if (figure && VG.robot !== ServerAdmin.picture().turn) {  // (its picture, once, and again when its lettering is in)
+    const pic = ServerAdmin.picture(); VG.robot = pic.turn; gl.bindTexture(gl.TEXTURE_2D, VG.tex || (VG.tex = gl.createTexture())); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.uniform1f(U.robotH, pic.height);
+  }
   if (gl.canvas.width !== w || gl.canvas.height !== h) { gl.canvas.width = w; gl.canvas.height = h; }
   gl.viewport(0, 0, w, h); gl.uniform1f(U.H, h); gl.uniform1f(U.where, X.where);
   u4('mon', mon); u4('beatA', [X.thump * a * e, X.shock * a * (since < life ? 1 - since / life : 0), X.split * a * e, X.tear * a * e]); u4('beatB', [X.crunch * a * e, X.scatter * a * (since < X.len * 2 ? 1 : 0), since, since]);
@@ -2964,7 +2965,7 @@ function standIns(L, s) {
   if (L.mode === 'accent' && !accentColour().yours) out.push('Windows\' default blue for your accent colour');
   if (L.mode === 'album_art' || L.mode === 'dynamic_album') out.push('the test song\'s cover for the colours of yours');
   if (L.ly) out.push(`made-up words for the lyrics${L.ly.own ? ', fading in (See its lyrics plays this style\'s own animation)' : L.ly.plain ? ', fading in (their letter effect plays on the Lyrics page)' : ''}${L.shape === 'glass' ? ', kept inside the piece of screen shown' : ', set over the bars'}`);
-  if (L.depth.any) out.push('a plain figure for your wallpaper\'s subject');
+  if (L.depth.any || L.vfx && (L.vfx.where || L.vfx.from === 'subject')) out.push('a robot server admin for your wallpaper\'s subject');
   if (L.vfx) out.push(typeof WebGL2RenderingContext === 'undefined' ? 'nothing for the Wallpaper VFX (this browser has no WebGL 2 to draw them with)' : 'a grid of dots for the wallpaper the effects play on');
   if (L.bg.on && L.bg.blur > 0 || L.glass) out.push('plain dark behind the glass and blur, in place of your wallpaper');
   return out;
@@ -3451,6 +3452,7 @@ async function load() {
   followTheme();
   // (a still card is drawn once, at a moment with something on it, and again after the page changes size)
   addEventListener('resize', () => cards.forEach(c => c.drawn = false));
+  ServerAdmin.ready = () => cards.forEach(c => c.drawn = false);
   const frame = ts => {
     if (!active) { requestAnimationFrame(frame); return; }
     cards.forEach(c => {
