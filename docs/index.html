@@ -378,15 +378,16 @@ function mediaOf(V, pick, num, clamp) {
   return {
     on: pick('mediaControls', 'media_controls.enabled') === '1', layout: V['media_controls.layout'] === 'card' ? 'card' : 'strip',
     icon: rgba(V['media_controls.iconColor'], [255, 255, 255, 1]), iconSize: clamp(num(V['media_controls.iconSize'], 32), 8, 128), spacing: Math.max(0, num(V['media_controls.iconSpacing'], 14)),
-    plate: rgba(V['media_controls.plateColor'], [0, 0, 0, 0]), platePad: Math.max(0, num(V['media_controls.platePadding'], 0)), plateRadius: Math.max(0, num(V['media_controls.plateCornerRadius'], 8)),
+    plate: rgba(V['media_controls.plateColor'], [0, 0, 0, 0]), platePad: Math.max(0, num(V['media_controls.platePadding'], 0)) + (V['media_controls.taskbarFrame'] === '1' ? 2 : 0), plateRadius: Math.max(0, num(V['media_controls.plateCornerRadius'], 8)),
     plateBorder: Math.max(0, num(V['media_controls.plateBorderSize'], 0)), plateBorderC: rgba(V['media_controls.plateBorderColor'], [255, 255, 255, 0x40 / 255]),
     segments: V['media_controls.taskbarFrame'] === '1', backdrop: V['media_controls.backdrop'] || 'solid',
     anchor: V['media_controls.anchor'] || 'screen', ax: num(V['media_controls.anchorOffsetX'], 8), ay: num(V['media_controls.anchorOffsetY'], 8),
     hx: clamp(num(V['media_controls.horizontalPosition'], 50), 0, 100) / 100, vy: clamp(num(V['media_controls.verticalPosition'], 95), 0, 100) / 100,
     cardBg: rgba(V['media_controls.cardBackground'], [10, 10, 13, 0x9E / 255]), cardBorderC: rgba(V['media_controls.cardBorderColor'], [255, 255, 255, 0]),
     cardBorder: Math.max(0, num(V['media_controls.cardBorderSize'], 0)), cardRadius: quad(V['media_controls.cardCornerRadius'], 12).map(v => Math.max(0, v)),
-    artRadius: num(V['media_controls.cardArtCornerRadius'], -1), artSize: Math.max(0, num(V['media_controls.cardArtSize'], 0)), artHeight: Math.max(0, num(V['media_controls.cardArtHeight'], 0)),
+    artRadius: quad(V['media_controls.cardArtCornerRadius'], -1), artSize: Math.max(0, num(V['media_controls.cardArtSize'], 0)), artHeight: Math.max(0, num(V['media_controls.cardArtHeight'], 0)),
     artPad: num(V['media_controls.cardArtPadding'], -1), artGap: num(V['media_controls.cardArtGap'], -1), shows: V['media_controls.cardArtShows'] || 'art',
+    scale: clamp(num(V['media_controls.cardScale'], 100), 50, 300) / 100, viz: V['media_controls.cardVizStyle'] || 'table',
     accent: V['media_controls.cardAccent'] || 'icon', accentC: rgba(V['media_controls.cardAccentColor'], [255, 255, 255, 1]), title: V['media_controls.cardTitle'] || 'both',
   };
 }
@@ -642,6 +643,8 @@ function look(s) {
     progress: { on: pick('progress', 'progress.enabled') === '1', place: V['progress.placement'] || 'below', h: Math.max(0.5, num(V['progress.height'], 2)),
       gap: num(V['progress.gap'], 6), colour: rgba(V['progress.color'], [255, 255, 255, 1]), track: rgba(V['progress.trackColor'], [255, 255, 255, 0x40 / 255]),
       attach: V['progress.attachTo'] || 'bars' },
+    // (a Glass Frame's card is a piece of the screen, so its parts go where the style has the bars)
+    pos: (pick('shape', 'appearance.shape') || '') === 'glass' ? [clamp(num(V['position.horizontalPosition'], 50), 0, 100) / 100, clamp(num(V['position.verticalPosition'], 88), 0, 100) / 100] : null,
     // The Terminal shape's grid.
     term: { style: pick('termStyle', 'terminal.style') || 'columns', font: V['terminal.font'] || 'Consolas', size: Math.max(4, num(V['terminal.fontSize'], 14)),
       rows: clamp(Math.round(num(V['terminal.rows'], 16)), 2, 128), meterCols: clamp(Math.round(num(V['terminal.meterColumns'], 40)), 20, 200),
@@ -1450,7 +1453,8 @@ function frameStep(c, t) {
     const reach = 0.5 + 0.5 * Math.sin(t * 0.55);           // 0 well clear, 1 into the band
     const gap = -60 + (1 - reach) * (F.height + 260);       // how far its near side is from the screen's edge
     const W = 460, H = 280;
-    if (ey) { const x0 = vx + vw * 0.52; c.win = ey > 0 ? [x0, SCR_H - gap - H, x0 + W, SCR_H - gap] : [x0, gap, x0 + W, gap + H]; }
+    // (further along when the Table's parts are in the picture, so it covers less of them)
+    if (ey) { const x0 = vx + vw * (hasParts(c.L) ? 0.66 : 0.52); c.win = ey > 0 ? [x0, SCR_H - gap - H, x0 + W, SCR_H - gap] : [x0, gap, x0 + W, gap + H]; }
     else { const y0 = vy + vh * 0.3; c.win = ex > 0 ? [SCR_W - gap - W, y0, SCR_W - gap, y0 + H] : [gap, y0, gap + W, y0 + H]; }
   }
   if (!c.hover) {
@@ -1545,6 +1549,8 @@ function frameDraw(card, t) {
   u4('fNeck', [necks.length, F.neckGap, F.neckSwell, F.neckSoft]);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(glc, 0, 0);
+  // Over the glass, on the desktop: the Table's other parts, at the page's own card size (as the bars' cards are).
+  { const sc = EMBED && W ? W / CARD_W : 1; BLUR = sc; ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0); frameParts(ctx, card, t, W / sc, H / sc, dpr * sc); ctx.setTransform(1, 0, 0, 1, 0, 0); }
   // Over the glass: the window (it passes behind it), and the wandering pointer.
   const s = cv.width / vw, X = x => (x - vx) * s, Y = y => (y - vy) * s, [a, b2, c2, d] = card.win;
   ctx.fillStyle = '#1e2e36'; ctx.fillRect(X(a), Y(b2), (c2 - a) * s, (d - b2) * s);
@@ -1595,7 +1601,7 @@ if (HOST) {
 }
 // A Glass Frame card: its state, and the pointer and window dragging over it.
 function frameState(c, E) {
-  c.F = frameLook(E);
+  c.F = frameLook(E); c.parts = null;
   c.Lf = { ...c.L, bars: c.F.columns };
   Object.assign(c, { sim: makeSim(c.Lf), lv: new Float32Array(c.F.columns), mid: new Float32Array(c.F.columns), avg: 0, pk: 0, bass: 0, pulse: 0,
     ft: -1, necks: [], win: [0, 0, 0, 0], mouse: [0, 0], hover: false, dragging: null });
@@ -2294,6 +2300,10 @@ function stepSparks(L, S, card, t) {
 
 // ---- Text and players by the visualizer: Now Playing, the Readout, the Terminal, the media strip and card ----
 // (the test track's name, as a player would give it)
+// (and its words, made up for these previews: four lines, each over two bars, a word on each beat)
+const LYRICS = ['Paper lanterns drift above the quiet bay', 'Count the windows lit along the hill', 'Every streetlight hums a different key', 'Fold the map and follow where it bends'];
+const lyricLine = t => Math.floor((((t % PHRASE) + PHRASE) % PHRASE) / (2 * BAR)) % LYRICS.length;
+const lyricAt = t => [LYRICS[lyricLine(t)], LYRICS[(lyricLine(t) + 1) % LYRICS.length]];
 const SONG = { title: 'Test Beat', artist: "Tourne'Table", next: 'Next up: Test Beat (the drop)' };
 const fontOf = (px, family, fallback = 'sans-serif') => `${Math.max(1, px).toFixed(2)}px "${String(family).replace(/"/g, '')}", ${fallback}`;
 // A text box as the Table's DrawOverlayText draws one: the box hugs the text with its padding, corners and border.
@@ -2405,67 +2415,210 @@ function drawTerm(ctx, L, S, g, x0, y0, k, t) {
   for (const [i, [ch, col]] of cells) { ctx.fillStyle = css(pal[col]); ctx.fillText(ch, x0 + (i % g.cols) * g.cw * k, y0 + Math.floor(i / g.cols) * g.ch * k); }
   ctx.restore();
 }
-// The media player (Media Controls): the strip (previous, pause, next on its plate) or the card (art or what's in its
-// place, the title, a seek bar, the buttons). Pinned in a corner of the panel, or where it sits on the screen, the card
-// taken as the screen.
-function drawMedia(ctx, L, S, k, W, H, panel, t) {
-  const M = L.media, is = M.iconSize * k, sp = M.spacing * k, icon = M.icon;
-  const buttons = (x, y, s, col) => {
-    ctx.fillStyle = css(col);
-    const tri = (cx, dir) => { ctx.beginPath(); ctx.moveTo(cx - dir * s * 0.18, y + s * 0.3); ctx.lineTo(cx + dir * s * 0.18, y + s * 0.5); ctx.lineTo(cx - dir * s * 0.18, y + s * 0.7); ctx.fill(); };
-    const step = s + sp * (s / is);
-    tri(x + s * 0.55, -1); ctx.fillRect(x + s * 0.28, y + s * 0.3, s * 0.07, s * 0.4);
-    ctx.fillRect(x + step + s * 0.36, y + s * 0.28, s * 0.1, s * 0.44); ctx.fillRect(x + step + s * 0.54, y + s * 0.28, s * 0.1, s * 0.44);
-    tri(x + 2 * step + s * 0.45, 1); ctx.fillRect(x + 2 * step + s * 0.65, y + s * 0.3, s * 0.07, s * 0.4);
+// What the media card shows of the test track: how far it is, and a song about three minutes long round it.
+const PLAYER = { name: 'Player', seconds: 184 };
+const playedOf = t => ((t % PHRASE) + PHRASE) % PHRASE / PHRASE;
+// Previous, pause and next, each in a square s wide, sp apart (the Table's own glyphs' shapes).
+function mediaButtons(ctx, x, y, s, sp, col) {
+  ctx.fillStyle = css(col);
+  const tri = (cx, dir) => { ctx.beginPath(); ctx.moveTo(cx - dir * s * 0.18, y + s * 0.3); ctx.lineTo(cx + dir * s * 0.18, y + s * 0.5); ctx.lineTo(cx - dir * s * 0.18, y + s * 0.7); ctx.fill(); };
+  const step = s + sp;
+  tri(x + s * 0.55, -1); ctx.fillRect(x + s * 0.28, y + s * 0.3, s * 0.07, s * 0.4);
+  ctx.fillRect(x + step + s * 0.36, y + s * 0.28, s * 0.1, s * 0.44); ctx.fillRect(x + step + s * 0.54, y + s * 0.28, s * 0.1, s * 0.44);
+  tri(x + 2 * step + s * 0.45, 1); ctx.fillRect(x + 2 * step + s * 0.65, y + s * 0.3, s * 0.07, s * 0.4);
+}
+// The card's sizes in the style's px (the Table's VizCardLayout): the art's tile with its padding, the title and artist, the
+// seek bar, then the speaker and the volume.
+function cardGeom(M) {
+  const ks = M.scale, g = { pad: Math.max(M.platePad, 8 * ks), tile: M.artSize > 0 ? Math.max(24, M.artSize) : M.iconSize * 3 + M.spacing * 2, gap: Math.max(4, 7 * ks), progH: Math.max(3, 3 * ks), rowH: Math.max(18 * ks, M.iconSize * 0.6 * ks) };
+  g.tileH = M.artHeight > 0 ? Math.max(16, M.artHeight) : M.shows === 'buttons' ? Math.max(26, g.rowH + 8) : g.tile;
+  g.ap = M.artPad >= 0 ? M.artPad : g.pad; g.artGap = M.artGap >= 0 ? M.artGap : g.gap;
+  g.titleY = g.ap + g.tileH + g.artGap; g.titlePx = Math.max(12 * ks, g.rowH * 0.72); g.artistPx = Math.max(10 * ks, g.titlePx * 0.84);
+  g.titleH = M.title !== 'off' ? g.titlePx * 1.3 : 0; g.artistH = M.title === 'both' ? g.artistPx * 1.3 : 0;
+  const textH = g.titleH + g.artistH;
+  g.progY = g.titleY + (textH > 0 ? textH + g.gap / 2 : 0); g.rowY = g.progY + g.progH + g.gap;
+  g.w = g.tile + g.ap * 2; g.cw = Math.max(g.rowH * 2, g.w - g.pad * 2); g.w = Math.max(g.w, g.cw + g.pad * 2); g.h = g.rowY + g.rowH + g.pad;
+  return g;
+}
+// The mini visualizer in the art's place (the Table's CardMiniViz), in a style of its own or the Table's shape's, in the
+// style's own colours, on a range of its own as a meter's auto gain gives.
+function miniViz(ctx, L, S, card, t, x0, y0, w, h, k) {
+  const st = L.media.viz !== 'table' ? L.media.viz : { oscilloscope: 'scope', goniometer: 'scope', mirror: 'mirror', breathe: 'mirror', mountain: 'line', wave: 'line', dots: 'dots', terminal: 'dots', radial: 'ring', bloom: 'ring' }[L.shape] || 'bars';
+  const across = ['gradient', 'tourne', 'reactive_gradient'].includes(L.mode), ink = u => across ? lerp(L.own.g1, L.own.g2, u) : L.own.c1, paint = (u, a) => { const c = ink(u); ctx.fillStyle = css([c[0], c[1], c[2], a]); };
+  const pad = 2 * k, bottom = y0 + h - pad, usable = Math.max(1, bottom - y0 - pad), B = S.b, Z = card.mini || (card.mini = { top: 0.5, low: 0, at: t, e: [] });
+  const dt = Math.min(0.1, Math.max(0, t - Z.at)) || 1 / 30; Z.at = t;
+  const levels = n => {
+    const raw = Array.from({ length: n }, (_, i) => B[Math.min(B.length - 1, Math.round(n > 1 ? i * (B.length - 1) / (n - 1) : 0))]), top = Math.max(...raw), low = Math.min(...raw);
+    Z.top += (top - Z.top) * (1 - Math.exp(-dt * (top > Z.top ? 12 : 0.6))); Z.low += (low - Z.low) * (1 - Math.exp(-dt * (low < Z.low ? 6 : 0.4)));
+    const base = Z.low * 0.85, range = Math.max(0.12, Z.top - base);
+    return raw.map((v, i) => { const to = Math.pow(Math.max(0, Math.min(1, (v - base) / range)), 1.25), e = Z.e[i] || 0; return Z.e[i] = e + (to - e) * (1 - Math.exp(-dt * (to > e ? 30 : 7))); });
   };
-  let w, h, draw;
-  if (M.layout === 'strip') {
-    const p = M.platePad * k; w = 3 * is + 2 * sp + 2 * p; h = is + 2 * p;
-    draw = (x, y) => {
-      if (M.plate[3] > 0 || M.segments) textPanel(ctx, { fill: M.plate, pad: 0, radius: M.plateRadius, border: M.plateBorder, borderC: M.plateBorderC }, x, y, x + w, y + h, k, M.backdrop, M.segments);
-      buttons(x + p, y + p, is, icon);
-    };
-  } else {
-    const pad = 10 * k, artW = (M.artSize > 0 ? M.artSize * k : 3 * is + 2 * sp), ap = M.artPad >= 0 ? M.artPad * k : pad, gap = M.artGap >= 0 ? M.artGap * k : 8 * k;
-    const artH = M.shows === 'buttons' ? 0 : M.artHeight > 0 ? M.artHeight * k : artW, fs = 12 * k, titleH = M.title === 'off' ? 0 : M.title === 'both' ? fs * 2.6 : fs * 1.4;
-    w = artW + 2 * ap; h = ap + artH + (artH ? gap : 0) + titleH + 10 * k + is * 0.8 + pad;
-    const accent = M.accent === 'custom' ? M.accentC : M.accent === 'album' ? L.g1 : M.accent === 'windows' ? [0, 120, 212, 1] : icon;
-    draw = (x, y) => {
-      const rad = M.cardRadius.map(v => v * k);
-      if (M.backdrop !== 'clear') { ctx.fillStyle = css(M.backdrop === 'solid' ? M.cardBg : [M.cardBg[0], M.cardBg[1], M.cardBg[2], Math.max(0.35, M.cardBg[3] * 0.7)]); barPath(ctx, x, y, w, h, rad); ctx.fill(); }
-      if (M.cardBorder > 0 && M.cardBorderC[3] > 0) { const b = M.cardBorder * k; ctx.strokeStyle = css(M.cardBorderC); ctx.lineWidth = b; barPath(ctx, x + b / 2, y + b / 2, w - b, h - b, rad); ctx.stroke(); }
-      let cy = y + ap;
-      if (artH) {
-        const ax = x + ap, ar = (M.artRadius >= 0 ? M.artRadius * k : Math.max(0, rad[0] - ap / 2));
-        ctx.save(); barPath(ctx, ax, cy, artW, artH, ar); ctx.clip();
-        // (what the card's top shows: the art (the style's own colours stand in for a cover), the bars, the title big,
-        // the colours, a big play button or the time)
-        const gr = ctx.createLinearGradient(ax, cy, ax + artW, cy + artH); gr.addColorStop(0, css(L.g1)); gr.addColorStop(1, css(L.g2));
-        ctx.fillStyle = M.shows === 'art' || M.shows === 'colours' ? gr : 'rgba(255,255,255,0.05)'; ctx.fillRect(ax, cy, artW, artH);
-        if (M.shows === 'visualizer') { const nb = 12; for (let i = 0; i < nb; i++) { const v = S.y[Math.floor(i * S.y.length / nb)] || 0; ctx.fillStyle = css(lerp(L.g1, L.g2, i / nb)); ctx.fillRect(ax + i * artW / nb + 1, cy + artH * (1 - v), artW / nb - 2, artH * v); } }
-        else if (M.shows === 'colours') { [L.c1, L.g1, L.g2, L.peakColour].forEach((c, i) => { ctx.fillStyle = css(c); ctx.fillRect(ax + i * artW / 4, cy + artH * 0.7, artW / 4, artH * 0.3); }); }
-        else if (M.shows === 'bigtype' || M.shows === 'clock') { ctx.fillStyle = css(icon); ctx.font = fontOf(artH * 0.28, L.np.font); ctx.textBaseline = 'middle'; ctx.fillText(M.shows === 'clock' ? '12:00' : SONG.title, ax + artW * 0.06, cy + artH / 2, artW * 0.88); }
-        else if (M.shows === 'player') buttons(ax + (artW - (3 * is + 2 * sp)) / 2, cy + (artH - is) / 2, is, icon);
-        ctx.restore();
-        cy += artH + gap;
-      }
-      ctx.textBaseline = 'top';
-      if (M.title !== 'off') { ctx.font = fontOf(fs, L.np.font); ctx.fillStyle = css(icon); ctx.fillText(SONG.title, x + ap, cy, artW); if (M.title === 'both') { ctx.fillStyle = css([icon[0], icon[1], icon[2], icon[3] * 0.65]); ctx.font = fontOf(fs * 0.85, L.np.font); ctx.fillText(SONG.artist, x + ap, cy + fs * 1.3, artW); } cy += titleH; }
-      const played = ((t % PHRASE) + PHRASE) % PHRASE / PHRASE;
-      ctx.fillStyle = css([accent[0], accent[1], accent[2], accent[3] * 0.3]); ctx.fillRect(x + ap, cy + 3 * k, artW, Math.max(1, 2 * k));
-      ctx.fillStyle = css(accent); ctx.fillRect(x + ap, cy + 3 * k, artW * played, Math.max(1, 2 * k));
-      cy += 10 * k;
-      if (M.shows !== 'player') buttons(x + ap + (artW - (3 * is + 2 * sp) * 0.8) / 2, cy, is * 0.8, icon);
-    };
+  if (st === 'scope') {
+    const y = scopeTrace(L.scope, t * SCOPE_PACE).ys, mid = y0 + h / 2, amp = (h / 2 - pad) * 0.95;
+    ctx.lineWidth = Math.max(1, 1.25 * k); ctx.lineJoin = 'round';
+    const g = ctx.createLinearGradient(x0, 0, x0 + w, 0); g.addColorStop(0, css([...ink(0).slice(0, 3), 0.95])); g.addColorStop(1, css([...ink(1).slice(0, 3), 0.95])); ctx.strokeStyle = g;
+    ctx.beginPath(); y.forEach((v, i) => { const X = x0 + w * i / (y.length - 1), Y = mid - Math.max(-1, Math.min(1, v * 1.6)) * amp; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke(); return;
   }
-  // Pinned inside the panel's corner, or where it sits on the screen (the card standing in for the screen).
+  if (st === 'ring') {
+    const n = Math.max(16, Math.min(48, Math.floor(Math.min(w, h) / (3 * k)))), lv = levels(n), cx = x0 + w / 2, cy = y0 + h / 2, R = Math.min(w, h) / 2 - pad, r0 = R * 0.38;
+    ctx.lineWidth = Math.max(1, 1.2 * k); ctx.lineCap = 'round';
+    lv.forEach((v, b) => { const a = b * 2 * Math.PI / n - Math.PI / 2, r1 = r0 + (R - r0) * Math.max(0.06, v), c = ink(b / n); ctx.strokeStyle = css([c[0], c[1], c[2], 0.95]); ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.stroke(); });
+    return;
+  }
+  if (st === 'line') {
+    const n = Math.max(8, Math.min(48, Math.floor(w / (4 * k)))), lv = levels(n), lw = Math.max(1, 1.25 * k);
+    for (let x = 0; x < w; x++) {
+      const u = (n - 1) * x / Math.max(1, w - 1), i0 = Math.min(n - 1, Math.floor(u)), i1 = Math.min(n - 1, i0 + 1), f = u - i0, e = f * f * (3 - 2 * f), y = bottom - usable * Math.max(0.03, lv[i0] + (lv[i1] - lv[i0]) * e);
+      paint(x / Math.max(1, w - 1), 0.95 * 0.28); ctx.fillRect(x0 + x, y, 1, bottom - y); paint(x / Math.max(1, w - 1), 0.95); ctx.fillRect(x0 + x, y - lw / 2, 1, lw);
+    }
+    return;
+  }
+  const n = Math.max(4, Math.min(48, Math.floor(w / ((st === 'led' ? 5 : st === 'dots' ? 4.5 : 4) * k)))), lv = levels(n), slot = w / n, gap = Math.max(1, slot * (st === 'led' ? 0.3 : 0.25)), bw = Math.max(1, slot - gap);
+  lv.forEach((v, b) => {
+    const x = x0 + b * slot + gap / 2, u = n > 1 ? b / (n - 1) : 0, lev = Math.max(0.03, v), r = Math.min(bw / 2, 1.5 * k); paint(u, 0.95);
+    if (st === 'bars') roundRect(ctx, x, bottom - usable * lev, bw, usable * lev, r);
+    else if (st === 'mirror') roundRect(ctx, x, y0 + h / 2 - usable / 2 * lev, bw, usable * lev, r);
+    else if (st === 'dots') { const d = Math.max(1, Math.min(bw, 3 * k)), step = d + Math.max(1, d * 0.6), lit = Math.max(1, Math.round(lev * Math.max(2, Math.floor(usable / step)))); for (let q = 0; q < lit; q++) { paint(u, 0.95 * (q === lit - 1 ? 1 : 0.7)); ctx.beginPath(); ctx.arc(x + bw / 2, bottom - q * step - d / 2, d / 2, 0, 7); ctx.fill(); } }
+    else { const sg = Math.max(1, Math.min(bw, 3 * k)), step = sg + Math.max(1, k), rows = Math.max(3, Math.floor(usable / step)), lit = Math.round(lev * rows); for (let q = 0; q < rows; q++) { const c = q >= rows * 4 / 5 ? L.own.g2 : ink(u); ctx.fillStyle = css([c[0], c[1], c[2], 0.95 * (q < lit ? 1 : 0.12)]); ctx.fillRect(x, bottom - q * step - sg, bw, sg); } }
+  });
+}
+// The media player (Media Controls): the strip (previous, pause, next on its plate) or the card. Pinned in a corner of the
+// panel, or where it sits on the screen (scr: the whole screen in the card's px; the bars' cards stand for it themselves).
+function drawMedia(ctx, L, S, card, k, scr, panel, t) {
+  const M = L.media, is = M.iconSize * k, sp = M.spacing * k, icon = M.icon, G = M.layout === 'strip' ? null : cardGeom(M);
+  const w = G ? G.w * k : 3 * is + 2 * sp + 2 * M.platePad * k, h = G ? G.h * k : is + 2 * M.platePad * k;
   let x, y;
   if (M.anchor.startsWith('panel_')) {
     x = M.anchor.endsWith('left') ? panel[0] + M.ax * k : panel[2] - M.ax * k - w;
     y = M.anchor.includes('top') ? panel[1] + M.ay * k : panel[3] - M.ay * k - h;
-  } else { x = Math.max(2, Math.min(W - w - 2, M.hx * W - w / 2)); y = Math.max(2, Math.min(H - h - 2, M.vy * H - h / 2)); }
-  ctx.save(); draw(x, y); ctx.restore();
+  } else { x = scr[0] + (scr[2] - w) * M.hx; y = scr[1] + (scr[3] - h) * M.vy; }
+  // (all of it in the picture: on your screen it's where you put it)
+  const V = card.room; x = Math.max(V[0] + 2, Math.min(V[2] - w - 2, x)); y = Math.max(V[1] + 2, Math.min(V[3] - h - 2, y));
+  ctx.save();
+  if (!G) {
+    const p = M.platePad * k;
+    if (M.plate[3] > 0 || M.segments || M.plateBorder > 0) textPanel(ctx, { fill: M.plate, pad: 0, radius: M.plateRadius, border: M.plateBorder, borderC: M.plateBorderC }, x, y, x + w, y + h, k, M.backdrop, M.segments);
+    mediaButtons(ctx, x + p, y + p, is, sp, icon); ctx.restore(); return;
+  }
+  const accent = M.accent === 'custom' ? M.accentC : M.accent === 'album' ? COVER[0] : M.accent === 'windows' ? accentColour() : icon, rad = M.cardRadius.map(v => v * k), ink = a => css([icon[0], icon[1], icon[2], icon[3] * a]);
+  if (M.backdrop !== 'clear') { ctx.fillStyle = css(M.backdrop === 'solid' ? M.cardBg : [M.cardBg[0], M.cardBg[1], M.cardBg[2], Math.max(0.35, M.cardBg[3] * 0.7)]); barPath(ctx, x, y, w, h, rad); ctx.fill(); }
+  if (M.cardBorder > 0 && M.cardBorderC[3] > 0) { ctx.save(); barPath(ctx, x, y, w, h, rad); ctx.clip(); ctx.strokeStyle = css(M.cardBorderC); ctx.lineWidth = M.cardBorder * k * 2; barPath(ctx, x, y, w, h, rad); ctx.stroke(); ctx.restore(); }
+  // The art's place: the test song's cover, or what the card shows there instead.
+  const ax = x + G.ap * k, ay = y + G.ap * k, aw = G.tile * k, ah = G.tileH * k, ar = M.artRadius.map((v, i) => v >= 0 ? v * k : Math.max(0, rad[i] - G.ap * k / 2)), art = coverArt(), played = playedOf(t);
+  const cover = (dx, dy, dw, dh) => { const s = Math.max(dw, dh); ctx.drawImage(art, 0, 0, art.width, art.height, dx + (dw - s) / 2, dy + (dh - s) / 2, s, s); };
+  const type = (txt, cy, px, a, bold, fit = aw) => { ctx.font = (bold ? '600 ' : '') + fontOf(px, L.np.font); ctx.fillStyle = ink(a); ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText(txt, ax + aw / 2, cy, fit); ctx.textAlign = 'start'; };
+  ctx.save(); barPath(ctx, ax, ay, aw, ah, ar); ctx.clip();
+  if (M.shows === 'art') cover(ax, ay, aw, ah);
+  else if (M.shows === 'pixel') {  // (about fourteen blocks across)
+    const q = card.px || (card.px = document.createElement('canvas')), n = 14; if (q.width !== n) { q.width = q.height = n; q.getContext('2d').drawImage(art, 0, 0, n, n); }
+    const s = Math.max(aw, ah); ctx.imageSmoothingEnabled = false; ctx.drawImage(q, ax + (aw - s) / 2, ay + (ah - s) / 2, s, s); ctx.imageSmoothingEnabled = true;
+  } else if (M.shows === 'poster') {
+    ctx.filter = `blur(${Math.max(1, aw * 0.05 * BLUR).toFixed(1)}px) brightness(0.42)`; cover(ax - aw * 0.06, ay - ah * 0.06, aw * 1.12, ah * 1.12); ctx.filter = 'none';
+    type(SONG.title, ay + ah * 0.43, Math.max(12 * k, ah * 0.28), 1, true); type(SONG.artist, ay + ah * 0.68, Math.max(10 * k, ah * 0.15), 0.62);
+  } else if (M.shows === 'artbars') {
+    cover(ax, ay, aw, ah); const vh = ah * 0.48, g = ctx.createLinearGradient(0, ay + ah - vh, 0, ay + ah); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.5)'); ctx.fillStyle = g; ctx.fillRect(ax, ay + ah - vh, aw, vh);
+    miniViz(ctx, L, S, card, t, ax, ay + ah - vh, aw, vh, k);
+  } else if (M.shows === 'vinyl' || M.shows === 'ring') {
+    const cx = ax + aw / 2, cy = ay + ah / 2, R = Math.min(aw, ah) / 2 - k, turn = M.shows === 'vinyl' ? t * 3.49 : 0, rw = Math.max(2, R * 0.09), inner = M.shows === 'ring' ? R - rw - Math.max(1, R * 0.05) : R * 0.42;
+    if (M.shows === 'vinyl') {
+      ctx.fillStyle = 'rgb(19,20,21)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+      ctx.lineWidth = 0.6; for (let r = inner + 2; r < R - 1; r += Math.max(1.6, R * 0.07)) { ctx.strokeStyle = 'rgba(64,67,72,0.55)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke(); }
+      for (const q of [0, Math.PI]) { ctx.fillStyle = 'rgba(200,210,220,0.10)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, turn + q - 0.28, turn + q + 0.28); ctx.fill(); }  // (the sheen turns with it)
+    } else {
+      ctx.lineWidth = rw; ctx.strokeStyle = ink(0.2); ctx.beginPath(); ctx.arc(cx, cy, R - rw / 2, 0, 7); ctx.stroke();
+      ctx.strokeStyle = ink(0.95); ctx.beginPath(); ctx.arc(cx, cy, R - rw / 2, -Math.PI / 2, -Math.PI / 2 + played * 2 * Math.PI); ctx.stroke();
+    }
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, inner, 0, 7); ctx.clip(); ctx.translate(cx, cy); ctx.rotate(turn); ctx.drawImage(art, -inner, -inner, inner * 2, inner * 2); ctx.restore();
+    if (M.shows === 'vinyl') { ctx.fillStyle = 'rgb(10,13,15)'; ctx.beginPath(); ctx.arc(cx, cy, Math.max(1.2, R * 0.045), 0, 7); ctx.fill(); }
+  } else {
+    if (M.shows !== 'buttons' && M.shows !== 'colours') { ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(ax, ay, aw, ah); }
+    if (M.shows === 'visualizer') miniViz(ctx, L, S, card, t, ax, ay, aw, ah, k);
+    else if (M.shows === 'colours') [COVER[0], COVER[1], [169, 93, 93, 1], [21, 32, 37, 1]].forEach((c, i) => { ctx.fillStyle = css(c); ctx.fillRect(ax + i * aw / 4, ay, aw / 4 + 0.5, ah); });
+    else if (M.shows === 'bigtype') { ctx.font = '600 ' + fontOf(ah * 0.34, L.np.font); const px = Math.max(12 * k, ah * 0.34 * Math.min(1, aw / ctx.measureText(SONG.title).width)), th = px * 1.25, sh = px * 5 / 9 * 1.35, top = ay + (ah - th - sh) / 2; type(SONG.title, top + th / 2, px, 1, true); type(SONG.artist, top + th + sh / 2, Math.max(10 * k, px * 5 / 9), 0.62); }
+    else if (M.shows === 'clock') { const px = Math.max(12 * k, Math.min(ah * 0.38, aw * 0.3)), sm = Math.max(10 * k, px / 3), left = Math.round(PLAYER.seconds * (1 - played)), top = ay + (ah - px * 1.25 - sm * 1.3) / 2; type('12:00', top + px * 0.625, px, 1, true); type(`-${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`, top + px * 1.25 + sm * 0.65, sm, 0.62); }
+    else if (M.shows === 'player') { const q = Math.max(16 * k, Math.min(aw / 2, ah / 2)), ix = ax + (aw - q) / 2, iy = ay + ah * 0.12, px = Math.max(11 * k, ah / 6); ctx.fillStyle = css(COVER[1]); roundRect(ctx, ix, iy, q, q, q * 0.22); ctx.fillStyle = '#121c21'; ctx.beginPath(); ctx.moveTo(ix + q * 0.38, iy + q * 0.28); ctx.lineTo(ix + q * 0.72, iy + q / 2); ctx.lineTo(ix + q * 0.38, iy + q * 0.72); ctx.fill(); type(PLAYER.name, iy + q + 4 * k + px * 0.6, px, 1, true); type('playing', iy + q + 4 * k + px * 1.6, px * 0.7, 0.62); }
+    else if (M.shows === 'lyrics') {  // (the line playing, on as many rows as it needs, the next one small under it)
+      const [now, next] = lyricAt(t), rows = [], most = ah >= 90 * k ? 3 : ah >= 50 * k ? 2 : 1; let px = ah * 0.3;
+      for (;; px *= 0.9) { ctx.font = '600 ' + fontOf(px, L.np.font); rows.length = 0; for (const wd of now.split(' ')) { const q = rows.length ? rows[rows.length - 1] + ' ' + wd : wd; if (rows.length && ctx.measureText(q).width <= aw - 4) rows[rows.length - 1] = q; else rows.push(wd); } if (rows.length <= most && rows.length * px * 1.25 <= ah || px <= 8 * k) break; }
+      const sm = Math.max(8 * k, px * 0.6), top = ay + Math.max(0, (ah - rows.length * px * 1.25 - sm * 1.35) / 2); rows.slice(0, most).forEach((q, i) => type(q, top + (i + 0.5) * px * 1.25, px, 1, true, aw - 4)); type(next, top + Math.min(most, rows.length) * px * 1.25 + sm * 0.67, sm, 0.5, false, aw - 4);
+    }
+  }
+  ctx.restore();
+  // (the buttons show on the art when you point at it; on their own they're always there)
+  if (M.shows === 'buttons') { const q = Math.max(8 * k, Math.min(aw / 4, ah * 0.7)), slot = aw / 3; mediaButtons(ctx, ax + (slot - q) / 2, ay + (ah - q) / 2, q, slot - q, icon); }
+  const px = x + G.pad * k, cw = G.cw * k; ctx.textBaseline = 'middle';
+  if (G.titleH) { ctx.font = '600 ' + fontOf(G.titlePx * k, L.np.font); ctx.fillStyle = ink(0.92); ctx.fillText(SONG.title, px, y + (G.titleY + G.titleH / 2) * k, cw); }
+  if (G.artistH) { ctx.font = fontOf(G.artistPx * k, L.np.font); ctx.fillStyle = ink(0.62); ctx.fillText(SONG.artist, px, y + (G.titleY + G.titleH + G.artistH / 2) * k, cw); }
+  const ph = Math.max(1, G.progH * k), py = y + G.progY * k; ctx.fillStyle = ink(0.22); roundRect(ctx, px, py, cw, ph, ph / 2);
+  ctx.fillStyle = css(accent, 0.9); roundRect(ctx, px, py, Math.max(ph, cw * played), ph, ph / 2);
+  // The speaker and the volume (the test PC's, at 60%).
+  const ry = y + G.rowY * k, q = G.rowH * k, cy = ry + q / 2; ctx.fillStyle = ink(0.8); ctx.strokeStyle = ink(0.8);
+  ctx.fillRect(px + q * 0.14, ry + q * 0.38, q * 0.16, q * 0.24); ctx.beginPath(); ctx.moveTo(px + q * 0.3, ry + q * 0.38); ctx.lineTo(px + q * 0.5, ry + q * 0.2); ctx.lineTo(px + q * 0.5, ry + q * 0.8); ctx.lineTo(px + q * 0.3, ry + q * 0.62); ctx.fill();
+  ctx.lineWidth = Math.max(0.6, q * 0.07); ctx.lineCap = 'butt'; for (const r of [0.2, 0.33]) { ctx.beginPath(); ctx.arc(px + q * 0.5, cy, q * r, -0.83, 0.83); ctx.stroke(); }
+  const vl = px + q + G.gap * k, vr = px + cw - 6 * k, th = Math.max(1, 3 * k), kx = vl + (vr - vl) * 0.6; ctx.fillStyle = ink(0.22); roundRect(ctx, vl, cy - th / 2, vr - vl, th, th / 2);
+  ctx.fillStyle = css(accent, 0.9); roundRect(ctx, vl, cy - th / 2, kx - vl, th, th / 2); ctx.fillStyle = css(accent); ctx.beginPath(); ctx.arc(kx, cy, 4.5 * k, 0, 7); ctx.fill();
+  ctx.restore();
 }
+
+// ---- What stands round the bars, in its order: the Bass Line's lane, the progress bar, Now Playing, the Readout, then the
+// media player. The same for a card of bars and for a Glass Frame, whose parts keep the place they have round the bars it
+// doesn't draw (the Table's VizPartsOf). B: the bars' block and its panel, card px. ----
+// Where the lane goes (VizLaneRect): past the panel, and past the progress bar on the same side; along the bars' bottom; or
+// over all of them.
+function laneRect(L, k, B) {
+  const BL = L.bassLine, PG = L.progress, cover = BL.place === 'cover', with_ = PG.on && PG.attach === 'bars' && PG.place === BL.place ? (PG.h + PG.gap + 2) * k : 0;
+  const w = BL.width > 0 && !cover ? BL.width * k : B.w, h = cover ? B.base - B.by : Math.max(10, BL.height * k), gap = BL.gap * k;
+  const y = BL.place === 'below' ? B.panel[3] + gap + with_ : BL.place === 'above' ? B.panel[1] - gap - h - with_ : cover ? B.by : B.base - h;
+  return [B.bx + (B.w - w) / 2, y, w, h];
+}
+function drawOver(ctx, card, L, S, k, B, t, dpr, scr, pace) {
+  const NP = L.np, PG = L.progress, panel = B.panel;
+  // (Now Playing sits 8 px over the bars, or over the progress bar when that's above)
+  let npBottom = B.by - 8 * k;
+  if (PG.on && PG.attach === 'bars') {
+    const h = Math.max(1, PG.h) * k, g = PG.gap * k, inside = PG.place === 'panel_bottom', x0 = inside ? B.bx : panel[0], x1 = inside ? B.bx + B.w : panel[2];
+    const y = PG.place === 'above' ? panel[1] - g - h : inside ? B.base + g : panel[3] + g;
+    ctx.fillStyle = css(PG.track); ctx.fillRect(x0, y, x1 - x0, h);
+    ctx.fillStyle = css(PG.colour); ctx.fillRect(x0, y, Math.round((x1 - x0) * playedOf(t * pace)), h);
+    if (PG.place === 'above') npBottom = Math.min(npBottom, y - 8 * k);
+  }
+  const npH = npHeight(NP);
+  if (NP.on) drawNowPlaying(ctx, L, k, NP.place === 'above' ? [B.bx, npBottom - npH * k, B.bx + B.w, npBottom]
+    : NP.place === 'panel_top' ? [B.bx, B.by - B.pT * k + Math.max(0, (B.pT - npH) * k / 2), B.bx + B.w, 0] : [B.bx, B.base + Math.max(0, (B.pB - npH) * k / 2), B.bx + B.w, 0], npH, dpr);
+  if (L.pf.on) drawReadout(ctx, L, S, k, [B.bx, B.by, B.bx + B.w, B.base], NP.size * 1.4);
+  if (L.media.on) drawMedia(ctx, L, S, card, k, scr, panel, t);
+}
+const npHeight = NP => NP.size * (NP.two ? 2.7 : 1.6) + (NP.next ? NP.size * 1.1 : 0);
+// The room they need over and under the bars, in the style's px (pT, pB: the panel's padding; refl: the reflection's depth).
+function roomRound(L, pT, pB, refl) {
+  const NP = L.np, PG = L.progress, BL = L.bassLine, pf = L.pf.on ? L.np.size * 1.4 + 4 : 0, np = NP.on && NP.place === 'above' ? npHeight(NP) + 8 : 0;
+  const pg = at => PG.on && PG.attach === 'bars' && PG.place === at ? PG.h + PG.gap : 0, ln = at => BL && BL.place === at ? BL.height + BL.gap + (pg(at) ? 2 : 0) : 0;
+  return [Math.max(pT + pg('above') + ln('above'), np + (pg('above') ? pT + pg('above') : 0), L.pf.v === 'above' ? pf : 0), Math.max(pB + pg('below') + ln('below'), refl, L.pf.v === 'below' ? pf : 0)];
+}
+// The frame Tourne Desktop paints round its bar's segments: a thin line in its menus' colours, here Tourne's green,
+// blooming 4 px out round it.
+function segmentsFrame(ctx, x, y, w, h, rad, k, dpr) {
+  ctx.save(); ctx.shadowColor = 'rgba(100,170,137,0.43)'; ctx.shadowBlur = 4 * k * dpr;
+  ctx.strokeStyle = 'rgba(100,170,137,0.9)'; ctx.lineWidth = Math.max(1, k); barPath(ctx, x + 0.5, y + 0.5, w - 1, h - 1, rad); ctx.stroke(); ctx.restore();
+}
+// A Glass Frame's parts: the bars' block where the style puts it on the 1920 x 1080 screen, its parts round it, drawn up to
+// 1.8 times the picture's own scale so they can be read, and kept inside the piece of screen the card shows.
+function frameParts(ctx, card, t, W, H, dpr) {
+  const L = card.L, S = card.parts || (card.parts = makeSim(L)), [vx, vy, vw] = card.view, s = W / vw;
+  if (!hasParts(L)) return;
+  stepSim(L, S, t);
+  const full = L.bars * (L.barW + L.gap) - L.gap, w0 = L.vertical ? L.maxSize : full, h0 = L.vertical ? full : L.maxSize, P = L.pos;
+  const k = Math.max(s, Math.min(s * 1.8, W * 0.94 / w0)), [over, under] = roomRound(L, 0, 0, 0), pad = L.bg.on ? L.bg.pad.map(v => v * k) : [0, 0, 0, 0];
+  const w = w0 * k, h = h0 * k, hold = (v, lo, hi) => hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v));
+  // (clear of where the window drifts, when they're small enough to be)
+  const bx = hold(((SCR_W - w0) * P[0] + w0 / 2 - vx) * s - w / 2, 4, w < W * 0.6 && frameEdge(card.F)[1] ? W * 0.66 - w : W - w - 4), by = hold(((SCR_H - h0) * P[1] + h0 / 2 - vy) * s - h / 2, over * k + 6, H - h - under * k - 6);
+  const B = { bx, by, w, base: by + h, pT: 0, pB: 0, panel: [bx - pad[0], by - pad[2], bx + w + pad[1], by + h + pad[3]] };
+  card.room = [0, 0, W, H];
+  if (L.bg.segments) segmentsFrame(ctx, bx - L.bg.pad[0] * k, by - L.bg.pad[2] * k, w + (L.bg.pad[0] + L.bg.pad[1]) * k, h + (L.bg.pad[2] + L.bg.pad[3]) * k, L.bg.rad.map(v => v * k), k, dpr);
+  if (L.bassLine) bassLane(ctx, L.bassLine, t, ...laneRect(L, k, B), Math.max(1, L.bassLine.thick * k));
+  drawOver(ctx, card, L, S, k, B, t, dpr, [-vx * s, -vy * s, SCR_W * s, SCR_H * s], 1);
+}
+const hasParts = L => L.np.on || L.pf.on || L.media.on || !!L.bassLine || L.bg.segments || (L.progress.on && L.progress.attach === 'bars');
 
 // (settings that never show in a picture: how it's moved and clicked, how hard the PC works)
 const NOT_A_LOOK = new Set(['Interaction', 'Performance', 'Hardware']);
@@ -2534,8 +2687,7 @@ function draw(card, t) {
   const turned = L.vertical && (isBars || ['dots', 'led', 'line', 'ridge', 'oscilloscope', 'stereo_field'].includes(shape));
   // Reflection: only under bars standing on the bottom, across, as the Table's VizReflectionActive has it.
   const refl = L.reflect > 0 && !L.vertical && A === 'bottom' && (isBars || ['dots', 'led', 'line'].includes(shape));
-  // A Bass Line below or above the bars gets its own height and gap in the fit, at the same scale as the bars.
-  const BL = L.bassLine, laneOut = BL && (BL.place === 'below' || BL.place === 'above') ? BL.height + BL.gap : 0;
+  const BL = L.bassLine;
   const pad = 14, fitH = H - 2 * pad, G = L.bg;
   const wall = L.glass ? wallpaper(W, H, dpr) : null;
   if (wall) ctx.drawImage(wall, 0, 0, W, H);
@@ -2550,13 +2702,8 @@ function draw(card, t) {
   const round = ['radial', 'bloom', 'goniometer'].includes(shape), legend = shape === 'spectrogram' ? 12 + Math.max(6, Math.min(12, L.maxSize * 0.09)) * 3.4 : 0;
   const boxW = round ? 2 * L.maxSize : shape === 'vu' ? L.maxSize * 3 + 8 : turned ? L.maxSize : fullW + legend, boxH = round ? 2 * L.maxSize : tg ? tg.rows * tg.ch : turned ? fullW : L.maxSize;
   const framed = G.on || G.segments, [pL, pR, pT, pB] = framed ? G.pad.map(v => Math.max(v, -boxW)) : [0, 0, 0, 0];
-  // (Now Playing above the panel, the progress bar above or below it, the Readout outside it: room kept for each)
-  const NP = L.np, PG = L.progress, PF = L.pf, pgOn = PG.on && PG.attach === 'bars';
-  const npH = NP.size * (NP.two ? 2.7 : 1.6) + (NP.next ? NP.size * 1.1 : 0), pfH = NP.size * 1.4;
-  const above = Math.max(0, pT) + (BL && BL.place === 'above' ? laneOut : 0) + (NP.on && NP.place === 'above' ? npH + 8 : 0)
-    + (pgOn && PG.place === 'above' ? PG.h + PG.gap : 0) + (PF.on && PF.v === 'above' ? pfH + 4 : 0);
-  const below = Math.max(Math.max(0, pB), refl ? L.maxSize * L.reflect : 0) + (BL && BL.place === 'below' ? laneOut : 0)
-    + (pgOn && PG.place === 'below' ? PG.h + PG.gap : 0) + (PF.on && PF.v === 'below' ? pfH + 4 : 0);
+  // (the Bass Line, the progress bar, Now Playing and the Readout outside the panel: room kept for each, at the bars' scale)
+  const [above, below] = roomRound(L, Math.max(0, pT), Math.max(0, pB), refl ? L.maxSize * L.reflect : 0);
   const k = Math.min((W - 2 * pad) / Math.max(1, boxW + Math.max(0, pL) + Math.max(0, pR)), fitH / (above + boxH + below), 2);
   const areaH = fitH - (above + below) * k;
   // (Glass styles are often a screen-wide row of short bars, which at true proportions is a sliver in a
@@ -2578,13 +2725,8 @@ function draw(card, t) {
     for (const [a, b] of [[0, 2], [1, 3]]) if (r0[b] - r0[a] < 1) { const m = (r0[a] + r0[b]) / 2; r0[a] = m - 0.5; r0[b] = m + 0.5; }
     const pw = r0[2] - r0[0], ph = r0[3] - r0[1], rad = G.rad.map(v => v * k);
     if (G.on) { ctx.fillStyle = css(G.colour); barPath(ctx, r0[0], r0[1], pw, ph, rad); ctx.fill(); }
-    if (G.segments) {
-      // (the segments' frame as Tourne Desktop paints it for the bar: a thin line in its menus' colours, here Tourne's
-      // green, blooming 4 px out round it)
-      ctx.save(); ctx.shadowColor = 'rgba(100,170,137,0.43)'; ctx.shadowBlur = 4 * k * dpr;
-      ctx.strokeStyle = 'rgba(100,170,137,0.9)'; ctx.lineWidth = Math.max(1, k);
-      barPath(ctx, r0[0] + 0.5, r0[1] + 0.5, pw - 1, ph - 1, rad); ctx.stroke(); ctx.restore();
-    } else if (G.on && G.border > 0 && G.borderC[3] > 0) {
+    if (G.segments) segmentsFrame(ctx, r0[0], r0[1], pw, ph, rad, k, dpr);
+    else if (G.on && G.border > 0 && G.borderC[3] > 0) {
       const b = Math.min(G.border * k, Math.min(pw, ph) / 2), ring = new Path2D(), fit = (r, w, h) => r.map(v => Math.max(0, Math.min(v, Math.min(w, h) / 2)));
       ring.roundRect(r0[0], r0[1], pw, ph, fit(rad, pw, ph));
       ring.roundRect(r0[0] + b, r0[1] + b, pw - 2 * b, ph - 2 * b, fit(rad.map(v => Math.max(0, v - b)), pw - 2 * b, ph - 2 * b));
@@ -2593,12 +2735,9 @@ function draw(card, t) {
   }
   const colAt = (i, fac) => flash(L, musicLight(L, S, barColour(L, i, n, fac, t, S.pk[i]), n > 1 ? i / (n - 1) : 0, t), S), colOf = i => colAt(i, S.y[i]);
   const sizeOf = i => (L.idle + S.y[i] * Math.max(0, L.maxSize - L.idle)) * kh;
-  // Where the lane goes: below or above the bars (in the room kept for it), along their bottom, or over all of them.
-  const lane = () => {
-    const lw = BL.width > 0 && BL.place !== 'cover' ? BL.width * k : fullW * k, gap = BL.gap * k, lh = BL.place === 'cover' ? mh : Math.max(10, BL.height * k);
-    const ly = BL.place === 'below' ? base + Math.max(0, pB) * k + gap : BL.place === 'above' ? top - Math.max(0, pT) * k - gap - lh : base - lh;
-    bassLane(ctx, BL, t, left + (fullW * k - lw) / 2, ly, lw, lh, Math.max(1, BL.thick * k));
-  };
+  // (the block, its panel and the padding round it, for what stands round the bars)
+  const block = { bx, by, w: blkW, base, pT: Math.max(0, pT), pB: Math.max(0, pB), panel: framed ? [bx - pL * k, by - pT * k, bx + blkW + pR * k, by + blkH + pB * k] : [bx, by, bx + blkW, by + blkH] };
+  const lane = () => bassLane(ctx, BL, t, ...laneRect(L, k, block), Math.max(1, BL.thick * k));
   // Bloom takes everything past the panel; Glow and Shadow the shapes the Table gives them (bars, caps, dots, LED
   // segments, radial spokes, the oscilloscope's line: its rects and capsules), each drawn into a layer first. The
   // reflection is made from that layer too.
@@ -2789,20 +2928,8 @@ function draw(card, t) {
   if (scene) { ctx = main; fxBloom(ctx, scene.canvas, F, k, dpr); }
   ctx = main;
   // Over it all, on the Table's text surface: the progress bar, Now Playing, the Readout, then the media player.
-  const panel = framed ? [bx - pL * k, by - pT * k, bx + blkW + pR * k, by + blkH + pB * k] : [bx, by, bx + blkW, by + blkH];
-  let npBottom = by - (framed ? Math.max(0, pT) * k : 0) - 8 * k;
-  if (pgOn) {
-    // (the played share: where the test track is in its 8 bars)
-    const h = PG.h * k, g = PG.gap * k, played = (((t * (shape === 'oscilloscope' ? SCOPE_PACE : 1)) % PHRASE) + PHRASE) % PHRASE / PHRASE;
-    const y = PG.place === 'above' ? panel[1] - g - h : PG.place === 'panel_bottom' ? base + Math.max(0, (Math.max(0, pB) * k - h) / 2) : panel[3] + g;
-    ctx.fillStyle = css(PG.track); ctx.fillRect(panel[0], y, panel[2] - panel[0], h);
-    ctx.fillStyle = css(PG.colour); ctx.fillRect(panel[0], y, Math.round((panel[2] - panel[0]) * played), h);
-    if (PG.place === 'above') npBottom = Math.min(npBottom, y - 8 * k);
-  }
-  if (NP.on) drawNowPlaying(main, L, k, NP.place === 'above' ? [bx, npBottom - npH * k, bx + blkW, npBottom]
-    : NP.place === 'panel_top' ? [bx, by - Math.max(0, pT) * k + Math.max(0, (Math.max(0, pT) - npH) * k / 2), bx + blkW, 0] : [bx, base + Math.max(0, (Math.max(0, pB) - npH) * k / 2), bx + blkW, 0], npH, dpr);
-  if (PF.on) drawReadout(main, L, S, k, [bx, by, bx + blkW, base], pfH);
-  if (L.media.on) drawMedia(main, L, S, k, W, H, panel, t);
+  card.room = [0, 0, W, H];
+  drawOver(main, card, L, S, k, block, t, dpr, [0, 0, W, H], shape === 'oscilloscope' ? SCOPE_PACE : 1);
 }
 
 function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1600); }
@@ -2891,7 +3018,7 @@ function card(entry, text) {
   const c = { el, cv, L };
   if (L.shape === 'glass') frameCard(c, EL);
   else frameLook(EL);  // (a Glass Frame's rows in a style of another shape: read, they change nothing there)
-  c.remake = () => { const b = build(); for (const k of ['sim', 'trail', 'trailAt', 'sparks', 'spec', 'tg', 'gh', 'vu']) c[k] = null; c.L = b.L; if (c.F) frameState(c, b.E); swatches(b.L); c.drawn = false; };
+  c.remake = () => { const b = build(); for (const k of ['sim', 'trail', 'trailAt', 'sparks', 'spec', 'tg', 'gh', 'vu', 'mini']) c[k] = null; c.L = b.L; if (c.F) frameState(c, b.E); swatches(b.L); c.drawn = false; };
   // (what it sets that the preview can't show, and what stands in for your own things)
   const gaps = notShown(X, used, L, s), undrawnText = gaps.line;
   if (undrawnText) { undrawnEl.textContent = undrawnText; undrawnEl.dataset.tip = gaps.tip; } else undrawnEl.remove();
