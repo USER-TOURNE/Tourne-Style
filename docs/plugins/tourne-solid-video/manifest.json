@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Tourne: solid video",
+  "version": "1.0",
+  "description": "Tells Tourne Desktop, on this PC, where a video is on the page, so it stays solid while the browser is see-through.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlqZzhbzD8tfe0rdY7FbhOTW0c7Bzmite7bIcZt3PIrk5wMUI6fHBkoCshe8R4SqXJOTqRYmE4EyI1X+cgwQBdKdbEbIVrdP9WY3Dfeh0AO/s4fC9oHzl6TqOeNLeiKq2pt5JK6GDzDuLaSwKHROYfWYETp3wmtfZBEqwIeOgNKp/8ESmFFwabX8m4LjTqD/YnntYKrbd+YIsu61WP0E2fUT2DZY0HyXiJkKsqysIC8GF8Pgkq/YDg5DvHa7XMig1+4sffN7b8peKbwrq0m6VBI0HdF7xCzKSL49h7azEZ1+4Jj2yAzJ+D8FFkYCYl29SsZFgUDnglvpL8d7zTRekHQIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.youtube.com/*",
+        "https://*.netflix.com/*"
+      ],
+      "js": [
+        "page.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

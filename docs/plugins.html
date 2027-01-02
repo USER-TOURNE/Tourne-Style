@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tourne Client Plugins: Vencord and Spicetify</title>
-<meta name="description" content="My own Vencord (Discord) and Spicetify (Spotify) plugins (beta): what each one does and what's in it. One-click install from Tourne Desktop's Studio.">
+<title>Tourne Client Plugins: Vencord, Spicetify and Chrome</title>
+<meta name="description" content="My own Vencord (Discord), Spicetify (Spotify) and Chrome plugins (beta): what each one does and what's in it. One-click install from Tourne Desktop's Studio.">
 <link rel="stylesheet" href="tourne.css?v=12">
 <script src="tourne.js?v=12"></script>
 <style>
@@ -37,6 +37,8 @@
   .card .needs::before { content: "USER.NEEDS  "; color: var(--dim); letter-spacing: 2px; }
   .card .needs.vencord::before { content: "USER.NEEDS // [ DESKTOP VENCORD ]  "; }
   .card .needs.spicetify::before { content: "USER.NEEDS // [ SPICETIFY ]  "; }
+  .card .needs.chrome::before { content: "USER.NEEDS // [ CHROME ]  "; }
+  .card .btn:disabled { opacity: .55; cursor: default; }
   .card .with { font-size: 11px; color: var(--red); line-height: 18px; }
   .card .with::before { content: "GOES WITH  "; color: var(--dim); letter-spacing: 2px; }
   .card:target { border-color: var(--neon); }
@@ -60,7 +62,7 @@
     <div class="top">
       <div>
         <svg id="word" role="img" aria-label="Plugins"></svg>
-        <p class="tag">VENCORD <b>//</b> SPICETIFY <b>//</b> MY OWN PLUGINS (BETA)</p>
+        <p class="tag">VENCORD <b>//</b> SPICETIFY <b>//</b> CHROME <b>//</b> MY OWN PLUGINS (BETA)</p>
       </div>
       <ul class="term">
         <li><span class="k">&gt; OPEN</span><span class="v">Studio, Discord, Client plugins</span><span class="s">[ 01 ]</span></li>
@@ -69,7 +71,7 @@
         <li><span class="k">&gt; LIST</span><span class="v" id="count">reading the list</span><span class="s" id="state">[ LOADING ]</span></li>
       </ul>
     </div>
-    <p class="lede">The plugins I wrote for Discord (through Vencord) and Spotify (through Spicetify) and use every day. Each card says exactly what it does and what files are in it. Every one is checked working on my own PC before it goes up here. Install them from Tourne Desktop's Studio in one click: it finds your Vencord or Spicetify (or asks where it is), checks every file against this list, puts the plugin in, and restarts Discord or Spotify so it loads. Vencord plugins need Vencord built from source; Studio sets that up for you if you don't have it yet.</p>
+    <p class="lede">The plugins I wrote for Discord (through Vencord), Spotify (through Spicetify) and Chrome, and use every day. Each card says exactly what it does and what files are in it. Every one is checked working on my own PC before it goes up here. Install them from Tourne Desktop's Studio in one click: it finds your Vencord or Spicetify (or asks where it is), checks every file against this list, puts the plugin in, and restarts Discord or Spotify so it loads. Vencord plugins need Vencord built from source; Studio sets that up for you if you don't have it yet. Chrome takes its own by hand, once: Studio says the three steps and copies the folder's path.</p>
   </div>
   <div class="bar">
     <label class="prompt"><span>&gt;</span><input type="search" id="q" placeholder="search by name or what it does" aria-label="Search plugins"></label>
@@ -79,14 +81,14 @@
 <main>
   <div class="grid" id="grid"></div>
   <p class="note" id="spotify-updates"><b>Spotify, no automatic updates.</b> A Spotify update can take Spicetify and every extension out until it's applied again. This one can't be a Spicetify extension (Spotify checks for updates outside its page, where extensions can't reach), so it's a switch in Studio instead: Extensions, Pages, Client plugins, then <b>Updates: allowed</b> on the Spicetify row. It asks first and says what it does: Spotify closes for a moment, nine letters in its program file change so its update check is refused, and it opens again. Press it again to allow updates. It works for the Spotify from spotify.com, not the Store one.</p>
-  <p class="note">Beta. These are my own plugins; only I add them here. Vencord plugins build into your own Vencord copy (built from source), and Spicetify extensions go into Spicetify's extensions list. Vencord and Spicetify are their makers' projects, not mine: if Discord or Spotify updates and a plugin stops working, Studio rebuilds or re-applies it for you and tells you which one failed, and I fix it here.</p>
+  <p class="note">Beta. These are my own plugins; only I add them here. Vencord plugins build into your own Vencord copy (built from source), Spicetify extensions go into Spicetify's extensions list, and the Chrome one is part of Tourne Desktop and does nothing without it. Vencord and Spicetify are their makers' projects, not mine: if Discord or Spotify updates and a plugin stops working, Studio rebuilds or re-applies it for you and tells you which one failed, and I fix it here.</p>
 </main>
 <footer><span class="blk">&#9635;</span> Part of <a href="https://github.com/USER-TOURNE/Tourne-Style">Tourne'Style</a>. Plugins under the licence on each card. <a href="https://vencord.dev">Vencord</a> &middot; <a href="https://spicetify.app">Spicetify</a> &middot; <a href="https://discord.gg/5JsHEMBxvY">Discord</a> Type: <a href="fonts/OFL.txt">Departure Mono</a> by Helena Zhang (SIL OFL 1.1).</footer>
 <div class="toast" id="toast"></div>
 <script>
 pixelWord(document.getElementById('word'), 'PLUGINS');
 const REPO = 'USER-TOURNE/Tourne-Style';
-const CLIENT = { vencord: 'Vencord / Discord', spicetify: 'Spicetify / Spotify' };
+const CLIENT = { vencord: 'Vencord / Discord', spicetify: 'Spicetify / Spotify', chrome: 'Chrome' };
 const RESTARTS = { vencord: 'Discord', spicetify: 'Spotify' };
 const toast = t => { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2600); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -102,8 +104,11 @@ function keepFold(id, key, value) {
 }
 // In Studio: which of these are installed, as Studio says ("installed\n<id>|<id>"), marked on their buttons.
 let installed = new Set();
+// Which kinds that Studio can install ("clients\n<client>|<client>"); one that never says so knows the first two.
+let kinds = new Set(['vencord', 'spicetify']);
 if (window.chrome && chrome.webview) chrome.webview.addEventListener('message', ev => {
   const said = String(ev.data || '');
+  if (said.startsWith('clients\n')) { kinds = new Set(said.slice(8).split('|')); if (all.length) draw(); return; }
   if (!said.startsWith('installed\n')) return;
   installed = new Set(said.slice(10).split('|').filter(Boolean));
   if (all.length) draw();
@@ -119,7 +124,7 @@ function card(p) {
       <ul class="list" data-sec="does">${(p.does || []).map(d => `<li>${esc(d)}</li>`).join('')}</ul>
       <button class="sec" type="button" data-sec="in">What's in it<span class="n">${(p.contains || []).length}</span></button>
       <ul class="list files" data-sec="in">${(p.contains || []).map(([f, w]) => `<li><b>${esc(f)}</b>: ${esc(w)}</li>`).join('')}</ul>
-      ${p.needs ? `<div class="needs ${p.client === 'spicetify' ? 'spicetify' : 'vencord'}">${esc(p.needs)}</div>` : ''}
+      ${p.needs ? `<div class="needs ${CLIENT[p.client] ? p.client : 'vencord'}">${esc(p.needs)}</div>` : ''}
       ${p.worksWith ? `<div class="with">${esc(p.worksWith)}</div>` : ''}
       <div class="meta">${esc(p.license)} &middot; ${(p.files || []).length} ${(p.files || []).length === 1 ? "file" : "files"}, ${(size / 1024).toFixed(1)} KB &middot; added ${esc(p.added || '')}</div>
       <div class="tags">${(p.tags || []).map(t => `<span>${esc(t)}</span>`).join('')}</div>
@@ -151,10 +156,19 @@ function card(p) {
   install.dataset.tip = STUDIO_HOST
     ? `Installs it into your ${p.client === 'vencord' ? 'Vencord' : 'Spicetify'}: Studio checks every file against this list, puts it in, and restarts ${RESTARTS[p.client]} so it loads (never in the middle of a call).`
     : `Install it from Tourne Desktop: Studio, Discord, Client plugins. Studio finds your ${p.client === 'vencord' ? 'Vencord' : 'Spicetify'} (or asks where it is) and restarts ${RESTARTS[p.client]} for you.`;
+  if (p.client === 'chrome') {
+    const old = STUDIO_HOST && !kinds.has('chrome');
+    install.textContent = old ? 'Needs a newer Tourne Desktop' : isIn ? 'On: show the Chrome steps' : 'Install in Studio';
+    install.disabled = !!old;
+    install.dataset.tip = !STUDIO_HOST ? 'Install it from Tourne Desktop: Studio, Extensions, Pages, Client plugins. It comes with Tourne Desktop and does nothing without it.'
+      : old ? 'This Studio is from before it could install a Chrome one.'
+      : 'Turns on its switch and copies its folder\'s path. Studio says what it does and the three steps in Chrome first; nothing changes until you press OK.';
+  }
   install.onclick = () => { if (!studioSend('clientinstall', p.id)) toast('Open Studio, Discord, Client plugins, and find ' + p.name + ' there.'); };
   const src = document.createElement('a'); src.className = 'btn'; src.textContent = 'See the files';
   src.href = `https://github.com/${REPO}/tree/main/docs/plugins/${encodeURIComponent(p.folder)}`;
   src.dataset.tip = 'Opens its files on GitHub: the same files Studio installs. To add it by hand, copy the folder into your Vencord source\'s src/userplugins (or the .js into Spicetify\'s Extensions folder).';
+  if (p.client === 'chrome') src.dataset.tip = 'Opens its files on GitHub: the same ones Tourne Desktop puts in its folder for Chrome.';
   act.append(install, src);
   return el;
 }
@@ -180,9 +194,9 @@ function draw() {
   if (location.hash) { const t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView(); }
 }
 const chips = document.getElementById('chips');
-[['', 'All'], ['vencord', 'Vencord'], ['spicetify', 'Spicetify']].forEach(([k, label]) => {
+[['', 'All'], ['vencord', 'Vencord'], ['spicetify', 'Spicetify'], ['chrome', 'Chrome']].forEach(([k, label]) => {
   const b = document.createElement('button'); b.className = 'btn'; b.textContent = label; b.setAttribute('aria-pressed', String(k === client));
-  b.dataset.tip = k === 'vencord' ? 'Discord plugins, built into your Vencord copy.' : k === 'spicetify' ? 'Spotify extensions, added to Spicetify.' : 'Everything listed.';
+  b.dataset.tip = k === 'vencord' ? 'Discord plugins, built into your Vencord copy.' : k === 'spicetify' ? 'Spotify extensions, added to Spicetify.' : k === 'chrome' ? 'Chrome extensions that work with Tourne Desktop.' : 'Everything listed.';
   b.onclick = () => { client = k; [...chips.children].forEach(c => c.setAttribute('aria-pressed', String(c === b))); draw(); };
   chips.appendChild(b);
 });

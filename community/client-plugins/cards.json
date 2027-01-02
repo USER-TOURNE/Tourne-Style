@@ -1,5 +1,5 @@
 {
-  "about": "My own Vencord and Spicetify plugins, listed on plugins.html and in Studio's Client plugins page. Only I add plugins here. Edit a card, put its files in docs/plugins/<folder>/, then run: python community/tools/client_plugins.py",
+  "about": "My own Vencord, Spicetify and Chrome plugins, listed on plugins.html and in Studio's Client plugins page. Only I add plugins here. Edit a card, put its files in docs/plugins/<folder>/, then run: python community/tools/client_plugins.py",
   "plugins": [
     {
       "id": "tourneBigFiles",
@@ -137,6 +137,45 @@
       "needs": "Spicetify, and Tourne'Table with Lyrics, More sources, Spotify turned on.",
       "worksWith": "Tourne'Table",
       "tags": ["lyrics", "spotify"]
+    },
+    {
+      "id": "tourneSolidVideo",
+      "client": "chrome",
+      "folder": "tourne-solid-video",
+      "name": "Videos stay solid in Chrome",
+      "version": "1.0",
+      "added": "2027-01-02",
+      "license": "GPL-3.0-or-later",
+      "short": "Chrome see-through on your desk, and the video in it still solid.",
+      "does": [
+        "On YouTube and Netflix the video itself is fully solid, and the rest of Chrome keeps your glass.",
+        "It follows the page: scrolled, in theatre mode, full screen, another tab, the window moved or sized. Paused, it stays solid.",
+        "It tells Tourne Desktop, on this PC, where the video is, its size and the page's title, and nothing to anyone else. Nothing of the video is copied or touched.",
+        "Nothing runs while nothing moves. Other sites and other browsers are left alone.",
+        "Install turns on its switch in Studio (Glass, Videos stay solid in Chrome) and copies its folder's path. Then once in Chrome: open chrome://extensions, turn on Developer mode, press Load unpacked, paste the path and press Select Folder.",
+        "To take it out: Installed, Remove in Studio, then Remove on its card in chrome://extensions."
+      ],
+      "contains": [
+        [
+          "manifest.json",
+          "its name, the two sites it runs on, and its one permission: talking to Tourne Desktop on this PC"
+        ],
+        [
+          "page.js",
+          "finds the playing video on the page and tells where it is when that changes"
+        ],
+        [
+          "worker.js",
+          "passes that on to Tourne Desktop"
+        ]
+      ],
+      "needs": "Chrome 116 or newer, and Tourne Desktop with Glass on and Chrome see-through (Opacity below 100).",
+      "worksWith": "Tourne Desktop's Glass",
+      "tags": [
+        "chrome",
+        "video",
+        "glass"
+      ]
     }
   ]
 }

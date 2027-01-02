@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CARDS = ROOT / "community" / "client-plugins" / "cards.json"
 FILES = ROOT / "docs" / "plugins"
 OUT = FILES / "index.json"
-CLIENTS = {"vencord", "spicetify"}
+CLIENTS = {"vencord", "spicetify", "chrome"}  # (chrome: Tourne Desktop carries the same files and writes them itself)
 REQUIRED = ["id", "client", "folder", "name", "version", "short", "does", "contains", "license"]
 
 
@@ -36,7 +36,7 @@ def build():
         if not folder.is_dir():
             sys.exit(f"{c['id']}: no folder docs/plugins/{c['folder']}")
         files = []
-        for f in sorted(p for p in folder.rglob("*") if p.is_file()):
+        for f in sorted((p for p in folder.rglob("*") if p.is_file()), key=lambda p: p.as_posix()):
             data = f.read_bytes()
             files.append({"path": f.relative_to(folder).as_posix(), "bytes": len(data),
                           "sha256": hashlib.sha256(data).hexdigest()})
